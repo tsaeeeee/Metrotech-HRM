@@ -1,10 +1,28 @@
-# Metrotech HRM POC: use image built in GitHub Actions, not local Dockerfile.
-# Merge order: docker-compose.yml, metrotech/deploy/compose.dev.yml, then this file.
-# Docker Compose >= 2.24 required for !reset.
+# POC: use the image built in GitHub Actions, not a build on this 2 GiB VM.
+# Compose merge order: docker-compose.yml, compose.dev.yml, compose.pull.yml.
+# Start only web (which starts db and redis as dependencies); leave scheduler off.
+# Requires Docker Compose >= 2.24 for !override and !reset.
 services:
   web:
     image: ${METROTECH_HRM_IMAGE:-ghcr.io/tsaeeeee/metrotech-hrm:dev}
     build: !reset null
+    # The upstream dev compose bind-mounts .:/app. Disable that here:
+    # otherwise the image's application code is masked and .env.metrotech
+    # (containing credentials) is exposed inside the container.
+    volumes: !override
+      - staticfiles:/app/staticfiles
+      - media:/app/media
+    environment:
+      GUNICORN_WORKERS: "1"
+    mem_limit: 768m
+    memswap_limit: 1024m
   scheduler:
     image: ${METROTECH_HRM_IMAGE:-ghcr.io/tsaeeeee/metrotech-hrm:dev}
     build: !reset null
+    volumes: !override
+      - media:/app/media
+    mem_limit: 256m
+  db:
+    mem_limit: 384m
+  redis:
+    mem_limit: 128m
