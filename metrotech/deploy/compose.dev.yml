@@ -36,6 +36,10 @@ services:
       POSTGRES_PASSWORD: ${METROTECH_HRM_DB_PASSWORD:?Database password not configured}
   redis:
     command: ["redis-server", "--appendonly", "yes", "--requirepass", "${METROTECH_HRM_REDIS_PASSWORD:?Redis password not configured}"]
+    environment:
+      REDISCLI_AUTH: ${METROTECH_HRM_REDIS_PASSWORD:?Redis password not configured}
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a \"$$REDISCLI_AUTH\" ping | grep PONG"]
-      disable: true
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
