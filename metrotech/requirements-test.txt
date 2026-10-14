@@ -1,0 +1,2 @@
+pypdf[crypto]>=5.9,<7
+reportlab>=4.4,<5
