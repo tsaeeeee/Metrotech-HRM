@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import asin, cos, radians, sin, sqrt
+from math import asin, cos, isfinite, radians, sin, sqrt
 
 
 @dataclass(frozen=True)
@@ -32,6 +32,8 @@ def evaluate(
     radius_m: float, accuracy_m: float,
     max_accuracy_m: float = 30.0,
 ) -> GeoResult:
+    if not all(isfinite(x) for x in (center_lat, center_lon, employee_lat, employee_lon, radius_m, accuracy_m, max_accuracy_m)):
+        raise ValueError("Non-finite GPS input")
     if radius_m <= 0 or accuracy_m < 0 or max_accuracy_m <= 0:
         raise ValueError("Invalid radius or accuracy policy")
     d = distance_meters(center_lat, center_lon, employee_lat, employee_lon)
