@@ -92,3 +92,20 @@ CODEBASE_INDEX.md
 
 # Claude/AI
 .claude/
+
+# Metrotech HRM — never send local secrets or employee evidence to a Docker build context
+.env.*
+.env.metrotech
+.env.metrotech.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite
+*.sqlite3
+*.db
+private_evidence/
+payslip_exports/
+salary_exports/
+employee_data/
+metrotech-backups/

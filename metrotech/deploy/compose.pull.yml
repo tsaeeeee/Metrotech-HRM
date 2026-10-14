@@ -1,0 +1,10 @@
+# Metrotech HRM POC: use image built in GitHub Actions, not local Dockerfile.
+# Merge order: docker-compose.yml, metrotech/deploy/compose.dev.yml, then this file.
+# Docker Compose >= 2.24 required for !reset.
+services:
+  web:
+    image: ${METROTECH_HRM_IMAGE:-ghcr.io/tsaeeeee/metrotech-hrm:dev}
+    build: !reset null
+  scheduler:
+    image: ${METROTECH_HRM_IMAGE:-ghcr.io/tsaeeeee/metrotech-hrm:dev}
+    build: !reset null
