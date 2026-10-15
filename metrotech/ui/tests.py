@@ -103,3 +103,11 @@ class MetrotechEndpointGuardTests(SimpleTestCase):
         request.user = sample_user()
         response = sign_out(request)
         self.assertEqual(response.status_code, 405)
+
+
+class MetrotechTemplateSmokeTests(SimpleTestCase):
+    def test_shell_template_compiles(self):
+        # Catch unknown Django tags/filters before publishing the image.
+        from django.template.loader import get_template
+
+        self.assertIsNotNone(get_template("metrotech/shell.html"))
