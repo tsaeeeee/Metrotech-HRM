@@ -1,0 +1,163 @@
+{% load static %}
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#102c51">
+  <meta name="robots" content="noindex,nofollow">
+  <title>{{ section_title }} | Metrotech HRM</title>
+  <link rel="stylesheet" href="{% static 'metrotech/hrm-shell.css' %}">
+</head>
+<body>
+  <a class="mt-skip" href="#main">Langsung ke konten</a>
+  <div class="mt-layout">
+    <aside class="mt-sidebar" aria-label="Navigasi utama">
+      <div class="mt-brand">
+        <span class="mt-brand-mark" aria-hidden="true">M</span>
+        <span class="mt-brand-copy"><strong>METROTECH</strong><small>Human Resources</small></span>
+      </div>
+      <div class="mt-nav-label">WORKSPACE</div>
+      <nav class="mt-nav" aria-label="Modul HRM">
+        {% for item in nav_items %}
+          <a class="mt-nav-item{% if item.active %} is-active{% endif %}"
+             href="{% url item.url_name %}"
+             {% if item.active %}aria-current="page"{% endif %}>
+            <span class="mt-nav-glyph" aria-hidden="true">{{ item.icon }}</span><span>{{ item.label }}</span>
+          </a>
+        {% endfor %}
+      </nav>
+      <div class="mt-sidefoot">
+        <span class="mt-status-dot" aria-hidden="true"></span> Development environment
+        <small>Read-only foundation · Phase 1</small>
+      </div>
+    </aside>
+
+    <div class="mt-mainwrap">
+      <header class="mt-topbar">
+        <div class="mt-topbar-location"><span class="mt-product">MRP</span> <span class="mt-divider">/</span> Metrotech HRM</div>
+        <div class="mt-profile">
+          <span class="mt-avatar" aria-hidden="true">{{ display_name|slice:":1"|upper }}</span>
+          <span class="mt-profile-copy"><strong>{{ display_name }}</strong><small>{{ role_name }}</small></span>
+          <form method="post" action="{% url 'metrotech-logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="mt-logout" title="Keluar dari Metrotech HRM">Sign out</button>
+          </form>
+        </div>
+      </header>
+
+      <details class="mt-mobile-menu">
+        <summary>☰ &nbsp; Menu Metrotech HRM</summary>
+        <nav aria-label="Navigasi mobile">
+          {% for item in nav_items %}
+            <a href="{% url item.url_name %}" {% if item.active %}aria-current="page"{% endif %}>{{ item.label }}</a>
+          {% endfor %}
+        </nav>
+      </details>
+
+      <main class="mt-content" id="main">
+        <div class="mt-heading">
+          <div><span class="mt-eyebrow">METROTECH RESOURCE PLANNING</span>
+            <h1>{{ section_title }}</h1>
+            <p>{{ section_description }}</p>
+          </div>
+          <span class="mt-phase-pill"><span class="mt-status-dot"></span> Phase 1 · Preview</span>
+        </div>
+
+        {% if section_key == 'dashboard' %}
+          <section class="mt-intro">
+            <div>
+              <span class="mt-intro-kicker">WELCOME BACK</span>
+              <h2>Halo, {{ display_name }}.</h2>
+              <p>Satu tempat untuk administrasi karyawan, attendance, jadwal kerja, dan HR. Tampilan lebih sederhana, engine tetap Horilla.</p>
+            </div>
+            <div class="mt-intro-art" aria-hidden="true"><span>M</span></div>
+          </section>
+          <div class="mt-sectiontop">
+            <h2>Workspace</h2>
+            <span>Akses berdasarkan izin akun Anda</span>
+          </div>
+          <section class="mt-card-grid" aria-label="Modul yang tersedia">
+          {% for item in nav_items %}
+            {% if item.key != 'dashboard' %}
+              <a href="{% url item.url_name %}" class="mt-module-card">
+                <span class="mt-module-glyph">{{ item.icon }}</span>
+                <span class="mt-module-copy"><strong>{{ item.label }}</strong><small>Buka workspace</small></span>
+                <span aria-hidden="true" class="mt-card-arrow">↗</span>
+              </a>
+            {% endif %}
+          {% endfor %}
+          </section>
+          <section class="mt-notice">
+            <strong>POC belum untuk data operasional.</strong>
+            Dashboard ini sudah menggunakan login Horilla dan permission untuk navigasi. Pencatatan absensi selfie/GPS, approval mingguan, dan pengiriman payslip belum diaktifkan.
+          </section>
+        {% elif section_key == 'employees' %}
+          <section class="mt-panel">
+            <div class="mt-panel-head">
+              <div><h2>Employee directory</h2><p>Daftar ringkas dari model Employee Horilla. Maksimal 20 hasil.</p></div>
+              <form method="get" class="mt-search" role="search">
+                <label for="employee-search" class="mt-sr-only">Cari karyawan</label>
+                <input id="employee-search" type="search" name="q" value="{{ query }}" maxlength="80" placeholder="Cari nama / badge ID">
+                <button type="submit">Search</button>
+              </form>
+            </div>
+            <div class="mt-table-wrap">
+              <table><thead><tr><th>Employee</th><th>Badge ID</th><th>Status</th></tr></thead>
+              <tbody>
+              {% for employee in records %}
+                <tr>
+                  <td><span class="mt-row-primary">{{ employee.employee_first_name }} {{ employee.employee_last_name }}</span></td>
+                  <td>{{ employee.badge_id|default:"—" }}</td>
+                  <td>{% if employee.is_active %}<span class="mt-tag">Active</span>{% else %}<span class="mt-tag muted">Inactive</span>{% endif %}</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="3" class="mt-empty">Belum ada data yang dapat ditampilkan untuk akun ini.</td></tr>
+              {% endfor %}
+              </tbody></table>
+            </div>
+            <p class="mt-panel-note">Akses direktori dibatasi berdasarkan permission dan company assignment. Fungsi edit employee belum tersedia di tampilan ini.</p>
+          </section>
+        {% elif section_key == 'attendance' %}
+          <section class="mt-notice warning"><strong>Pencatatan attendance belum diaktifkan.</strong> Clock In/Out wajib selfie dan lokasi GPS yang tervalidasi server. Riwayat berikut bersifat baca saja.</section>
+          <section class="mt-panel"><div class="mt-panel-head"><div><h2>My attendance history</h2><p>10 event terbaru milik akun Anda.</p></div></div>
+            <div class="mt-table-wrap"><table><thead><tr><th>Tanggal</th><th>Clock In</th><th>Clock Out</th></tr></thead><tbody>
+              {% for record in records %}
+              <tr><td>{{ record.attendance_date|date:"d M Y" }}</td><td>{{ record.clock_in|time:"H:i"|default:"—" }}</td><td>{{ record.clock_out|time:"H:i"|default:"—" }}</td></tr>
+              {% empty %}<tr><td colspan="3" class="mt-empty">Belum ada riwayat attendance.</td></tr>{% endfor %}
+            </tbody></table></div>
+          </section>
+        {% elif section_key == 'leave' %}
+          <section class="mt-panel"><div class="mt-panel-head"><div><h2>My leave requests</h2><p>10 pengajuan cuti terbaru milik akun Anda. Read-only.</p></div></div>
+            <div class="mt-table-wrap"><table><thead><tr><th>Mulai</th><th>Selesai</th><th>Hari</th><th>Status</th></tr></thead><tbody>
+            {% for record in records %}
+              <tr><td>{{ record.start_date|date:"d M Y" }}</td><td>{{ record.end_date|date:"d M Y"|default:"—" }}</td><td>{{ record.requested_days|default:"—" }}</td><td><span class="mt-tag">{{ record.status }}</span></td></tr>
+            {% empty %}<tr><td colspan="4" class="mt-empty">Belum ada pengajuan cuti.</td></tr>{% endfor %}
+            </tbody></table></div>
+          </section>
+        {% else %}
+          <section class="mt-panel mt-roadmap">
+            <div class="mt-roadmap-symbol" aria-hidden="true">{{ section_title|slice:":1" }}</div>
+            <div><span class="mt-eyebrow">FOUNDATION COMPLETE</span>
+              <h2>{{ section_title }} workspace</h2>
+              <p>Menu ini sudah memakai autentikasi dan pembatasan URL Metrotech HRM. Workflow lengkap akan diaktifkan setelah diuji terhadap fungsi Horilla dan kebijakan Metrotech.</p>
+              {% if section_key == 'payroll' %}
+                <p class="mt-risk">Akses data gaji, ekspor, dan email payslip sengaja tidak dibuka sampai audit keamanan selesai.</p>
+              {% elif section_key == 'schedules' %}
+                <p class="mt-muted">Tahap berikutnya: ringkasan shift personal dan pengaturan shift sesuai peran.</p>
+              {% elif section_key == 'reports' %}
+                <p class="mt-muted">Laporan belum menyajikan agregasi HR agar tidak berisiko menampilkan data antar-company.</p>
+              {% elif section_key == 'settings' %}
+                <p class="mt-muted">Pengaturan admin tetap dibatasi ke superuser pada tahap ini.</p>
+              {% endif %}
+            </div>
+          </section>
+        {% endif %}
+
+        <footer class="mt-footer">Metrotech HRM · Internal Development Preview <span>Built on Horilla · Security-first rollout</span></footer>
+      </main>
+    </div>
+  </div>
+</body>
+</html>
