@@ -1,0 +1,54 @@
+"""Transactional employee provisioning with disabled accounts by default."""
+from django.db import transaction
+
+from horilla_auth.models import HorillaUser
+
+
+@transaction.atomic
+def create_employee(identity_form, assignment_form):
+    """Create a disabled Horilla login and related Employee+WorkInformation.
+
+    No credentials are emailed or printed. Account activation is a separate
+    future, audited workflow with strong authentication and onboarding.
+    """
+    data = identity_form.cleaned_data
+    user = HorillaUser.objects.create_user(
+        username=data["email"],
+        email=data["email"],
+        first_name=data["employee_first_name"],
+        last_name=data.get("employee_last_name") or "",
+        password=None,
+        is_active=False,
+        is_staff=False,
+        is_superuser=False,
+        is_new_employee=True,
+    )
+    employee = identity_form.save(commit=False)
+    employee.employee_user_id = user
+    employee.save()  # Horilla creates EmployeeWorkInformation if missing.
+    info = assignment_form.save(commit=False)
+    info.employee_id = employee
+    # An auto-generated WorkInformation may already exist.
+    from employee.models import EmployeeWorkInformation
+
+    existing = EmployeeWorkInformation.objects.filter(employee_id=employee).first()
+    if existing:
+        info.pk = existing.pk
+    info.save()
+    return employee
+
+
+@transaction.atomic
+def update_employee(identity_form, assignment_form):
+    """Keep immutable login email and credential/role state unchanged."""
+    employee = identity_form.save()
+    info = assignment_form.save(commit=False)
+    info.employee_id = employee
+    info.save()
+
+    user = employee.employee_user_id
+    if user:
+        user.first_name = employee.employee_first_name
+        user.last_name = employee.employee_last_name or ""
+        user.save(update_fields=["first_name", "last_name"])
+    return employee
