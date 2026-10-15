@@ -194,7 +194,7 @@ def _employee_form_context(request, mode, identity, assignment, *, record=None):
     context["identity_form"] = identity
     context["assignment_form"] = assignment
     context["employee_record"] = record
-    context["section_title"] = "Tambah employee" if mode == "create" else "Edit employee"
+    context["section_title"] = "Add Employee" if mode == "create" else "Edit Employee"
     return context
 
 
@@ -224,9 +224,9 @@ def employee_create(request):
             employee = create_employee(identity, assignment)
         except IntegrityError:
             # Race against another concurrent form; transaction already rolled back.
-            identity.add_error(None, "Data unik bentrok dengan akun/karyawan lain. Coba lagi.")
+            identity.add_error(None, "An account or employee with the same unique details already exists. Please try again.")
         except ValidationError:
-            identity.add_error(None, "Data karyawan tidak valid. Periksa kembali field yang diisi.")
+            identity.add_error(None, "Invalid employee details. Please review the fields and try again.")
         else:
             return HttpResponseRedirect(
                 reverse("metrotech-employee-detail", kwargs={"employee_id": employee.pk})
@@ -258,9 +258,9 @@ def employee_edit(request, employee_id):
         try:
             updated = update_employee(identity, assignment)
         except IntegrityError:
-            identity.add_error(None, "Perubahan bertabrakan dengan data lain. Coba lagi.")
+            identity.add_error(None, "These changes conflict with an existing record. Please try again.")
         except ValidationError:
-            identity.add_error(None, "Perubahan tidak valid. Periksa kembali field yang diisi.")
+            identity.add_error(None, "Invalid changes. Please review the fields and try again.")
         else:
             return HttpResponseRedirect(
                 reverse("metrotech-employee-detail", kwargs={"employee_id": updated.pk})

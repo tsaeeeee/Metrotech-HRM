@@ -42,10 +42,10 @@ class EmployeeIdentityForm(forms.ModelForm):
         model = Employee
         fields = ("employee_first_name", "employee_last_name", "email", "phone", "badge_id")
         labels = {
-            "employee_first_name": "Nama depan",
-            "employee_last_name": "Nama belakang",
-            "email": "Email login",
-            "phone": "Telepon",
+            "employee_first_name": "First Name",
+            "employee_last_name": "Last Name",
+            "email": "Login Email",
+            "phone": "Phone Number",
             "badge_id": "Badge ID",
         }
         widgets = {
@@ -74,18 +74,18 @@ class EmployeeIdentityForm(forms.ModelForm):
         if HorillaUser.objects.filter(
             Q(username__iexact=email) | Q(email__iexact=email)
         ).exists():
-            raise ValidationError("Email ini sudah terhubung dengan akun Horilla.")
+            raise ValidationError("This email address is already associated with a Horilla account.")
         return email
 
     def clean_badge_id(self):
         badge = (self.cleaned_data["badge_id"] or "").strip()
         if not badge:
-            raise ValidationError("Badge ID wajib diisi.")
+            raise ValidationError("Badge ID is required.")
         qs = Employee.objects.entire().filter(badge_id__iexact=badge)
         if self.instance.pk:
             qs = qs.exclude(pk=self.instance.pk)
         if qs.exists():
-            raise ValidationError("Badge ID sudah digunakan.")
+            raise ValidationError("This Badge ID is already in use.")
         return badge
 
 
@@ -98,7 +98,7 @@ class EmployeeAssignmentForm(forms.ModelForm):
             "department_id": "Department",
             "job_position_id": "Job position",
             "location": "Work location",
-            "date_joining": "Tanggal bergabung",
+            "date_joining": "Joining Date",
         }
         widgets = {
             "location": forms.TextInput(),
@@ -136,9 +136,9 @@ class EmployeeAssignmentForm(forms.ModelForm):
         department = cleaned.get("department_id")
         position = cleaned.get("job_position_id")
         if company and department and not department.company_id.filter(pk=company.pk).exists():
-            self.add_error("department_id", "Department tidak terdaftar pada company pilihan.")
+            self.add_error("department_id", "This department is not assigned to the selected company.")
         if company and position and not position.company_id.filter(pk=company.pk).exists():
-            self.add_error("job_position_id", "Job position tidak terdaftar pada company pilihan.")
+            self.add_error("job_position_id", "This job position is not assigned to the selected company.")
         if position and department and position.department_id_id != department.pk:
-            self.add_error("job_position_id", "Job position harus sesuai department.")
+            self.add_error("job_position_id", "The job position must belong to the selected department.")
         return cleaned

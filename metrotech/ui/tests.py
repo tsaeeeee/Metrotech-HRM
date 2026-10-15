@@ -370,3 +370,31 @@ class MetrotechEmployeeFormBoundaryTests(SimpleTestCase):
             EmployeeIdentityForm.clean_email(fake_form),
             "CaseSensitive@Example.Test",
         )
+
+
+class MetrotechEnglishUiRegressionTests(SimpleTestCase):
+    def test_section_descriptions_are_english(self):
+        from metrotech.ui.navigation import SECTIONS
+
+        self.assertEqual(SECTIONS["dashboard"][1], "Overview of your workspace and recent activity.")
+        self.assertEqual(SECTIONS["employees"][1], "Employee directory and workforce management.")
+
+    def test_employee_form_labels_are_english(self):
+        from metrotech.ui.employee_forms import EmployeeIdentityForm, EmployeeAssignmentForm
+
+        self.assertEqual(EmployeeIdentityForm.Meta.labels["employee_first_name"], "First Name")
+        self.assertEqual(EmployeeIdentityForm.Meta.labels["email"], "Login Email")
+        self.assertEqual(EmployeeAssignmentForm.Meta.labels["date_joining"], "Joining Date")
+
+    def test_template_uses_english_language_and_actions(self):
+        from django.conf import settings
+        from pathlib import Path
+
+        source = Path(settings.BASE_DIR / "templates/metrotech/shell.html").read_text(encoding="utf-8")
+        self.assertIn('<html lang="en">', source)
+        self.assertIn("Add Employee", source)
+        self.assertIn("Save Changes", source)
+        self.assertIn("Sign out", source)
+        self.assertIn("No attendance records yet.", source)
+        self.assertNotIn("Tambah employee", source)
+        self.assertNotIn("Kembali ke Employees", source)

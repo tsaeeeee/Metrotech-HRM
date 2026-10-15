@@ -6,14 +6,14 @@ privileged pages; default role is employee.
 """
 
 SECTIONS = {
-    "dashboard": ("Dashboard", "Ringkasan kerja dan aktivitas Anda."),
-    "employees": ("Employees", "Direktori karyawan (read-only pada POC)."),
-    "attendance": ("Attendance", "Riwayat absensi pribadi, tanpa input presensi sementara."),
-    "leave": ("Leave", "Riwayat pengajuan cuti pribadi."),
-    "schedules": ("Schedules", "Jadwal kerja dan pengaturan shift."),
-    "payroll": ("Payroll", "Informasi payroll dan slip gaji."),
-    "reports": ("Reports", "Laporan HR dan attendance."),
-    "settings": ("Settings", "Konfigurasi sistem dan hak akses."),
+    "dashboard": ("Dashboard", "Overview of your workspace and recent activity."),
+    "employees": ("Employees", "Employee directory and workforce management."),
+    "attendance": ("Attendance", "Your attendance history (clock-in/out is currently disabled)."),
+    "leave": ("Leave", "Your leave request history."),
+    "schedules": ("Schedules", "Work schedules and shift assignments."),
+    "payroll": ("Payroll", "Payroll information and payslips."),
+    "reports": ("Reports", "HR and attendance reports."),
+    "settings": ("Settings", "System configuration and access control."),
 }
 
 # No payroll data exposed by this POC navigation. A salary access audit is
