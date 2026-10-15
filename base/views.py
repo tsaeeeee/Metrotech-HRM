@@ -1210,6 +1210,9 @@ def home(request):
     """
     from base.dashboard_roles import can_see_analytics_home, resolve_home_role
 
+    # Feature-flagged Metrotech HRM shell; unchanged Horilla fallback.
+    if getattr(settings, "METROTECH_UI_ENABLED", False):
+        return redirect("metrotech-dashboard")
     if can_see_analytics_home(resolve_home_role(request)):
         return redirect("dashboard")
     return redirect("ess-dashboard")

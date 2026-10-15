@@ -444,6 +444,7 @@ DJANGO_NOTIFICATIONS_CONFIG = {
 # ========================================
 # HORILLA-SPECIFIC SETTINGS
 # ========================================
+METROTECH_UI_ENABLED = env.bool("METROTECH_UI_ENABLED", default=False)
 WHITE_LABELLING = False
 NESTED_SUBORDINATE_VISIBILITY = False
 TWO_FACTORS_AUTHENTICATION = False

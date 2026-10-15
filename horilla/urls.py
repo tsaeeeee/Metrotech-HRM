@@ -134,6 +134,8 @@ def metrics(request):
 
 
 urlpatterns = [
+    # Metrotech shell: all routes enforce their own permissions.
+    path("metrotech/", include("metrotech.ui.urls")),
     path("admin/", admin.site.urls),
     # django.contrib.auth.urls is here for the password_reset_* routes its forms
     # and mails reverse. Its /accounts/login/ renders registration/login.html,

@@ -48,16 +48,33 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push development image
+      - name: Compile Metrotech Python modules
+        run: python -m compileall -q metrotech/ui
+
+      - name: Build image for security regression tests
         uses: docker/build-push-action@v6
         with:
           context: .
           file: ./Dockerfile
           platforms: linux/amd64
-          push: true
+          load: true
+          push: false
           tags: |
             ghcr.io/tsaeeeee/metrotech-hrm:dev
             ghcr.io/tsaeeeee/metrotech-hrm:sha-${{ github.sha }}
           build-args: |
             VERSION=metrotech-dev
             VCS_REF=${{ github.sha }}
+
+      - name: Run Metrotech Django UI regression tests
+        run: |
+          docker run --rm \
+            -e DEBUG=1 \
+            -e SECRET_KEY=ci-test-only-key-not-for-deployment \
+            ghcr.io/tsaeeeee/metrotech-hrm:dev \
+            python manage.py test metrotech.ui.tests --noinput -v 2
+
+      - name: Publish tested image to GHCR
+        run: |
+          docker push ghcr.io/tsaeeeee/metrotech-hrm:dev
+          docker push ghcr.io/tsaeeeee/metrotech-hrm:sha-${{ github.sha }}
