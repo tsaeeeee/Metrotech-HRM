@@ -107,7 +107,14 @@ class MetrotechEndpointGuardTests(SimpleTestCase):
 
 class MetrotechTemplateSmokeTests(SimpleTestCase):
     def test_shell_template_compiles(self):
-        # Catch unknown Django tags/filters before publishing the image.
-        from django.template.loader import get_template
+        # Use an isolated filesystem template engine. The upstream Horilla
+        # template loader reads the database even when a SimpleTestCase
+        # explicitly disallows database access.
+        from django.conf import settings
+        from django.template import Engine
 
-        self.assertIsNotNone(get_template("metrotech/shell.html"))
+        engine = Engine(
+            dirs=[str(settings.BASE_DIR / "templates")],
+            libraries={"static": "django.templatetags.static"},
+        )
+        self.assertIsNotNone(engine.get_template("metrotech/shell.html"))
