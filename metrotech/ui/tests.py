@@ -403,13 +403,19 @@ class MetrotechEnglishUiRegressionTests(SimpleTestCase):
 class MetrotechEmployeeEditLinkTests(SimpleTestCase):
     def test_authorized_editor_sees_edit_link_and_read_only_users_do_not(self):
         from django.conf import settings
-        from django.template import Context, Engine
+        from django.template import Engine, RequestContext
+        from django.test import RequestFactory
 
         engine = Engine(
             dirs=[str(settings.BASE_DIR / "templates")],
             libraries={"static": "django.templatetags.static"},
         )
         template = engine.get_template("metrotech/shell.html")
+        request = RequestFactory().get("/metrotech/employees/45/")
+        # The shared Metrotech shell includes a logout CSRF token. Rendering
+        # without a request caused Horilla's csrf_input() to receive None,
+        # raising AttributeError on request.META. Keep this test DB-free by
+        # providing a real RequestFactory request and RequestContext.
         record = {
             "id": 45,
             "employee_first_name": "Test",
@@ -427,15 +433,18 @@ class MetrotechEmployeeEditLinkTests(SimpleTestCase):
             "employee_detail": record,
             "can_edit_employee": True,
         }
-        html = template.render(Context(context))
+        def render_profile():
+            return template.render(RequestContext(request, {**context, "request": request}))
+
+        html = render_profile()
         self.assertIn("/metrotech/employees/45/edit/", html)
         self.assertIn("Edit Employee", html)
 
         context["can_edit_employee"] = False
-        html = template.render(Context(context))
+        html = render_profile()
         self.assertNotIn("/metrotech/employees/45/edit/", html)
 
         context["can_edit_employee"] = True
         context["employee_detail"]["employee_user_id__is_superuser"] = True
-        html = template.render(Context(context))
+        html = render_profile()
         self.assertNotIn("/metrotech/employees/45/edit/", html)
