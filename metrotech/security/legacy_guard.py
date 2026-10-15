@@ -30,7 +30,7 @@ def is_permitted_path(path, method):
         return False
     if any(segment in (".", "..") for segment in path.split("/")):
         return False
-    if "\\\\" in path or "%" in path or "//" in path or "\\x00" in path:
+    if "\\" in path or "%" in path or "//" in path or "\x00" in path:
         return False
     if path in _ALLOWED_PATH_METHODS:
         return method in _ALLOWED_PATH_METHODS[path]
