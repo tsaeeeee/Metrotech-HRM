@@ -49,7 +49,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Compile Metrotech Python modules
-        run: python -m compileall -q metrotech/ui
+        run: python -m compileall -q metrotech/ui metrotech/security
 
       - name: Build image for security regression tests
         uses: docker/build-push-action@v6
@@ -73,7 +73,7 @@ jobs:
             -e DEBUG=1 \
             -e SECRET_KEY=ci-test-only-key-not-for-deployment \
             ghcr.io/tsaeeeee/metrotech-hrm:dev \
-            manage.py test metrotech.ui.tests --noinput -v 2
+            manage.py test metrotech.ui.tests metrotech.security.test_legacy_guard --noinput -v 2
 
       - name: Publish tested image to GHCR
         run: |

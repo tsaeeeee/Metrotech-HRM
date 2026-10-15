@@ -205,6 +205,8 @@ MIDDLEWARE = [
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Deny all unreviewed legacy endpoints in isolated Metrotech POC deployments.
+    "metrotech.security.legacy_guard.MetrotechLegacyLockdown",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # Horilla-specific middlewares
@@ -445,6 +447,7 @@ DJANGO_NOTIFICATIONS_CONFIG = {
 # HORILLA-SPECIFIC SETTINGS
 # ========================================
 METROTECH_UI_ENABLED = env.bool("METROTECH_UI_ENABLED", default=False)
+METROTECH_LEGACY_LOCKDOWN = env.bool("METROTECH_LEGACY_LOCKDOWN", default=False)
 WHITE_LABELLING = False
 NESTED_SUBORDINATE_VISIBILITY = False
 TWO_FACTORS_AUTHENTICATION = False

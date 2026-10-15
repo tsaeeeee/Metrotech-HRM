@@ -15,6 +15,7 @@ services:
     environment:
       GUNICORN_WORKERS: "1"
       METROTECH_UI_ENABLED: "1"
+      METROTECH_LEGACY_LOCKDOWN: "1"
     mem_limit: 768m
     memswap_limit: 1024m
   scheduler:
