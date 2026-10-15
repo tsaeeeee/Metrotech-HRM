@@ -7,7 +7,7 @@ Legacy Horilla endpoints remain and require a separate security audit.
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.http import HttpResponseRedirect
+from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
@@ -41,21 +41,12 @@ def scope_employee_directory(queryset, user, employee):
     return queryset.filter(employee_work_info__company_id_id=company_id)
 
 
-@login_required
-@require_GET
-@never_cache
-@xframe_options_deny
-def section(request, key):
-    # Access control is enforced on EVERY route, independent of sidebar state.
-    if key not in SECTIONS:
-        raise PermissionDenied
-    if key not in allowed_sections(request.user):
-        raise PermissionDenied
-
+def build_shell_context(request, key):
+    """Common read-only UI metadata. No privileged data is loaded here."""
     title, description = SECTIONS[key]
     user = request.user
     employee = getattr(user, "employee_get", None)
-    context = {
+    return {
         "section_key": key,
         "section_title": title,
         "section_description": description,
@@ -68,6 +59,22 @@ def section(request, key):
         "query": "",
         "limited": False,
     }
+
+
+@login_required
+@require_GET
+@never_cache
+@xframe_options_deny
+def section(request, key):
+    # Access control is enforced on EVERY route, independent of sidebar state.
+    if key not in SECTIONS:
+        raise PermissionDenied
+    if key not in allowed_sections(request.user):
+        raise PermissionDenied
+
+    user = request.user
+    employee = getattr(user, "employee_get", None)
+    context = build_shell_context(request, key)
 
     if key == "employees":
         from django.db.models import Q
@@ -112,6 +119,46 @@ def section(request, key):
         )
         context["record_kind"] = "leave"
 
+    response = render(request, "metrotech/shell.html", context)
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+@login_required
+@require_GET
+@never_cache
+@xframe_options_deny
+def employee_detail(request, employee_id):
+    """Whitelisted employee fields only. Never return bank/salary/PII exports."""
+    if "employees" not in allowed_sections(request.user):
+        raise PermissionDenied
+
+    from employee.models import Employee
+
+    employee = getattr(request.user, "employee_get", None)
+    queryset = scope_employee_directory(Employee.objects.all(), request.user, employee)
+    record = (
+        queryset.filter(pk=employee_id)
+        .values(
+            "id",
+            "badge_id",
+            "employee_first_name",
+            "employee_last_name",
+            "is_active",
+            "employee_work_info__department_id__department",
+            "employee_work_info__job_position_id__job_position",
+            "employee_work_info__company_id__company",
+            "employee_work_info__location",
+        )
+        .first()
+    )
+    if record is None:
+        # Do not distinguish nonexistent employee from another company.
+        raise Http404
+
+    context = build_shell_context(request, "employees")
+    context["record_kind"] = "employee_detail"
+    context["employee_detail"] = record
     response = render(request, "metrotech/shell.html", context)
     response["Cache-Control"] = "private, no-store"
     return response

@@ -93,6 +93,26 @@
             <strong>POC belum untuk data operasional.</strong>
             Dashboard ini sudah menggunakan login Horilla dan permission untuk navigasi. Pencatatan absensi selfie/GPS, approval mingguan, dan pengiriman payslip belum diaktifkan.
           </section>
+        {% elif section_key == 'employees' and record_kind == 'employee_detail' %}
+          <div class="mt-back"><a href="{% url 'metrotech-employees' %}">← Kembali ke Employees</a></div>
+          <section class="mt-panel">
+            <div class="mt-panel-head">
+              <div>
+                <span class="mt-eyebrow">EMPLOYEE PROFILE · READ ONLY</span>
+                <h2>{{ employee_detail.employee_first_name }} {{ employee_detail.employee_last_name }}</h2>
+                <p>Informasi pekerjaan yang diizinkan untuk HR. Data bank dan gaji tidak ditampilkan.</p>
+              </div>
+            </div>
+            <dl class="mt-profile-grid">
+              <div><dt>Badge ID</dt><dd>{{ employee_detail.badge_id|default:"—" }}</dd></div>
+              <div><dt>Status</dt><dd>{% if employee_detail.is_active %}Active{% else %}Inactive{% endif %}</dd></div>
+              <div><dt>Company</dt><dd>{{ employee_detail.employee_work_info__company_id__company|default:"—" }}</dd></div>
+              <div><dt>Department</dt><dd>{{ employee_detail.employee_work_info__department_id__department|default:"—" }}</dd></div>
+              <div><dt>Job Position</dt><dd>{{ employee_detail.employee_work_info__job_position_id__job_position|default:"—" }}</dd></div>
+              <div><dt>Work Location</dt><dd>{{ employee_detail.employee_work_info__location|default:"—" }}</dd></div>
+            </dl>
+            <p class="mt-panel-note">Fungsi tambah/edit akan diaktifkan setelah validasi form, provisioning akun, company assignment, dan audit trail selesai.</p>
+          </section>
         {% elif section_key == 'employees' %}
           <section class="mt-panel">
             <div class="mt-panel-head">
@@ -108,7 +128,7 @@
               <tbody>
               {% for employee in records %}
                 <tr>
-                  <td><span class="mt-row-primary">{{ employee.employee_first_name }} {{ employee.employee_last_name }}</span></td>
+                  <td><a class="mt-row-primary mt-row-link" href="{% url 'metrotech-employee-detail' employee.id %}">{{ employee.employee_first_name }} {{ employee.employee_last_name }}</a></td>
                   <td>{{ employee.badge_id|default:"—" }}</td>
                   <td>{% if employee.is_active %}<span class="mt-tag">Active</span>{% else %}<span class="mt-tag muted">Inactive</span>{% endif %}</td>
                 </tr>

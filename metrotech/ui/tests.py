@@ -196,3 +196,31 @@ class MetrotechEmployeeCompanyScopeTests(SimpleTestCase):
         self.assertIs(scope_employee_directory(queryset, user, None), queryset)
         queryset.filter.assert_not_called()
         queryset.none.assert_not_called()
+
+
+class MetrotechEmployeeDetailTests(SimpleTestCase):
+    def test_detail_url_is_named(self):
+        from django.urls import reverse
+        self.assertEqual(
+            reverse("metrotech-employee-detail", kwargs={"employee_id": 19}),
+            "/metrotech/employees/19/",
+        )
+
+    def test_employee_cannot_open_another_employee_detail(self):
+        from django.core.exceptions import PermissionDenied
+        from django.test import RequestFactory
+        from metrotech.ui.views import employee_detail
+
+        request = RequestFactory().get("/metrotech/employees/19/")
+        request.user = sample_user()
+        with self.assertRaises(PermissionDenied):
+            employee_detail(request, 19)
+
+    def test_employee_detail_rejects_post(self):
+        from django.test import RequestFactory
+        from metrotech.ui.views import employee_detail
+
+        request = RequestFactory().post("/metrotech/employees/19/")
+        request.user = sample_user(perms=("employee.view_employee",))
+        response = employee_detail(request, 19)
+        self.assertEqual(response.status_code, 405)

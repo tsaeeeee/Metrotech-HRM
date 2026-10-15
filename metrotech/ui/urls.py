@@ -5,6 +5,7 @@ from metrotech.ui import views
 urlpatterns = [
     path("", views.section, {"key": "dashboard"}, name="metrotech-dashboard"),
     path("employees/", views.section, {"key": "employees"}, name="metrotech-employees"),
+    path("employees/<int:employee_id>/", views.employee_detail, name="metrotech-employee-detail"),
     path("attendance/", views.section, {"key": "attendance"}, name="metrotech-attendance"),
     path("leave/", views.section, {"key": "leave"}, name="metrotech-leave"),
     path("schedules/", views.section, {"key": "schedules"}, name="metrotech-schedules"),
