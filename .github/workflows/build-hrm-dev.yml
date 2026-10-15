@@ -68,7 +68,8 @@ jobs:
 
       - name: Run Metrotech Django UI regression tests
         run: |
-          docker run --rm \
+          # Bypass the app entrypoint: it waits for PostgreSQL and runs migrations.
+          docker run --rm --entrypoint python \
             -e DEBUG=1 \
             -e SECRET_KEY=ci-test-only-key-not-for-deployment \
             ghcr.io/tsaeeeee/metrotech-hrm:dev \
