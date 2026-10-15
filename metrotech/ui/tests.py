@@ -118,3 +118,37 @@ class MetrotechTemplateSmokeTests(SimpleTestCase):
             libraries={"static": "django.templatetags.static"},
         )
         self.assertIsNotNone(engine.get_template("metrotech/shell.html"))
+
+
+class MetrotechHttpDevSecurityTests(SimpleTestCase):
+    def test_disabled_is_noop(self):
+        from horilla.settings.security import http_dev_cookie_settings
+        self.assertEqual(
+            http_dev_cookie_settings(
+                enabled=False, debug=False, horilla_env="production",
+                allowed_hosts=["*"], ssl_redirect=True,
+            ), {},
+        )
+
+    def test_explicit_dev_mode(self):
+        from horilla.settings.security import http_dev_cookie_settings
+        got = http_dev_cookie_settings(
+            enabled=True, debug=False, horilla_env="development",
+            allowed_hosts=["43.133.134.106", "localhost"], ssl_redirect=False,
+        )
+        self.assertIs(got["SESSION_COOKIE_SECURE"], False)
+        self.assertIs(got["CSRF_COOKIE_SECURE"], False)
+        self.assertIsNone(got["SECURE_PROXY_SSL_HEADER"])
+
+    def test_rejects_unsafe_configurations(self):
+        from django.core.exceptions import ImproperlyConfigured
+        from horilla.settings.security import http_dev_cookie_settings
+        valid = dict(enabled=True, debug=False, horilla_env="development",
+                     allowed_hosts=["43.133.134.106"], ssl_redirect=False)
+        for bad in (
+            {"debug": True}, {"horilla_env": "production"},
+            {"horilla_env": ""}, {"allowed_hosts": ["*"]},
+            {"allowed_hosts": []}, {"ssl_redirect": True},
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ImproperlyConfigured):
+                http_dev_cookie_settings(**dict(valid, **bad))

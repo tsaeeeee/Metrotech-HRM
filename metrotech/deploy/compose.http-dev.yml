@@ -1,0 +1,12 @@
+# Opt-in HTTP preview ONLY, dummy data; require cloud security-group /32 restriction.
+# Merge after docker-compose.yml, compose.dev.yml, and compose.pull.yml.
+services:
+  web:
+    ports: !override
+      - "0.0.0.0:${METROTECH_HRM_PORT:-18089}:8000"
+    environment:
+      HORILLA_ENV: "development"
+      METROTECH_DEV_HTTP: "1"
+      DEBUG: "0"
+      ALLOWED_HOSTS: ${METROTECH_HRM_HOSTS:?Host allowlist required}
+      CSRF_TRUSTED_ORIGINS: ${METROTECH_HRM_CSRF:?Trusted origins required}

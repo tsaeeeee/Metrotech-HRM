@@ -89,3 +89,38 @@ def apply_secure_defaults(env, debug: bool) -> dict:
         settings["SECURE_HSTS_INCLUDE_SUBDOMAINS"] = True
         settings["SECURE_HSTS_PRELOAD"] = True
     return settings
+
+
+def http_dev_cookie_settings(
+    *, enabled, debug, horilla_env, allowed_hosts, ssl_redirect
+):
+    """Opt-in, strictly development-only plain HTTP mode.
+
+    Does not provide network security. The deployment MUST restrict inbound
+    access to its intended test client IP with a cloud security group.
+    NEVER use for real employee/payroll data or reused passwords.
+    """
+    if not enabled:
+        return {}
+    if debug:
+        raise ImproperlyConfigured(
+            "METROTECH_DEV_HTTP requires DEBUG=False to avoid tracebacks."
+        )
+    if (horilla_env or "").strip().lower() != "development":
+        raise ImproperlyConfigured(
+            "METROTECH_DEV_HTTP requires HORILLA_ENV=development."
+        )
+    if ssl_redirect:
+        raise ImproperlyConfigured(
+            "METROTECH_DEV_HTTP cannot use SECURE_SSL_REDIRECT."
+        )
+    hosts = list(allowed_hosts or ())
+    if not hosts or "*" in hosts or any(not h.strip() for h in hosts):
+        raise ImproperlyConfigured(
+            "METROTECH_DEV_HTTP requires explicit ALLOWED_HOSTS."
+        )
+    return {
+        "SESSION_COOKIE_SECURE": False,
+        "CSRF_COOKIE_SECURE": False,
+        "SECURE_PROXY_SSL_HEADER": None,
+    }

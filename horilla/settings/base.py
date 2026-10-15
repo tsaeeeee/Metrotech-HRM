@@ -661,6 +661,7 @@ AXES_IPWARE_META_PRECEDENCE_ORDER = (
 # tutorials keep insecure-but-documented defaults for open-source onboarding.
 from horilla.settings.security import (  # noqa: E402
     apply_secure_defaults,
+    http_dev_cookie_settings,
     is_production_mode,
     validate_production_secrets,
 )
@@ -675,6 +676,18 @@ if IS_PRODUCTION:
     # pass secret validation and then ship insecure cookies because DEBUG was
     # left on.
     globals().update(apply_secure_defaults(env, DEBUG))
+
+# Explicit, opt-in and fail-closed HTTP mode for isolated POC (dummy data only).
+# All normal production HTTPS defaults remain unchanged.
+globals().update(
+    http_dev_cookie_settings(
+        enabled=env.bool("METROTECH_DEV_HTTP", default=False),
+        debug=DEBUG,
+        horilla_env=HORILLA_ENV,
+        allowed_hosts=ALLOWED_HOSTS,
+        ssl_redirect=env.bool("SECURE_SSL_REDIRECT", default=False),
+    )
+)
 
 # Idle-session timeout. Django's default is a fixed two weeks from login;
 # saving the session on every request turns SESSION_COOKIE_AGE into an
