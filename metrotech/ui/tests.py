@@ -51,3 +51,55 @@ class MetrotechNavigationTests(SimpleTestCase):
         self.assertEqual(reverse("metrotech-dashboard"), "/metrotech/")
         self.assertEqual(reverse("metrotech-employees"), "/metrotech/employees/")
         self.assertEqual(reverse("metrotech-logout"), "/metrotech/logout/")
+
+
+class MetrotechEndpointGuardTests(SimpleTestCase):
+    def setUp(self):
+        from django.test import RequestFactory
+
+        self.factory = RequestFactory()
+
+    def test_anonymous_user_redirected_to_login(self):
+        from metrotech.ui.views import section
+
+        request = self.factory.get("/metrotech/")
+        request.user = sample_user(authenticated=False)
+        response = section(request, key="dashboard")
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response["Location"])
+
+    def test_employee_cannot_open_admin_routes_by_url(self):
+        from django.core.exceptions import PermissionDenied
+        from metrotech.ui.views import section
+
+        for key in ("employees", "reports", "settings"):
+            with self.subTest(key=key):
+                request = self.factory.get("/metrotech/" + key + "/")
+                request.user = sample_user()
+                with self.assertRaises(PermissionDenied):
+                    section(request, key=key)
+
+    def test_hr_admin_cannot_open_system_settings_by_url(self):
+        from django.core.exceptions import PermissionDenied
+        from metrotech.ui.views import section
+
+        request = self.factory.get("/metrotech/settings/")
+        request.user = sample_user(perms=("employee.view_employee",))
+        with self.assertRaises(PermissionDenied):
+            section(request, key="settings")
+
+    def test_section_pages_reject_post_without_modifying_data(self):
+        from metrotech.ui.views import section
+
+        request = self.factory.post("/metrotech/")
+        request.user = sample_user()
+        response = section(request, key="dashboard")
+        self.assertEqual(response.status_code, 405)
+
+    def test_logout_rejects_get(self):
+        from metrotech.ui.views import sign_out
+
+        request = self.factory.get("/metrotech/logout/")
+        request.user = sample_user()
+        response = sign_out(request)
+        self.assertEqual(response.status_code, 405)
