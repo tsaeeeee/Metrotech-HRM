@@ -16,13 +16,15 @@ def can_manage_employee(user, action):
     """Mutations require both Employee and WorkInformation model permissions."""
     if not getattr(user, "is_authenticated", False) or not getattr(user, "is_active", False):
         return False
-    if user.is_superuser:
-        return True
     if action not in ("add", "change"):
         return False
-    return user.has_perm(f"employee.{action}_employee") and user.has_perm(
-        f"employee.{action}_employeeworkinformation"
-    )
+    if user.is_superuser:
+        return True
+    # Without view permission a successful write would redirect into a 403,
+    # while inviting blind writes with no directory visibility.
+    return (user.has_perm("employee.view_employee")
+            and user.has_perm(f"employee.{action}_employee")
+            and user.has_perm(f"employee.{action}_employeeworkinformation"))
 
 
 def actor_company_id(actor):

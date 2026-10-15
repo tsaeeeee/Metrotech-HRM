@@ -95,9 +95,6 @@
           </section>
         {% elif section_key == 'employees' and record_kind == 'employee_form' %}
           <div class="mt-back"><a href="{% url 'metrotech-employees' %}">← Kembali ke Employees</a></div>
-          {% if can_edit_employee and not employee_detail.employee_user_id__is_superuser %}
-          <div class="mt-inline-actions"><a class="mt-btn mt-btn-secondary" href="{% url 'metrotech-employee-edit' employee_detail.id %}">Edit employee</a></div>
-          {% endif %}
           <section class="mt-panel mt-edit-panel">
             <div class="mt-panel-head">
               <div>

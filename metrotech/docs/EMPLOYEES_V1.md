@@ -3,7 +3,7 @@
 ## Scope
 - Employees directory and detail view are still read-only for employees.
 - New forms: *Tambah employee* and *Edit employee* for explicitly authorized HR
-  or the owner. Permissions for HR require **both** `employee.add/change_employee`
+  or the owner. Permissions for HR require `employee.view_employee` plus **both** `employee.add/change_employee`
   and `employee.add/change_employeeworkinformation`; a view-only permission is
   never sufficient. Superuser bypass applies within these Metrotech endpoints.
 - Company is forced to the actor's own company for non-superusers; absent

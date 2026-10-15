@@ -224,3 +224,95 @@ class MetrotechEmployeeDetailTests(SimpleTestCase):
         request.user = sample_user(perms=("employee.view_employee",))
         response = employee_detail(request, 19)
         self.assertEqual(response.status_code, 405)
+
+
+class MetrotechEmployeeMutationAuthorizationTests(SimpleTestCase):
+    def test_manage_permission_requires_both_models_and_view(self):
+        from metrotech.ui.employee_forms import can_manage_employee
+
+        reader = sample_user(perms=("employee.view_employee",))
+        employee_only = sample_user(perms=(
+            "employee.view_employee", "employee.add_employee",
+        ))
+        full_hr = sample_user(perms=(
+            "employee.view_employee", "employee.add_employee",
+            "employee.add_employeeworkinformation",
+            "employee.change_employee", "employee.change_employeeworkinformation",
+        ))
+        no_view = sample_user(perms=(
+            "employee.add_employee", "employee.add_employeeworkinformation",
+        ))
+        self.assertFalse(can_manage_employee(reader, "add"))
+        self.assertFalse(can_manage_employee(employee_only, "add"))
+        self.assertFalse(can_manage_employee(no_view, "add"))
+        self.assertTrue(can_manage_employee(full_hr, "add"))
+        self.assertTrue(can_manage_employee(full_hr, "change"))
+        self.assertFalse(can_manage_employee(full_hr, "delete"))
+        self.assertTrue(can_manage_employee(sample_user(superuser=True), "add"))
+        self.assertFalse(can_manage_employee(sample_user(active=False, superuser=True), "add"))
+
+    def test_employee_and_read_only_hr_cannot_open_create(self):
+        from django.core.exceptions import PermissionDenied
+        from django.test import RequestFactory
+        from metrotech.ui.views import employee_create
+
+        for user in (sample_user(), sample_user(perms=("employee.view_employee",))):
+            for method in ("get", "post"):
+                request = getattr(RequestFactory(), method)("/metrotech/employees/new/")
+                request.user = user
+                with self.assertRaises(PermissionDenied):
+                    employee_create(request)
+
+    def test_employee_cannot_open_edit_by_direct_url(self):
+        from django.core.exceptions import PermissionDenied
+        from django.test import RequestFactory
+        from metrotech.ui.views import employee_edit
+
+        request = RequestFactory().get("/metrotech/employees/7/edit/")
+        request.user = sample_user()
+        with self.assertRaises(PermissionDenied):
+            employee_edit(request, 7)
+
+    def test_hr_without_company_assignment_cannot_create_or_edit(self):
+        from django.core.exceptions import PermissionDenied
+        from django.test import RequestFactory
+        from metrotech.ui.views import employee_create, employee_edit
+
+        user = sample_user(perms=(
+            "employee.view_employee", "employee.add_employee",
+            "employee.add_employeeworkinformation",
+            "employee.change_employee", "employee.change_employeeworkinformation",
+        ))
+        # Fake user has no work company; views reject before DB/form reads.
+        user.employee_get.employee_work_info.company_id_id = None
+        request = RequestFactory().get("/metrotech/employees/new/")
+        request.user = user
+        with self.assertRaises(PermissionDenied):
+            employee_create(request)
+
+        request = RequestFactory().get("/metrotech/employees/7/edit/")
+        request.user = user
+        with self.assertRaises(PermissionDenied):
+            employee_edit(request, 7)
+
+    def test_mutation_routes_are_named(self):
+        self.assertEqual(reverse("metrotech-employee-create"), "/metrotech/employees/new/")
+        self.assertEqual(
+            reverse("metrotech-employee-edit", kwargs={"employee_id": 19}),
+            "/metrotech/employees/19/edit/",
+        )
+
+
+class MetrotechEmployeeFormTemplateTests(SimpleTestCase):
+    def test_employee_create_and_edit_templates_compile(self):
+        from django.conf import settings
+        from django.template import Engine
+
+        engine = Engine(
+            dirs=[str(settings.BASE_DIR / "templates")],
+            libraries={"static": "django.templatetags.static"},
+        )
+        template = engine.get_template("metrotech/shell.html")
+        self.assertIsNotNone(template)
+        # Django validates referenced {% url %} tags during rendering. Keep
+        # template checks here and manual browser smoke tests for dynamic forms.
