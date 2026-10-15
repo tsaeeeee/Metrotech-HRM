@@ -73,7 +73,7 @@ jobs:
             -e DEBUG=1 \
             -e SECRET_KEY=ci-test-only-key-not-for-deployment \
             ghcr.io/tsaeeeee/metrotech-hrm:dev \
-            python manage.py test metrotech.ui.tests --noinput -v 2
+            manage.py test metrotech.ui.tests --noinput -v 2
 
       - name: Publish tested image to GHCR
         run: |
