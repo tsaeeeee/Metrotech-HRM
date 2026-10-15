@@ -149,6 +149,7 @@ def employee_detail(request, employee_id):
             "employee_first_name",
             "employee_last_name",
             "is_active",
+            "employee_user_id__is_superuser",
             "employee_work_info__department_id__department",
             "employee_work_info__job_position_id__job_position",
             "employee_work_info__company_id__company",

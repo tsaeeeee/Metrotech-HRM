@@ -104,3 +104,36 @@ td { padding:15px; border-top:1px solid #edf1f6; color:#5b6d84 }
   .mt-mobile-menu a[aria-current="page"] { background:#e9f2fc; color:#214f81; font-weight:700 }
 }
 @media(max-width:430px) { .mt-card-grid { grid-template-columns:1fr } .mt-profile { gap:6px } .mt-topbar-location { font-size:12px } .mt-roadmap { flex-direction:column } }
+
+/* Metrotech Employees v1: sober navy forms, no external UI dependency. */
+.mt-row-link { text-decoration:none }
+.mt-row-link:hover, .mt-back a:hover { text-decoration:underline }
+.mt-back { margin-bottom:14px; font-size:12px }
+.mt-back a { color:#255c94; text-decoration:none }
+.mt-list-action, .mt-inline-actions { margin-top:14px; margin-bottom:14px }
+.mt-btn { display:inline-flex; align-items:center; justify-content:center; border:1px solid transparent; border-radius:8px; padding:10px 15px; font-size:12px; font-weight:700; text-decoration:none; cursor:pointer }
+.mt-btn-primary { color:white; background:#1e538b; border-color:#1e538b }
+.mt-btn-primary:hover { color:white; background:#153e69 }
+.mt-btn-secondary { color:#295479; background:white; border-color:#cbd8e7 }
+.mt-btn-secondary:hover { background:#f5f8fc }
+.mt-edit-panel { max-width:900px }
+.mt-edit-panel .mt-panel-head { margin-bottom:17px }
+.mt-form-notice { margin-bottom:25px!important }
+.mt-employee-form { display:block }
+.mt-fieldset { border:0; padding:0; margin:0 0 25px; min-width:0 }
+.mt-fieldset legend { color:#243f60; font-size:14px; font-weight:750; margin-bottom:13px }
+.mt-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 20px }
+.mt-field { display:flex; flex-direction:column; gap:7px; min-width:0 }
+.mt-field label { color:#405b79; font-size:12px; font-weight:650 }
+.mt-field input, .mt-field select { width:100%; box-sizing:border-box; min-width:0; background:#fff; border:1px solid #d3dfeb; border-radius:8px; padding:11px 12px; font:inherit; color:#263e57; font-size:13px }
+.mt-field input:focus, .mt-field select:focus { outline:2px solid #7aa9d7; outline-offset:1px }
+.mt-field input:disabled, .mt-field select:disabled { background:#f1f5f9; color:#60738a }
+.mt-required { color:#b45151 }
+.mt-form-error { color:#a33a3a; font-size:12px }
+.mt-form-error ul { margin:4px 0 12px 16px; padding:0 }
+.mt-form-help { display:block; color:#798ba1; font-size:11px; line-height:1.5; margin:0 0 10px }
+.mt-form-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:10px; border-top:1px solid #e9eef5; padding-top:18px }
+@media(max-width:760px) {
+ .mt-form-grid { grid-template-columns:1fr }
+ .mt-form-actions .mt-btn { flex:1 }
+}
