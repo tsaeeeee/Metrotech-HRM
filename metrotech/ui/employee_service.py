@@ -31,8 +31,11 @@ def create_employee(identity_form, assignment_form):
     # An auto-generated WorkInformation may already exist.
     from employee.models import EmployeeWorkInformation
 
-    existing = EmployeeWorkInformation.objects.filter(employee_id=employee).first()
-    if existing:
+    try:
+        existing = employee.employee_work_info
+    except EmployeeWorkInformation.DoesNotExist:
+        existing = None
+    if existing is not None:
         info.pk = existing.pk
     info.save()
     return employee

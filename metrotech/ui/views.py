@@ -1,20 +1,22 @@
-"""Metrotech HRM read-only shell.
+"""Metrotech HRM shell plus narrowly authorized Employee create/update.
 
-This is a separate presentation layer over Horilla models. No attendance
-writes, payroll exports or other mutations are added in Phase 1.
-Legacy Horilla endpoints remain and require a separate security audit.
+Attendance, payroll, and legacy Horilla routes remain locked down.
 """
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import IntegrityError
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.clickjacking import xframe_options_deny
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
+from metrotech.ui.employee_forms import (EmployeeIdentityForm, EmployeeAssignmentForm,
+                                        actor_company_id, can_manage_employee)
+from metrotech.ui.employee_service import create_employee, update_employee
 from metrotech.ui.navigation import (
     SECTIONS,
     allowed_sections,
@@ -58,6 +60,8 @@ def build_shell_context(request, key):
         "record_kind": None,
         "query": "",
         "limited": False,
+        "can_add_employee": can_manage_employee(user, "add"),
+        "can_edit_employee": can_manage_employee(user, "change"),
     }
 
 
@@ -160,6 +164,108 @@ def employee_detail(request, employee_id):
     context["record_kind"] = "employee_detail"
     context["employee_detail"] = record
     response = render(request, "metrotech/shell.html", context)
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+
+def _employee_to_edit(request, employee_id):
+    """Resolve only inside caller's company scope; hide cross-company IDs."""
+    from employee.models import Employee
+
+    actor_employee = getattr(request.user, "employee_get", None)
+    candidate = scope_employee_directory(
+        Employee.objects.select_related("employee_user_id", "employee_work_info"),
+        request.user, actor_employee,
+    ).filter(pk=employee_id).first()
+    if candidate is None:
+        raise Http404
+    if getattr(getattr(candidate, "employee_user_id", None), "is_superuser", False):
+        # Owner profiles are managed separately, not via generic HR CRUD.
+        raise PermissionDenied
+    return candidate
+
+
+def _employee_form_context(request, mode, identity, assignment, *, record=None):
+    context = build_shell_context(request, "employees")
+    context["record_kind"] = "employee_form"
+    context["form_mode"] = mode
+    context["identity_form"] = identity
+    context["assignment_form"] = assignment
+    context["employee_record"] = record
+    context["section_title"] = "Tambah employee" if mode == "create" else "Edit employee"
+    return context
+
+
+def _edit_form_instance(record):
+    from employee.models import EmployeeWorkInformation
+    try:
+        return record.employee_work_info
+    except (AttributeError, EmployeeWorkInformation.DoesNotExist):
+        return EmployeeWorkInformation(employee_id=record)
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+@csrf_protect
+@never_cache
+@xframe_options_deny
+def employee_create(request):
+    if not can_manage_employee(request.user, "add"):
+        raise PermissionDenied
+    if not request.user.is_superuser and actor_company_id(request.user) is None:
+        raise PermissionDenied
+
+    identity = EmployeeIdentityForm(request.POST or None)
+    assignment = EmployeeAssignmentForm(request.POST or None, actor=request.user)
+    if request.method == "POST" and identity.is_valid() and assignment.is_valid():
+        try:
+            employee = create_employee(identity, assignment)
+        except IntegrityError:
+            # Race against another concurrent form; transaction already rolled back.
+            identity.add_error(None, "Data unik bentrok dengan akun/karyawan lain. Coba lagi.")
+        except ValidationError:
+            identity.add_error(None, "Data karyawan tidak valid. Periksa kembali field yang diisi.")
+        else:
+            return HttpResponseRedirect(
+                reverse("metrotech-employee-detail", kwargs={"employee_id": employee.pk})
+            )
+    response = render(request, "metrotech/shell.html",
+                      _employee_form_context(request, "create", identity, assignment))
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+@csrf_protect
+@never_cache
+@xframe_options_deny
+def employee_edit(request, employee_id):
+    if not can_manage_employee(request.user, "change"):
+        raise PermissionDenied
+    if not request.user.is_superuser and actor_company_id(request.user) is None:
+        raise PermissionDenied
+
+    record = _employee_to_edit(request, employee_id)
+    identity = EmployeeIdentityForm(request.POST or None, instance=record)
+    assignment = EmployeeAssignmentForm(
+        request.POST or None, actor=request.user,
+        instance=_edit_form_instance(record),
+    )
+    if request.method == "POST" and identity.is_valid() and assignment.is_valid():
+        try:
+            updated = update_employee(identity, assignment)
+        except IntegrityError:
+            identity.add_error(None, "Perubahan bertabrakan dengan data lain. Coba lagi.")
+        except ValidationError:
+            identity.add_error(None, "Perubahan tidak valid. Periksa kembali field yang diisi.")
+        else:
+            return HttpResponseRedirect(
+                reverse("metrotech-employee-detail", kwargs={"employee_id": updated.pk})
+            )
+    response = render(request, "metrotech/shell.html",
+                      _employee_form_context(request, "edit", identity, assignment, record=record))
     response["Cache-Control"] = "private, no-store"
     return response
 
