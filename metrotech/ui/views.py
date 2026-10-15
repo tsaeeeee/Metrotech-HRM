@@ -23,6 +23,24 @@ from metrotech.ui.navigation import (
 )
 
 
+def scope_employee_directory(queryset, user, employee):
+    """Apply company isolation even if the ORM's tenant context is missing.
+
+    Non-superusers with a global employee view permission may still see ONLY
+    their assigned company. No association means fail closed. The optional
+    queryset argument makes this policy unit-testable without a live database.
+    """
+    if user.is_superuser:
+        return queryset
+    try:
+        company_id = employee.employee_work_info.company_id_id
+    except (AttributeError, TypeError):
+        company_id = None
+    if company_id is None:
+        return queryset.none()
+    return queryset.filter(employee_work_info__company_id_id=company_id)
+
+
 @login_required
 @require_GET
 @never_cache
@@ -55,20 +73,7 @@ def section(request, key):
         from django.db.models import Q
         from employee.models import Employee
 
-        queryset = Employee.objects.all()
-        # A non-superuser with employee.view_employee may only see colleagues
-        # in their own company. Missing company association fails CLOSED.
-        if not user.is_superuser:
-            try:
-                company_id = employee.employee_work_info.company_id_id
-            except (AttributeError, TypeError):
-                company_id = None
-            if company_id is None:
-                queryset = queryset.none()
-            else:
-                queryset = queryset.filter(
-                    employee_work_info__company_id_id=company_id
-                )
+        queryset = scope_employee_directory(Employee.objects.all(), user, employee)
 
         query = request.GET.get("q", "").strip()[:80]
         if query:

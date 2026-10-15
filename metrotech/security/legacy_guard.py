@@ -24,6 +24,14 @@ _METROTECH_PREFIX = "/metrotech/"
 
 def is_permitted_path(path, method):
     """Pure function, easy to security-test without bootstrapping Django DB."""
+    # Reject malformed or ambiguous paths before any prefix rule. Proxies
+    # may normalize dot-segments and encoded separators differently.
+    if not isinstance(path, str) or not path.startswith("/"):
+        return False
+    if any(segment in (".", "..") for segment in path.split("/")):
+        return False
+    if "\\\\" in path or "%" in path or "//" in path or "\\x00" in path:
+        return False
     if path in _ALLOWED_PATH_METHODS:
         return method in _ALLOWED_PATH_METHODS[path]
     if path.startswith(_STATIC_PREFIX):

@@ -152,3 +152,47 @@ class MetrotechHttpDevSecurityTests(SimpleTestCase):
         ):
             with self.subTest(bad=bad), self.assertRaises(ImproperlyConfigured):
                 http_dev_cookie_settings(**dict(valid, **bad))
+
+
+class MetrotechEmployeeCompanyScopeTests(SimpleTestCase):
+    def test_hr_with_missing_employee_profile_has_no_directory(self):
+        from metrotech.ui.views import scope_employee_directory
+
+        user = sample_user(perms=("employee.view_employee",))
+        queryset = Mock()
+        result = scope_employee_directory(queryset, user, None)
+        self.assertIs(result, queryset.none.return_value)
+        queryset.filter.assert_not_called()
+
+    def test_hr_without_company_assignment_fails_closed(self):
+        from metrotech.ui.views import scope_employee_directory
+
+        user = sample_user(perms=("employee.view_employee",))
+        employee = Mock()
+        employee.employee_work_info.company_id_id = None
+        queryset = Mock()
+        result = scope_employee_directory(queryset, user, employee)
+        self.assertIs(result, queryset.none.return_value)
+        queryset.filter.assert_not_called()
+
+    def test_hr_is_limited_to_own_company(self):
+        from metrotech.ui.views import scope_employee_directory
+
+        user = sample_user(perms=("employee.view_employee",))
+        employee = Mock()
+        employee.employee_work_info.company_id_id = 7
+        queryset = Mock()
+        result = scope_employee_directory(queryset, user, employee)
+        queryset.filter.assert_called_once_with(
+            employee_work_info__company_id_id=7
+        )
+        self.assertIs(result, queryset.filter.return_value)
+
+    def test_owner_can_access_full_company_scope(self):
+        from metrotech.ui.views import scope_employee_directory
+
+        user = sample_user(superuser=True)
+        queryset = Mock()
+        self.assertIs(scope_employee_directory(queryset, user, None), queryset)
+        queryset.filter.assert_not_called()
+        queryset.none.assert_not_called()
