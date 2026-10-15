@@ -398,3 +398,44 @@ class MetrotechEnglishUiRegressionTests(SimpleTestCase):
         self.assertIn("No attendance records yet.", source)
         self.assertNotIn("Tambah employee", source)
         self.assertNotIn("Kembali ke Employees", source)
+
+
+class MetrotechEmployeeEditLinkTests(SimpleTestCase):
+    def test_authorized_editor_sees_edit_link_and_read_only_users_do_not(self):
+        from django.conf import settings
+        from django.template import Context, Engine
+
+        engine = Engine(
+            dirs=[str(settings.BASE_DIR / "templates")],
+            libraries={"static": "django.templatetags.static"},
+        )
+        template = engine.get_template("metrotech/shell.html")
+        record = {
+            "id": 45,
+            "employee_first_name": "Test",
+            "employee_last_name": "Employee",
+            "employee_user_id__is_superuser": False,
+        }
+        context = {
+            "section_key": "employees",
+            "section_title": "Employees",
+            "section_description": "",
+            "display_name": "Owner",
+            "role_name": "Owner / System Admin",
+            "nav_items": [],
+            "record_kind": "employee_detail",
+            "employee_detail": record,
+            "can_edit_employee": True,
+        }
+        html = template.render(Context(context))
+        self.assertIn("/metrotech/employees/45/edit/", html)
+        self.assertIn("Edit Employee", html)
+
+        context["can_edit_employee"] = False
+        html = template.render(Context(context))
+        self.assertNotIn("/metrotech/employees/45/edit/", html)
+
+        context["can_edit_employee"] = True
+        context["employee_detail"]["employee_user_id__is_superuser"] = True
+        html = template.render(Context(context))
+        self.assertNotIn("/metrotech/employees/45/edit/", html)
