@@ -260,8 +260,30 @@ class MetrotechEmployeeMutationAuthorizationTests(SimpleTestCase):
             for method in ("get", "post"):
                 request = getattr(RequestFactory(), method)("/metrotech/employees/new/")
                 request.user = user
+                # Isolate authorization from CSRF in this SimpleTestCase.
+                # A CSRF-less POST would trigger Django's default 403 template,
+                # which is loaded by Horilla's DB template loader and issues a
+                # database query forbidden in SimpleTestCase. The separate
+                # CSRF test below verifies the decorator still rejects it.
+                if method == "post":
+                    request._dont_enforce_csrf_checks = True
                 with self.assertRaises(PermissionDenied):
                     employee_create(request)
+
+    def test_create_post_without_csrf_is_rejected_before_permission_check(self):
+        from unittest.mock import patch
+        from django.http import HttpResponseForbidden
+        from django.test import RequestFactory
+        from metrotech.ui.views import employee_create
+
+        request = RequestFactory().post("/metrotech/employees/new/")
+        request.user = sample_user()  # Unauthorized even if CSRF passed.
+        # Stub only Django's failure-page renderer so a unit test cannot
+        # accidentally load Horilla's database-backed 403 template.
+        with patch("django.middleware.csrf._get_failure_view",
+                   return_value=lambda req, reason: HttpResponseForbidden("CSRF denied")):
+            response = employee_create(request)
+        self.assertEqual(response.status_code, 403)
 
     def test_employee_cannot_open_edit_by_direct_url(self):
         from django.core.exceptions import PermissionDenied
