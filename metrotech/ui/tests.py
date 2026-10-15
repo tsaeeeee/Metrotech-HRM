@@ -316,3 +316,35 @@ class MetrotechEmployeeFormTemplateTests(SimpleTestCase):
         self.assertIsNotNone(template)
         # Django validates referenced {% url %} tags during rendering. Keep
         # template checks here and manual browser smoke tests for dynamic forms.
+
+
+class MetrotechEmployeeFormBoundaryTests(SimpleTestCase):
+    def test_identity_and_assignment_are_explicit_allowlists(self):
+        from metrotech.ui.employee_forms import (
+            EmployeeIdentityForm, EmployeeAssignmentForm,
+        )
+        self.assertEqual(
+            EmployeeIdentityForm.Meta.fields,
+            ("employee_first_name", "employee_last_name", "email", "phone", "badge_id"),
+        )
+        self.assertEqual(
+            EmployeeAssignmentForm.Meta.fields,
+            ("company_id", "department_id", "job_position_id", "location", "date_joining"),
+        )
+        for prohibited in ("basic_salary", "salary_hour", "is_superuser",
+                           "is_staff", "is_active", "password", "employee_user_id"):
+            self.assertNotIn(prohibited, EmployeeIdentityForm.Meta.fields)
+            self.assertNotIn(prohibited, EmployeeAssignmentForm.Meta.fields)
+
+    def test_existing_employee_email_is_immutable(self):
+        from unittest.mock import Mock
+        from metrotech.ui.employee_forms import EmployeeIdentityForm
+
+        fake_form = Mock()
+        fake_form.instance.pk = 9
+        fake_form.instance.email = "CaseSensitive@Example.Test"
+        fake_form.cleaned_data = {"email": "tampered@example.test"}
+        self.assertEqual(
+            EmployeeIdentityForm.clean_email(fake_form),
+            "CaseSensitive@Example.Test",
+        )

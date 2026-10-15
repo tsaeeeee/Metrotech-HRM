@@ -28,5 +28,6 @@
   under a non-superuser session.
 - Audit upstream save signals, scheduler, bulk import and production audit log
   before working with actual personnel records.
+- No write operations were attempted on a real employee database during coding. Functional create/edit must be verified with dummy data in dev before treating this as passed.
 - Account activation, initial password flow and invitation email are **not**
   included. Do not manually activate users while these controls are pending.

@@ -66,8 +66,12 @@ class EmployeeIdentityForm(forms.ModelForm):
             field.widget.attrs.setdefault("class", "mt-input")
 
     def clean_email(self):
+        # Existing email is an immutable account identifier, even when the
+        # original DB value uses uppercase spelling.
+        if self.instance.pk:
+            return self.instance.email
         email = (self.cleaned_data["email"] or "").strip().lower()
-        if not self.instance.pk and HorillaUser.objects.filter(
+        if HorillaUser.objects.filter(
             Q(username__iexact=email) | Q(email__iexact=email)
         ).exists():
             raise ValidationError("Email ini sudah terhubung dengan akun Horilla.")
