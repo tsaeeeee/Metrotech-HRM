@@ -52,7 +52,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Compile Metrotech Python modules
-        run: python -m compileall -q metrotech/ui metrotech/security
+        run: python -m compileall -q metrotech/ui metrotech/punch metrotech/security
 
       - name: Build image for security regression tests
         uses: docker/build-push-action@v6
@@ -77,6 +77,14 @@ jobs:
             -e SECRET_KEY=ci-test-only-key-not-for-deployment \
             ghcr.io/tsaeeeee/metrotech-hrm:dev \
             manage.py test metrotech.ui.tests metrotech.security.test_legacy_guard --noinput -v 2
+
+      - name: Verify staged punch migration matches Django model
+        run: |
+          docker run --rm --entrypoint python \
+            -e DEBUG=1 \
+            -e SECRET_KEY=ci-test-only-key-not-for-deployment \
+            ghcr.io/tsaeeeee/metrotech-hrm:dev \
+            manage.py makemigrations --check --dry-run metrotech_punch --noinput
 
       - name: Publish tested image to GHCR
         run: |
