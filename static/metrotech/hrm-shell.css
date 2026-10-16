@@ -201,3 +201,9 @@ td { padding:15px; border-top:1px solid #edf1f6; color:#5b6d84 }
 .mt-punch-review input { padding:9px 11px; border:1px solid #dae5ef; border-radius:7px; background:#fff; font:inherit; font-size:12px; flex:1; min-width:110px }
 .mt-punch-review .mt-btn { padding:7px 10px; font-size:11px }
 @media(max-width:760px) { .mt-punch-review { min-width:0; flex-direction:column; align-items:stretch } }
+
+/* Worksite administration and attendance site picker. */
+.mt-site-form .mt-form-grid { margin-top:16px }
+.mt-site-form .mt-shift-checkbox { max-height:250px; overflow-y:auto }
+.mt-worksite-select { margin:12px 0 18px; max-width:540px }
+.mt-worksite-select select { width:100%; max-width:540px; padding:11px 12px; background:white; border:1px solid #d3dfeb; border-radius:8px; color:#263e57 }

@@ -349,6 +349,58 @@
             </table></div>
           </section>
           {% endif %}
+        {% elif section_key == 'worksites' and record_kind == 'worksite_form' %}
+          <div class="mt-back"><a href="{% url 'metrotech-worksites' %}">← Back to Worksites</a></div>
+          <section class="mt-panel mt-edit-panel">
+            <div class="mt-panel-head"><div><span class="mt-eyebrow">OWNER · APPROVED WORKSITES</span>
+              <h2>{{ section_title }}</h2>
+              <p>Set GPS boundaries and explicitly grant access to employees at the same company.</p>
+            </div></div>
+            <form method="post" class="mt-employee-form mt-site-form">
+              {% csrf_token %}
+              {% if worksite_form.non_field_errors %}
+                <div class="mt-form-error" role="alert">{{ worksite_form.non_field_errors }}</div>
+              {% endif %}
+              <div class="mt-form-grid">
+                {% for field in worksite_form %}
+                <div class="mt-field{% if field.name == 'assigned_employees' %} mt-span-all{% endif %}">
+                  <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="mt-required"> *</span>{% endif %}</label>
+                  {% if field.name == 'assigned_employees' %}
+                    <div class="mt-shift-checkbox">{{ field }}</div>
+                  {% else %}{{ field }}{% endif %}
+                  {% if field.help_text %}<small class="mt-form-help">{{ field.help_text }}</small>{% endif %}
+                  {% for error in field.errors %}<small class="mt-form-error" role="alert">{{ error }}</small>{% endfor %}
+                </div>
+                {% endfor %}
+              </div>
+              <p class="mt-shift-note">Company, GPS coordinates and radius cannot be changed after creation. For a new boundary, register a separate worksite. Activation requires owner approval.</p>
+              <div class="mt-form-actions">
+                <a href="{% url 'metrotech-worksites' %}" class="mt-btn mt-btn-secondary">Cancel</a>
+                <button type="submit" class="mt-btn mt-btn-primary">Save Worksite</button>
+              </div>
+            </form>
+          </section>
+        {% elif section_key == 'worksites' %}
+          <section class="mt-notice">
+            <strong>Authorized location management.</strong> Worksites are scoped to a company and explicitly assigned employees.
+            Do not enter personal/home GPS locations. Browser GPS can be spoofed and this is not payroll attendance.
+          </section>
+          <section class="mt-panel">
+            <div class="mt-panel-head"><div><span class="mt-eyebrow">OWNER · WORKSITE INVENTORY</span>
+              <h2>Approved Worksites</h2><p>Only active worksites with assigned employees can be used for staged capture.</p></div>
+              <a class="mt-btn mt-btn-primary" href="{% url 'metrotech-worksite-create' %}">+ Add Worksite</a>
+            </div>
+            <div class="mt-table-wrap"><table>
+              <thead><tr><th>Worksite</th><th>Company</th><th>Geofence</th><th>Authorized Employees</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody>{% for site in worksite_rows %}<tr>
+                <td><strong>{{ site.name }}</strong></td><td>{{ site.company.company }}</td>
+                <td>{{ site.latitude }}, {{ site.longitude }} · {{ site.radius_m }}m</td>
+                <td>{{ site.assigned_employees.count }}</td>
+                <td>{% if site.is_active %}<span class="mt-tag">Active</span>{% else %}<span class="mt-tag muted">Disabled</span>{% endif %}</td>
+                <td><a class="mt-org-link" href="{% url 'metrotech-worksite-edit' site.pk %}">Edit</a></td>
+              </tr>{% empty %}<tr><td colspan="6" class="mt-empty">No worksites configured. Add one with owner-approved coordinates.</td></tr>{% endfor %}</tbody>
+            </table></div>
+          </section>
         {% elif section_key == 'timesheets' %}
           <section class="mt-notice">
             <strong>Read-only weekly timesheet.</strong> Hours are calculated from completed Horilla attendance activity intervals. Open punches and invalid durations are flagged; nothing here approves overtime or affects payroll.
@@ -401,7 +453,7 @@
           {% endif %}
         {% elif section_key == 'attendance' %}
           <section class="mt-notice warning">
-            <strong>Attendance Capture Preview — Not a clock-in/out record.</strong>
+            <strong>Device Preflight — Not an official clock-in/out record.</strong>
             This preflight checks device camera, GPS accuracy and office geofence only. It does not store your selfie, change an attendance record, or count as work time.
           </section>
           <section class="mt-panel mt-att-panel">
@@ -410,9 +462,9 @@
               <p>Both clock-in and clock-out will require a fresh front-camera selfie and GPS fix. For now, complete this preview to check your device.</p>
             </div></div>
             <div class="mt-att-status">
-              {% if preflight_status.ready %}
-                <span class="mt-tag">Office geofence configured</span>
-                <small>Radius: {{ preflight_status.radius_m }} meters · Photo is never retained during this test.</small>
+              {% if preflight_status.ready or staged_worksites %}
+                <span class="mt-tag">Worksite location check available</span>
+                <small>Choose an authorized worksite for validation. Preview photos are not retained.</small>
               {% else %}
                 <span class="mt-tag mt-tag-warn">Office geofence not configured</span>
                 <small>An admin must configure the office coordinates before server-side validation can pass. Do not enter real employee attendance data.</small>
@@ -439,6 +491,18 @@
                   <div class="mt-att-privacy"><strong>Privacy:</strong> this preview processes a small JPEG only for validation, does not save images, and does not create Horilla attendance activity.</div>
                 </div>
               </div>
+              {% if staged_worksites %}
+                <div class="mt-field mt-worksite-select">
+                  <label for="mt-att-worksite">Authorized Worksite</label>
+                  <select id="mt-att-worksite" name="worksite_id" class="mt-input" required>
+                    <option value="">Choose approved worksite</option>
+                    {% for site in staged_worksites %}
+                      <option value="{{ site.pk }}">{{ site.name }}</option>
+                    {% endfor %}
+                  </select>
+                  <small class="mt-form-help">Only worksites assigned to your employee profile are shown. GPS must fall within this worksite radius.</small>
+                </div>
+              {% endif %}
               <div id="mt-att-result" class="mt-att-feedback" aria-live="polite"></div>
               <div class="mt-form-actions"><button type="submit" id="mt-att-validate" class="mt-btn mt-btn-primary" disabled>Validate Device & Office</button></div>
             </form>
@@ -448,14 +512,14 @@
               <h2>Clock In / Out — Owner Review Required</h2>
               <p>Server-timestamped capture with encrypted selfies; NOT Horilla attendance or payroll.</p>
             </div></div>
-            {% if punch_status.enabled and punch_status.geofence_ready %}
+            {% if punch_status.enabled and staged_worksites %}
               <div class="mt-att-capture-actions">
                 <button type="button" class="mt-btn mt-btn-primary" id="mt-stage-clock-in" data-staged-punch="in">Record Clock In</button>
                 <button type="button" class="mt-btn mt-btn-secondary" id="mt-stage-clock-out" data-staged-punch="out">Record Clock Out</button>
               </div>
               <small class="mt-form-help">Capture a new selfie and fresh GPS location for each action.</small>
             {% else %}
-              <p class="mt-timesheet-warning"><strong>Staged punch capture disabled.</strong> Owner must enable the flag and configure an approved office geofence first.</p>
+              <p class="mt-timesheet-warning"><strong>Staged punch capture disabled.</strong> Owner must approve privacy/retention, enable the server flag, and assign an active worksite to this employee.</p>
             {% endif %}
             <div id="mt-stage-feedback" class="mt-att-feedback" aria-live="polite"></div>
             <div class="mt-table-wrap mt-shift-table"><table>

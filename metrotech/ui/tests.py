@@ -46,7 +46,7 @@ class MetrotechNavigationTests(SimpleTestCase):
         self.assertNotIn("settings", allowed_sections(user))
 
     def test_superuser_has_all_sections(self):
-        self.assertEqual(len(allowed_sections(sample_user(superuser=True))), 10)
+        self.assertEqual(len(allowed_sections(sample_user(superuser=True))), 11)
 
     def test_routes_are_named_and_stable(self):
         self.assertEqual(reverse("metrotech-dashboard"), "/metrotech/")
@@ -687,7 +687,7 @@ class MetrotechShiftsTimesheetTests(SimpleTestCase):
         self.assertEqual(reverse("metrotech-shift-edit", kwargs={"shift_id": 21}), "/metrotech/schedules/21/edit/")
         self.assertEqual(reverse("metrotech-timesheets"), "/metrotech/timesheets/")
         self.assertIn("timesheets", allowed_sections(sample_user()))
-        self.assertEqual(len(allowed_sections(sample_user(superuser=True))), 10)
+        self.assertEqual(len(allowed_sections(sample_user(superuser=True))), 11)
 
     def test_owner_only_shift_writes(self):
         from metrotech.ui.shift_management import can_manage_shifts

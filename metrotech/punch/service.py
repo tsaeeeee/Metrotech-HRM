@@ -22,7 +22,16 @@ class PunchError(Exception):
 
 
 def punch_is_enabled():
-    return os.environ.get("METROTECH_PUNCH_ENABLED", "0") == "1"
+    """Require explicit privacy/retention approval before recording biometric photos."""
+    if os.environ.get("METROTECH_PUNCH_ENABLED", "0") != "1":
+        return False
+    if os.environ.get("METROTECH_PUNCH_PRIVACY_APPROVED", "0") != "1":
+        return False
+    try:
+        days = int(os.environ.get("METROTECH_PUNCH_RETENTION_DAYS", ""))
+    except (ValueError, TypeError):
+        return False
+    return 7 <= days <= 90
 
 
 def private_punch_status():

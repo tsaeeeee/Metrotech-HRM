@@ -10,6 +10,8 @@
   const open = byId("mt-att-open-camera"), take = byId("mt-att-take-photo");
   const retake = byId("mt-att-retake"), locate = byId("mt-att-get-gps");
   let stream = null, blob = null, coords = null, photoUrl = null;
+  let photoTimestamp = null, gpsTimestamp = null;
+  const siteSelect = byId("mt-att-worksite");
   const announce = text => { message.textContent = text; };
   const sync = () => { submit.disabled = !(blob && coords); };
   const stop = () => {
@@ -19,6 +21,7 @@
   };
   const clearPhoto = () => {
     blob = null;
+    photoTimestamp = null;
     photo.hidden = true;
     if (photoUrl) URL.revokeObjectURL(photoUrl);
     photoUrl = null;
@@ -52,6 +55,7 @@
     canvas.toBlob(file => {
       if (!file) { announce("Could not capture selfie."); return; }
       blob = file;
+      photoTimestamp = Date.now();
       if (photoUrl) URL.revokeObjectURL(photoUrl);
       photoUrl = URL.createObjectURL(file);
       photo.src = photoUrl;
@@ -69,11 +73,12 @@
   });
   locate.addEventListener("click", () => {
     announce("");
-    coords = null; sync();
+    coords = null; gpsTimestamp = null; sync();
     if (!navigator.geolocation) { info.textContent = "GPS location is unavailable."; return; }
     info.textContent = "Acquiring GPS location…";
     navigator.geolocation.getCurrentPosition(
       location => {
+        gpsTimestamp = location.timestamp;
         coords = {
           latitude: location.coords.latitude,
           longitude: location.coords.longitude,
@@ -96,6 +101,7 @@
     payload.append("latitude", String(coords.latitude));
     payload.append("longitude", String(coords.longitude));
     payload.append("accuracy", String(coords.accuracy));
+    if (siteSelect && siteSelect.value) payload.append("worksite_id", siteSelect.value);
     const csrf = form.querySelector("input[name=csrfmiddlewaretoken]");
     try {
       const response = await fetch(form.dataset.endpoint, {
@@ -114,7 +120,7 @@
   const stagedFeedback = byId("mt-stage-feedback");
   stagedButtons.forEach(button => {
     button.addEventListener("click", async () => {
-      if (!blob || !coords) {
+      if (!blob || !coords || !photoTimestamp || !gpsTimestamp || !siteSelect || !siteSelect.value) {
         announce("Capture a new selfie and obtain a fresh GPS fix before Clock In/Out.");
         return;
       }
@@ -128,6 +134,9 @@
       data.append("latitude", String(coords.latitude));
       data.append("longitude", String(coords.longitude));
       data.append("accuracy", String(coords.accuracy));
+      data.append("worksite_id", siteSelect.value);
+      data.append("gps_timestamp_ms", String(gpsTimestamp));
+      data.append("photo_timestamp_ms", String(photoTimestamp));
       const csrf = form.querySelector("input[name=csrfmiddlewaretoken]");
       try {
         const response = await fetch(form.dataset.punchEndpoint, {
@@ -140,6 +149,7 @@
         if (result.ok) {
           clearPhoto();
           coords = null;
+          gpsTimestamp = null;
           info.textContent = "Acquire a new GPS fix for the next action.";
           window.location.reload();
         }
