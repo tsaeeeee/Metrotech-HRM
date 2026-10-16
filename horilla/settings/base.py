@@ -100,6 +100,8 @@ INSTALLED_APPS = [
     "horilla_ldap",
     "horilla_dbtemplate",
     "horilla_tour",
+    # Isolated Metrotech staging table; never Horilla payroll/attendance.
+    "metrotech.punch.apps.MetrotechPunchConfig",
 ]
 
 # ========================================

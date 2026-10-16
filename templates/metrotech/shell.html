@@ -249,6 +249,7 @@
               <div><dt>Department</dt><dd>{{ employee_detail.employee_work_info__department_id__department|default:"—" }}</dd></div>
               <div><dt>Job Position</dt><dd>{{ employee_detail.employee_work_info__job_position_id__job_position|default:"—" }}</dd></div>
               <div><dt>Work Location</dt><dd>{{ employee_detail.employee_work_info__location|default:"—" }}</dd></div>
+              <div><dt>Assigned Shift</dt><dd>{{ employee_detail.employee_work_info__shift_id__employee_shift|default:"Not assigned" }}</dd></div>
             </dl>
             <p class="mt-panel-note">Employee creation and editing are subject to validation, secure account provisioning, company assignment, and audit requirements.</p>
           </section>
@@ -265,16 +266,19 @@
               </form>
             </div>
             <div class="mt-table-wrap">
-              <table><thead><tr><th>Employee</th><th>Badge ID</th><th>Status</th></tr></thead>
+              <table><thead><tr><th>Employee</th><th>Badge ID</th><th>Status</th><th>Actions</th></tr></thead>
               <tbody>
               {% for employee in records %}
                 <tr>
                   <td><a class="mt-row-primary mt-row-link" href="{% url 'metrotech-employee-detail' employee.id %}">{{ employee.employee_first_name }} {{ employee.employee_last_name }}</a></td>
                   <td>{{ employee.badge_id|default:"—" }}</td>
                   <td>{% if employee.is_active %}<span class="mt-tag">Active</span>{% else %}<span class="mt-tag muted">Inactive</span>{% endif %}</td>
+                  <td>{% if can_edit_employee and not employee.employee_user_id__is_superuser %}
+                    <a class="mt-org-link" href="{% url 'metrotech-employee-edit' employee.id %}">Edit</a>
+                    {% else %}<span class="mt-form-help">Protected</span>{% endif %}</td>
                 </tr>
               {% empty %}
-                <tr><td colspan="3" class="mt-empty">No employee records are available for this account.</td></tr>
+                <tr><td colspan="4" class="mt-empty">No employee records are available for this account.</td></tr>
               {% endfor %}
               </tbody></table>
             </div>
@@ -369,6 +373,32 @@
             </table></div>
             {% if timesheet_limited %}<p class="mt-panel-note mt-risk">Results are limited for performance. Narrow team access or export through an audited report later.</p>{% endif %}
           </section>
+          {% if request.user.is_superuser %}
+          <section class="mt-panel mt-shift-table">
+            <div class="mt-panel-head"><div><span class="mt-eyebrow">OWNER · STAGED PUNCH REVIEW</span>
+              <h2>Punch Sessions</h2><p>Review staged evidence for the selected week. Does not touch Horilla attendance or payroll.</p>
+            </div></div>
+            <div class="mt-table-wrap"><table>
+              <thead><tr><th>Employee</th><th>Company</th><th>Clock In</th><th>Clock Out</th><th>Evidence</th><th>Decision</th></tr></thead>
+              <tbody>{% for item in punch_review_rows %}<tr>
+                <td>{{ item.employee.employee_first_name }} {{ item.employee.employee_last_name }}</td>
+                <td>{{ item.company.company }}</td>
+                <td>{{ item.clock_in_at|date:"d M H:i" }}</td>
+                <td>{{ item.clock_out_at|date:"d M H:i"|default:"Open" }}</td>
+                <td><a href="{% url 'metrotech-punch-evidence' item.pk 'in' %}" target="_blank" rel="noopener noreferrer">In</a>
+                  {% if item.clock_out_at %} · <a href="{% url 'metrotech-punch-evidence' item.pk 'out' %}" target="_blank" rel="noopener noreferrer">Out</a>{% endif %}</td>
+                <td>{% if item.review_status == 'pending' %}
+                  <form method="post" action="{% url 'metrotech-punch-review' item.pk %}" class="mt-punch-review">
+                    {% csrf_token %}
+                    <input type="text" name="note" maxlength="200" placeholder="Review note" aria-label="Review note">
+                    <button type="submit" class="mt-btn mt-btn-secondary" name="decision" value="approved">Accept</button>
+                    <button type="submit" class="mt-btn mt-btn-secondary" name="decision" value="rejected">Reject</button>
+                  </form>
+                {% else %}{{ item.get_review_status_display }}{% endif %}</td>
+              </tr>{% empty %}<tr><td colspan="6" class="mt-empty">No staged punches this week.</td></tr>{% endfor %}</tbody>
+            </table></div>
+          </section>
+          {% endif %}
         {% elif section_key == 'attendance' %}
           <section class="mt-notice warning">
             <strong>Attendance Capture Preview — Not a clock-in/out record.</strong>
@@ -388,7 +418,7 @@
                 <small>An admin must configure the office coordinates before server-side validation can pass. Do not enter real employee attendance data.</small>
               {% endif %}
             </div>
-            <form id="mt-att-preflight" class="mt-employee-form" data-endpoint="{% url 'metrotech-attendance-preflight' %}">
+            <form id="mt-att-preflight" class="mt-employee-form" data-endpoint="{% url 'metrotech-attendance-preflight' %}" data-punch-endpoint="{% url 'metrotech-punch-capture' %}">
               {% csrf_token %}
               <div class="mt-att-capture-grid">
                 <div class="mt-att-camera">
@@ -412,6 +442,32 @@
               <div id="mt-att-result" class="mt-att-feedback" aria-live="polite"></div>
               <div class="mt-form-actions"><button type="submit" id="mt-att-validate" class="mt-btn mt-btn-primary" disabled>Validate Device & Office</button></div>
             </form>
+          </section>
+          <section class="mt-panel mt-shift-table">
+            <div class="mt-panel-head"><div><span class="mt-eyebrow">STAGED ATTENDANCE</span>
+              <h2>Clock In / Out — Owner Review Required</h2>
+              <p>Server-timestamped capture with encrypted selfies; NOT Horilla attendance or payroll.</p>
+            </div></div>
+            {% if punch_status.enabled and punch_status.geofence_ready %}
+              <div class="mt-att-capture-actions">
+                <button type="button" class="mt-btn mt-btn-primary" id="mt-stage-clock-in" data-staged-punch="in">Record Clock In</button>
+                <button type="button" class="mt-btn mt-btn-secondary" id="mt-stage-clock-out" data-staged-punch="out">Record Clock Out</button>
+              </div>
+              <small class="mt-form-help">Capture a new selfie and fresh GPS location for each action.</small>
+            {% else %}
+              <p class="mt-timesheet-warning"><strong>Staged punch capture disabled.</strong> Owner must enable the flag and configure an approved office geofence first.</p>
+            {% endif %}
+            <div id="mt-stage-feedback" class="mt-att-feedback" aria-live="polite"></div>
+            <div class="mt-table-wrap mt-shift-table"><table>
+              <thead><tr><th>Clock In (Server)</th><th>Clock Out (Server)</th><th>Review Status</th><th>Evidence</th></tr></thead>
+              <tbody>{% for item in staged_punches %}<tr>
+                <td>{{ item.clock_in_at|date:"d M Y H:i" }}</td>
+                <td>{{ item.clock_out_at|date:"d M Y H:i"|default:"Open" }}</td>
+                <td>{{ item.get_review_status_display }}</td>
+                <td><a class="mt-org-link" href="{% url 'metrotech-punch-evidence' item.pk 'in' %}" target="_blank" rel="noopener noreferrer">In photo</a>
+                  {% if item.clock_out_at %} · <a class="mt-org-link" href="{% url 'metrotech-punch-evidence' item.pk 'out' %}" target="_blank" rel="noopener noreferrer">Out photo</a>{% endif %}</td>
+              </tr>{% empty %}<tr><td colspan="4" class="mt-empty">No staged punch sessions yet.</td></tr>{% endfor %}</tbody>
+            </table></div>
           </section>
           <section class="mt-panel"><div class="mt-panel-head"><div><h2>My attendance history</h2><p>Your 10 most recent attendance records.</p></div></div>
             <div class="mt-table-wrap"><table><thead><tr><th>Date</th><th>Clock In</th><th>Clock Out</th></tr></thead><tbody>

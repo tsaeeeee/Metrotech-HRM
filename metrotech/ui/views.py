@@ -83,7 +83,11 @@ def section(request, key):
 
     if key == "attendance":
         from metrotech.ui.attendance_preflight import preflight_status
+        from metrotech.punch.service import private_punch_status
+        from metrotech.punch.views import recent_own_punches
         context["preflight_status"] = preflight_status()
+        context["punch_status"] = private_punch_status()
+        context["staged_punches"] = recent_own_punches(user)
 
     if key == "schedules":
         from metrotech.ui.shift_management import schedule_page_context
@@ -92,6 +96,9 @@ def section(request, key):
     if key == "timesheets":
         from metrotech.ui.timesheets import timesheet_page_context
         context.update(timesheet_page_context(user, employee, request.GET.get("week", "")))
+        if user.is_superuser:
+            from metrotech.punch.views import week_punches
+            context["punch_review_rows"] = week_punches(user, request.GET.get("week", ""))
 
     if key == "employees":
         from django.db.models import Q
@@ -108,9 +115,10 @@ def section(request, key):
             )
         context["query"] = query
         context["records"] = list(
-            queryset.only(
+            queryset.values(
                 "id", "badge_id", "employee_first_name",
-                "employee_last_name", "is_active"
+                "employee_last_name", "is_active",
+                "employee_user_id__is_superuser",
             ).order_by("employee_first_name", "id")[:20]
         )
         context["record_kind"] = "employees"
@@ -167,6 +175,7 @@ def employee_detail(request, employee_id):
             "employee_work_info__job_position_id__job_position",
             "employee_work_info__company_id__company",
             "employee_work_info__location",
+            "employee_work_info__shift_id__employee_shift",
         )
         .first()
     )

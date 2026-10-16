@@ -9,7 +9,7 @@ SECTIONS = {
     "dashboard": ("Dashboard", "Overview of your workspace and recent activity."),
     "employees": ("Employees", "Employee directory and workforce management."),
     "organization": ("Organization", "Manage companies, departments, and job positions."),
-    "attendance": ("Attendance", "Selfie and GPS capture readiness; official clock-in/out remains disabled."),
+    "attendance": ("Attendance", "Selfie/GPS preflight and staged punch capture (not payroll attendance)."),
     "leave": ("Leave", "Your leave request history."),
     "schedules": ("Schedules", "View and manage work shifts."),
     "timesheets": ("Timesheets", "Read-only weekly activity summaries and exception status."),
