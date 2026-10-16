@@ -29,7 +29,24 @@ if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
   printf '%s' "$GHCR_TOKEN" | docker --config "$AUTHDIR" login ghcr.io \
     -u tsaeeeee --password-stdin
   unset GHCR_TOKEN
-  docker --config "$AUTHDIR" pull "$IMAGE"
+  # CI typically needs several minutes after git push to publish the SHA
+  # image. Wait here instead of asking the operator to retry the deploy.
+  PULLED=0
+  for attempt in $(seq 1 24); do
+    echo "Image availability check $attempt/24..."
+    if docker --config "$AUTHDIR" pull "$IMAGE"; then
+      PULLED=1
+      break
+    fi
+    if [ "$attempt" -lt 24 ]; then
+      echo "Image not published yet; waiting 20 seconds (CI must be green)."
+      sleep 20
+    fi
+  done
+  if [ "$PULLED" -ne 1 ]; then
+    echo "ABORT: image unavailable after waiting. Verify Actions completed green." >&2
+    exit 1
+  fi
   docker image inspect "$IMAGE" >/dev/null
   cleanup_auth
   trap - EXIT
