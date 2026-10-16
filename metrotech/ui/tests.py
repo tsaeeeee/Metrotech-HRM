@@ -352,7 +352,7 @@ class MetrotechEmployeeFormBoundaryTests(SimpleTestCase):
         )
         self.assertEqual(
             EmployeeAssignmentForm.Meta.fields,
-            ("company_id", "department_id", "job_position_id", "location", "date_joining"),
+            ("company_id", "department_id", "job_position_id", "shift_id", "location", "date_joining"),
         )
         for prohibited in ("basic_salary", "salary_hour", "is_superuser",
                            "is_staff", "is_active", "password", "employee_user_id"):
@@ -754,6 +754,11 @@ class MetrotechTimesheetPermissionsTests(SimpleTestCase):
         for method in ("get", "post"):
             request = getattr(RequestFactory(), method)("/metrotech/schedules/new/")
             request.user = sample_user(perms=("base.add_employeeshift",))
+            # Test authorization in isolation: @csrf_protect correctly rejects
+            # a tokenless POST first, before the view-level PermissionDenied.
+            # Bypass ONLY on this synthetic RequestFactory request; the real
+            # endpoint keeps CSRF enforcement enabled.
+            request._dont_enforce_csrf_checks = True
             with self.assertRaises(PermissionDenied):
                 shift_editor(request)
 
