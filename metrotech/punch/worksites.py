@@ -5,7 +5,7 @@ interpretation cannot be silently changed. Inactive sites cannot accept punches.
 """
 from django import forms
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import render
@@ -71,7 +71,7 @@ class WorksiteForm(forms.ModelForm):
             self.fields["assigned_employees"].queryset = Employee.objects.entire().filter(
                 employee_work_info__company_id_id=company_pk,
                 employee_user_id__is_superuser=False,
-            ).order_by("employee_first_name", "pk")[:200]
+            ).order_by("employee_first_name", "pk")
         for field in self.fields.values():
             if not isinstance(field.widget, forms.CheckboxSelectMultiple):
                 field.widget.attrs.setdefault("class", "mt-input")
@@ -151,6 +151,8 @@ def worksite_editor(request, site_id=None):
                 form.save_m2m()
         except IntegrityError:
             form.add_error(None, "This worksite name already exists within the company.")
+        except ValidationError:
+            form.add_error(None, "Worksite validation failed. Verify the company and immutable boundaries.")
         else:
             return HttpResponseRedirect(reverse("metrotech-worksites"))
 
