@@ -17,6 +17,7 @@ from django.views.decorators.http import require_GET, require_POST, require_http
 from metrotech.ui.employee_forms import (EmployeeIdentityForm, EmployeeAssignmentForm,
                                         actor_company_id, can_manage_employee)
 from metrotech.ui.employee_service import create_employee, update_employee
+from metrotech.ui.employee_validation import attach_save_validation_errors
 from metrotech.ui.navigation import (
     SECTIONS,
     allowed_sections,
@@ -225,8 +226,8 @@ def employee_create(request):
         except IntegrityError:
             # Race against another concurrent form; transaction already rolled back.
             identity.add_error(None, "An account or employee with the same unique details already exists. Please try again.")
-        except ValidationError:
-            identity.add_error(None, "Invalid employee details. Please review the fields and try again.")
+        except ValidationError as exc:
+            attach_save_validation_errors(exc, identity, assignment, operation="create")
         else:
             return HttpResponseRedirect(
                 reverse("metrotech-employee-detail", kwargs={"employee_id": employee.pk})
@@ -259,8 +260,8 @@ def employee_edit(request, employee_id):
             updated = update_employee(identity, assignment)
         except IntegrityError:
             identity.add_error(None, "These changes conflict with an existing record. Please try again.")
-        except ValidationError:
-            identity.add_error(None, "Invalid changes. Please review the fields and try again.")
+        except ValidationError as exc:
+            attach_save_validation_errors(exc, identity, assignment, operation="edit")
         else:
             return HttpResponseRedirect(
                 reverse("metrotech-employee-detail", kwargs={"employee_id": updated.pk})

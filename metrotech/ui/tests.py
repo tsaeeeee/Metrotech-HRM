@@ -448,3 +448,59 @@ class MetrotechEmployeeEditLinkTests(SimpleTestCase):
         context["employee_detail"]["employee_user_id__is_superuser"] = True
         html = render_profile()
         self.assertNotIn("/metrotech/employees/45/edit/", html)
+
+
+class MetrotechSaveValidationReportingTests(SimpleTestCase):
+    def test_model_validation_reaches_allowed_form_fields(self):
+        from unittest.mock import Mock
+        from django.core.exceptions import ValidationError
+        from metrotech.ui.employee_validation import attach_save_validation_errors
+
+        identity = Mock()
+        identity.fields = {"employee_first_name": object(), "email": object()}
+        assignment = Mock()
+        assignment.fields = {"company_id": object(), "department_id": object()}
+        error = ValidationError({
+            "employee_first_name": ["First name is invalid."],
+            "department_id": ["Department is invalid."],
+        })
+        attach_save_validation_errors(error, identity, assignment, operation="create")
+        identity.add_error.assert_called_once_with(
+            "employee_first_name", ["First name is invalid."]
+        )
+        assignment.add_error.assert_called_once_with(
+            "department_id", ["Department is invalid."]
+        )
+
+    def test_hidden_model_fields_do_not_expose_internal_error_values(self):
+        from unittest.mock import Mock
+        from django.core.exceptions import ValidationError
+        from metrotech.ui.employee_validation import attach_save_validation_errors
+
+        identity = Mock()
+        identity.fields = {"email": object()}
+        assignment = Mock()
+        assignment.fields = {"company_id": object()}
+        error = ValidationError({"secret_relation": ["email=confidential@example.test"]})
+        attach_save_validation_errors(error, identity, assignment, operation="edit")
+        identity.add_error.assert_called_once()
+        args, kwargs = identity.add_error.call_args
+        self.assertIsNone(args[0])
+        self.assertIn("secret_relation", args[1])
+        self.assertNotIn("confidential@example.test", args[1])
+
+    def test_non_field_model_validation_is_visible(self):
+        from unittest.mock import Mock
+        from django.core.exceptions import ValidationError
+        from metrotech.ui.employee_validation import attach_save_validation_errors
+
+        identity = Mock()
+        identity.fields = {}
+        assignment = Mock()
+        assignment.fields = {}
+        attach_save_validation_errors(
+            ValidationError("Invalid relationship."), identity, assignment, operation="create"
+        )
+        identity.add_error.assert_called_once_with(
+            None, "Employee details failed a model-level validation check."
+        )
