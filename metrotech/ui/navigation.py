@@ -9,6 +9,7 @@ SECTIONS = {
     "dashboard": ("Dashboard", "Overview of your workspace and recent activity."),
     "employees": ("Employees", "Employee directory and workforce management."),
     "organization": ("Organization", "Manage companies, departments, and job positions."),
+    "worksites": ("Worksites", "Owner-managed GPS sites and employee authorizations."),
     "attendance": ("Attendance", "Selfie/GPS preflight and staged punch capture (not payroll attendance)."),
     "leave": ("Leave", "Your leave request history."),
     "schedules": ("Schedules", "View and manage work shifts."),
@@ -34,7 +35,7 @@ def allowed_sections(user):
         allowed.append("reports")
 
     if user.is_superuser:
-        allowed.extend(("organization", "settings"))
+        allowed.extend(("organization", "worksites", "settings"))
 
     return tuple(key for key in SECTIONS if key in allowed)
 

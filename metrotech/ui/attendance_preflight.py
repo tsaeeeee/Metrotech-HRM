@@ -103,7 +103,16 @@ def attendance_preflight(request):
 
     if not valid_selfie(request.FILES.get("selfie")):
         return JsonResponse({"ok": False, "message": "Capture a fresh JPEG selfie (max 500 KB)."}, status=400)
-    config = read_office_geofence()
+    worksite_id = request.POST.get("worksite_id")
+    if worksite_id:
+        # Only explicit employee-authorized sites; never honor arbitrary GPS pins.
+        from metrotech.punch.worksites import employee_worksites
+        site = next((site for site in employee_worksites(user) if str(site.pk) == str(worksite_id)), None)
+        if site is None:
+            return JsonResponse({"ok": False, "message": "Worksite is not authorized."}, status=403)
+        config = (float(site.latitude), float(site.longitude), float(site.radius_m))
+    else:
+        config = read_office_geofence()
     ok, message = validate_gps(
         request.POST.get("latitude"),
         request.POST.get("longitude"),

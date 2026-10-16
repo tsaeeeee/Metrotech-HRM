@@ -1,7 +1,7 @@
 """Metrotech-specific URL namespace; all views have server-side controls."""
 from django.urls import path
 from metrotech.ui import views, organization, attendance_preflight, pwa, shift_management
-from metrotech.punch import views as punch_views
+from metrotech.punch import views as punch_views, worksites as site_views
 
 urlpatterns = [
     path("", views.section, {"key": "dashboard"}, name="metrotech-dashboard"),
@@ -14,6 +14,9 @@ urlpatterns = [
     path("employees/<int:employee_id>/", views.employee_detail, name="metrotech-employee-detail"),
     path("attendance/preflight/", attendance_preflight.attendance_preflight, name="metrotech-attendance-preflight"),
     path("attendance/capture/", punch_views.capture, name="metrotech-punch-capture"),
+    path("worksites/", site_views.worksite_index, name="metrotech-worksites"),
+    path("worksites/new/", site_views.worksite_editor, name="metrotech-worksite-create"),
+    path("worksites/<int:site_id>/edit/", site_views.worksite_editor, name="metrotech-worksite-edit"),
     path("attendance/evidence/<int:session_id>/<str:side>/", punch_views.private_photo, name="metrotech-punch-evidence"),
     path("attendance/review/<int:session_id>/", punch_views.review, name="metrotech-punch-review"),
     path("attendance/", views.section, {"key": "attendance"}, name="metrotech-attendance"),

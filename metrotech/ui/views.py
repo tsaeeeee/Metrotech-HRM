@@ -86,7 +86,9 @@ def section(request, key):
         from metrotech.punch.service import private_punch_status
         from metrotech.punch.views import recent_own_punches
         context["preflight_status"] = preflight_status()
+        from metrotech.punch.worksites import employee_worksites
         context["punch_status"] = private_punch_status()
+        context["staged_worksites"] = employee_worksites(user)
         context["staged_punches"] = recent_own_punches(user)
 
     if key == "schedules":
