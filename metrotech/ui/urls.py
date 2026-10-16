@@ -1,6 +1,6 @@
 """Metrotech-specific URL namespace; all views have server-side controls."""
 from django.urls import path
-from metrotech.ui import views, organization, attendance_preflight, pwa
+from metrotech.ui import views, organization, attendance_preflight, pwa, shift_management
 
 urlpatterns = [
     path("", views.section, {"key": "dashboard"}, name="metrotech-dashboard"),
@@ -19,7 +19,10 @@ urlpatterns = [
     path("pwa/icon-512.png", pwa.icon_png, {"size": 512}, name="metrotech-pwa-icon-512"),
     path("pwa/icon.svg", pwa.icon_svg, name="metrotech-pwa-icon"),
     path("leave/", views.section, {"key": "leave"}, name="metrotech-leave"),
+    path("schedules/new/", shift_management.shift_editor, name="metrotech-shift-create"),
+    path("schedules/<int:shift_id>/edit/", shift_management.shift_editor, name="metrotech-shift-edit"),
     path("schedules/", views.section, {"key": "schedules"}, name="metrotech-schedules"),
+    path("timesheets/", views.section, {"key": "timesheets"}, name="metrotech-timesheets"),
     path("payroll/", views.section, {"key": "payroll"}, name="metrotech-payroll"),
     path("reports/", views.section, {"key": "reports"}, name="metrotech-reports"),
     path("settings/", views.section, {"key": "settings"}, name="metrotech-settings"),

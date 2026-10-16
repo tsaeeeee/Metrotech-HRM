@@ -28,6 +28,7 @@ class MetrotechNavigationTests(SimpleTestCase):
         self.assertIn("attendance", sections)
         self.assertIn("leave", sections)
         self.assertNotIn("employees", sections)
+        self.assertIn("timesheets", sections)
         self.assertNotIn("reports", sections)
         self.assertNotIn("settings", sections)
         self.assertEqual(resolve_role(user), "Employee")
@@ -45,7 +46,7 @@ class MetrotechNavigationTests(SimpleTestCase):
         self.assertNotIn("settings", allowed_sections(user))
 
     def test_superuser_has_all_sections(self):
-        self.assertEqual(len(allowed_sections(sample_user(superuser=True))), 9)
+        self.assertEqual(len(allowed_sections(sample_user(superuser=True))), 10)
 
     def test_routes_are_named_and_stable(self):
         self.assertEqual(reverse("metrotech-dashboard"), "/metrotech/")
@@ -514,7 +515,7 @@ class MetrotechWorkInformationReuseTests(SimpleTestCase):
         )
 
         self.assertEqual(set(WORK_ASSIGNMENT_FIELDS), {
-            "company_id", "department_id", "job_position_id",
+            "company_id", "department_id", "job_position_id", "shift_id",
             "location", "date_joining",
         })
         existing = Mock()
@@ -677,3 +678,55 @@ class MetrotechPhotoPreflightTests(SimpleTestCase):
             response = attendance_preflight(request)
         self.assertEqual(response.status_code, 400)
         self.assertFalse(json.loads(response.content)["ok"])
+
+
+class MetrotechShiftsTimesheetTests(SimpleTestCase):
+    def test_routes_and_visibility(self):
+        self.assertEqual(reverse("metrotech-schedules"), "/metrotech/schedules/")
+        self.assertEqual(reverse("metrotech-shift-create"), "/metrotech/schedules/new/")
+        self.assertEqual(reverse("metrotech-shift-edit", kwargs={"shift_id": 21}), "/metrotech/schedules/21/edit/")
+        self.assertEqual(reverse("metrotech-timesheets"), "/metrotech/timesheets/")
+        self.assertIn("timesheets", allowed_sections(sample_user()))
+        self.assertEqual(len(allowed_sections(sample_user(superuser=True))), 10)
+
+    def test_owner_only_shift_writes(self):
+        from metrotech.ui.shift_management import can_manage_shifts
+        self.assertTrue(can_manage_shifts(sample_user(superuser=True)))
+        self.assertFalse(can_manage_shifts(sample_user()))
+        self.assertFalse(can_manage_shifts(sample_user(perms=("employee.change_employee",))))
+        self.assertFalse(can_manage_shifts(sample_user(superuser=True, active=False)))
+
+    def test_shift_employee_assignment_allowlist(self):
+        from metrotech.ui.employee_forms import EmployeeAssignmentForm
+        from metrotech.ui.employee_service import WORK_ASSIGNMENT_FIELDS
+        self.assertIn("shift_id", EmployeeAssignmentForm.Meta.fields)
+        self.assertIn("shift_id", WORK_ASSIGNMENT_FIELDS)
+        self.assertNotIn("basic_salary", WORK_ASSIGNMENT_FIELDS)
+
+    def test_week_normalization_and_duration(self):
+        from datetime import date
+        from metrotech.ui.timesheets import parse_week, format_duration
+        self.assertEqual(parse_week("2026-10-16", today=date(2026,10,16)), date(2026,10,12))
+        self.assertEqual(parse_week("invalid", today=date(2026,10,16)), date(2026,10,12))
+        self.assertEqual(format_duration(61*60), "01:01")
+        self.assertEqual(format_duration(-30), "00:00")
+
+    def test_overnight_intervals_and_open_punches(self):
+        from datetime import date, datetime, timezone as tz, timedelta
+        from metrotech.ui.timesheets import summarize_activities
+        started = datetime(2026,10,12,22,0,tzinfo=tz.utc)
+        ended = started + timedelta(hours=8, minutes=30)
+        result = summarize_activities([
+            {"in_datetime": started, "out_datetime": ended, "attendance_date": date(2026,10,12)},
+            {"in_datetime": ended, "out_datetime": None, "attendance_date": date(2026,10,13)},
+            {"in_datetime": ended, "out_datetime": ended - timedelta(seconds=1), "attendance_date": date(2026,10,13)},
+        ])
+        self.assertEqual(result["hours"], "08:30")
+        self.assertEqual(result["days"], 1)
+        self.assertEqual(result["incomplete"], 2)
+
+    def test_shift_templates_parse_without_database(self):
+        from django.conf import settings
+        from django.template import Engine
+        engine = Engine(dirs=[str(settings.BASE_DIR / "templates")], libraries={"static": "django.templatetags.static"})
+        self.assertIsNotNone(engine.get_template("metrotech/shell.html"))

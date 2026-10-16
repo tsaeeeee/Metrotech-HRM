@@ -7,7 +7,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.db.models import Q
 
-from base.models import Company, Department, JobPosition
+from base.models import Company, Department, JobPosition, EmployeeShift
 from employee.models import Employee, EmployeeWorkInformation
 from horilla_auth.models import HorillaUser
 
@@ -92,11 +92,12 @@ class EmployeeIdentityForm(forms.ModelForm):
 class EmployeeAssignmentForm(forms.ModelForm):
     class Meta:
         model = EmployeeWorkInformation
-        fields = ("company_id", "department_id", "job_position_id", "location", "date_joining")
+        fields = ("company_id", "department_id", "job_position_id", "shift_id", "location", "date_joining")
         labels = {
             "company_id": "Company",
             "department_id": "Department",
             "job_position_id": "Job position",
+            "shift_id": "Assigned Shift",
             "location": "Work location",
             "date_joining": "Joining Date",
         }
@@ -125,6 +126,8 @@ class EmployeeAssignmentForm(forms.ModelForm):
             JobPosition.objects.filter(department_id__in=departments, company_id__in=companies)
             .distinct().order_by("job_position")
         )
+        self.fields["shift_id"].queryset = EmployeeShift.objects.filter(company_id__in=companies).distinct().order_by("employee_shift")
+        self.fields["shift_id"].required = False
         for name in ("company_id", "department_id", "job_position_id"):
             self.fields[name].required = True
         for field in self.fields.values():
@@ -135,10 +138,13 @@ class EmployeeAssignmentForm(forms.ModelForm):
         company = cleaned.get("company_id")
         department = cleaned.get("department_id")
         position = cleaned.get("job_position_id")
+        shift = cleaned.get("shift_id")
         if company and department and not department.company_id.filter(pk=company.pk).exists():
             self.add_error("department_id", "This department is not assigned to the selected company.")
         if company and position and not position.company_id.filter(pk=company.pk).exists():
             self.add_error("job_position_id", "This job position is not assigned to the selected company.")
+        if company and shift and not shift.company_id.filter(pk=company.pk).exists():
+            self.add_error("shift_id", "This shift is not assigned to the selected company.")
         if position and department and position.department_id_id != department.pk:
             self.add_error("job_position_id", "The job position must belong to the selected department.")
         return cleaned

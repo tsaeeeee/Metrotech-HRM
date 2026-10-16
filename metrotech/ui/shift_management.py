@@ -66,7 +66,7 @@ class ShiftForm(forms.Form):
 
     def __init__(self, *args, instance=None, **kwargs):
         self.instance = instance
-        if instance is not None and not args and "initial" not in kwargs:
+        if instance is not None and (not args or args[0] is None) and "initial" not in kwargs:
             schedules = shift_weekdays(instance)
             companies = list(instance.company_id.values_list("pk", flat=True))
             first = next(iter(schedules.values()), None)
@@ -78,7 +78,7 @@ class ShiftForm(forms.Form):
                 "end_time": first.end_time if first else "17:00",
                 "minimum_working_hour": first.minimum_working_hour if first else "08:00",
             }
-        elif instance is None and not args and "initial" not in kwargs:
+        elif instance is None and (not args or args[0] is None) and "initial" not in kwargs:
             kwargs["initial"] = {
                 "days": list(DAYS[:5]), "start_time": "09:00",
                 "end_time": "17:00", "minimum_working_hour": "08:00",

@@ -85,6 +85,14 @@ def section(request, key):
         from metrotech.ui.attendance_preflight import preflight_status
         context["preflight_status"] = preflight_status()
 
+    if key == "schedules":
+        from metrotech.ui.shift_management import schedule_page_context
+        context.update(schedule_page_context(user, employee))
+
+    if key == "timesheets":
+        from metrotech.ui.timesheets import timesheet_page_context
+        context.update(timesheet_page_context(user, employee, request.GET.get("week", "")))
+
     if key == "employees":
         from django.db.models import Q
         from employee.models import Employee

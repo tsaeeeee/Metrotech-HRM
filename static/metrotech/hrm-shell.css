@@ -156,6 +156,24 @@ td { padding:15px; border-top:1px solid #edf1f6; color:#5b6d84 }
 .mt-org-actions { margin-top:25px }
 @media(max-width:760px){ .mt-org-stack .mt-panel-head .mt-btn { width:100% } }
 
+
+/* Functional shift and weekly timesheet views. Visual redesign is deferred. */
+.mt-week-controls { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:12px 0 20px }
+.mt-week-controls .mt-btn { white-space:nowrap }
+.mt-week-controls strong { color:#263f60; font-size:13px }
+.mt-shift-days { margin-top:14px; margin-bottom:25px }
+.mt-shift-form .mt-form-grid { margin-top:16px }
+.mt-shift-checkbox { padding:12px; border:1px solid #dae6f2; border-radius:9px; background:#f8fbfe }
+.mt-shift-checkbox label { display:inline-flex; align-items:center; gap:7px; padding:7px 10px; color:#315373; font-size:12px; cursor:pointer }
+.mt-shift-checkbox input[type=checkbox] { width:auto; margin:0; accent-color:#225e9d }
+.mt-shift-note { color:#738ba3; font-size:12px; margin:10px 0 20px }
+.mt-shift-table { margin:18px 0 22px }
+.mt-timesheet-warning { color:#9a603c }
+@media(max-width:760px) {
+  .mt-week-controls { align-items:stretch; flex-direction:column }
+  .mt-week-controls .mt-btn { width:100% }
+}
+
 /* Attendance PWA preflight · lightweight mobile-first device diagnostics. */
 .mt-att-panel { margin-top:18px }
 .mt-att-capture-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:22px; margin:18px 0 }

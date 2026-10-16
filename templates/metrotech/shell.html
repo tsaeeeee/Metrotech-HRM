@@ -280,6 +280,95 @@
             </div>
             <p class="mt-panel-note">Directory access, creation, and editing are restricted by permissions and company assignment. New accounts remain inactive until onboarding is approved.</p>
           </section>
+
+        {% elif section_key == 'schedules' and record_kind == 'shift_form' %}
+          <div class="mt-back"><a href="{% url 'metrotech-schedules' %}">← Back to Schedules</a></div>
+          <section class="mt-panel mt-edit-panel">
+            <div class="mt-panel-head"><div><span class="mt-eyebrow">OWNER · SHIFT MANAGEMENT</span>
+              <h2>{{ shift_title }}</h2><p>Set recurring hours for selected weekdays. Existing scheduled days cannot be removed in this version.</p>
+            </div></div>
+            <form method="post" class="mt-employee-form mt-shift-form">
+              {% csrf_token %}
+              {% if shift_form.non_field_errors %}<div class="mt-form-error" role="alert">{{ shift_form.non_field_errors }}</div>{% endif %}
+              <div class="mt-form-grid">
+                {% for field in shift_form %}
+                  <div class="mt-field{% if field.name == 'companies' or field.name == 'days' %} mt-span-all{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="mt-required"> *</span>{% endif %}</label>
+                    {% if field.name == 'companies' or field.name == 'days' %}
+                      <div class="mt-shift-checkbox">{{ field }}</div>
+                    {% else %}{{ field }}{% endif %}
+                    {% if field.help_text %}<small class="mt-form-help">{{ field.help_text }}</small>{% endif %}
+                    {% for error in field.errors %}<small class="mt-form-error" role="alert">{{ error }}</small>{% endfor %}
+                  </div>
+                {% endfor %}
+              </div>
+              <p class="mt-shift-note">Changing a recurring shift can affect future attendance calculations. Existing attendance and payroll records are not modified by this form.</p>
+              <div class="mt-form-actions">
+                <a href="{% url 'metrotech-schedules' %}" class="mt-btn mt-btn-secondary">Cancel</a>
+                <button type="submit" class="mt-btn mt-btn-primary">Save Shift</button>
+              </div>
+            </form>
+          </section>
+        {% elif section_key == 'schedules' %}
+          <section class="mt-panel">
+            <div class="mt-panel-head"><div><span class="mt-eyebrow">YOUR SCHEDULE</span>
+              <h2>Assigned Shift</h2><p>Your Horilla work-shift assignment and regular weekday hours.</p></div></div>
+            {% if my_shift %}
+              <h3>{{ my_shift.employee_shift }}</h3>
+              <div class="mt-table-wrap mt-shift-days"><table>
+                <thead><tr><th>Day</th><th>Start</th><th>End</th><th>Min. Hours</th></tr></thead>
+                <tbody>{% for item in my_shift_days %}<tr>
+                  <td>{{ item.day }}</td>
+                  <td>{{ item.record.start_time|time:"H:i"|default:"—" }}</td>
+                  <td>{{ item.record.end_time|time:"H:i"|default:"—" }}</td>
+                  <td>{{ item.record.minimum_working_hour|default:"—" }}</td>
+                </tr>{% endfor %}</tbody>
+              </table></div>
+            {% else %}
+              <p>No shift has been assigned to your employee profile yet. Ask your HR administrator.</p>
+            {% endif %}
+          </section>
+          {% if can_manage_shifts %}
+          <section class="mt-panel mt-shift-table">
+            <div class="mt-panel-head"><div><span class="mt-eyebrow">OWNER ADMINISTRATION</span>
+              <h2>Manage Shifts</h2><p>Configure weekday schedules before enabling attendance writes.</p></div>
+              <a class="mt-btn mt-btn-primary" href="{% url 'metrotech-shift-create' %}">+ Add Shift</a>
+            </div>
+            <div class="mt-table-wrap"><table>
+              <thead><tr><th>Shift</th><th>Companies</th><th>Days</th><th>Action</th></tr></thead>
+              <tbody>{% for item in shift_list %}<tr>
+                <td><strong>{{ item.shift.employee_shift }}</strong></td>
+                <td>{{ item.companies|default:"Unassigned" }}</td>
+                <td>{{ item.days|default:"No schedule" }}</td>
+                <td><a class="mt-org-link" href="{% url 'metrotech-shift-edit' item.shift.pk %}">Edit</a></td>
+              </tr>{% empty %}<tr><td class="mt-empty" colspan="4">No shifts configured yet.</td></tr>{% endfor %}</tbody>
+            </table></div>
+          </section>
+          {% endif %}
+        {% elif section_key == 'timesheets' %}
+          <section class="mt-notice">
+            <strong>Read-only weekly timesheet.</strong> Hours are calculated from completed Horilla attendance activity intervals. Open punches and invalid durations are flagged; nothing here approves overtime or affects payroll.
+          </section>
+          <section class="mt-panel">
+            <div class="mt-panel-head"><div><span class="mt-eyebrow">WEEKLY WORK RECORD</span>
+              <h2>Attendance Summary</h2>
+              <p>{% if timesheet_team %}Company-scoped employee summaries for authorized HR, or all employees for Owner.{% else %}Your own attendance entries only.{% endif %}</p></div></div>
+            <div class="mt-week-controls">
+              <a class="mt-btn mt-btn-secondary" href="{% url 'metrotech-timesheets' %}?week={{ timesheet_previous }}">← Previous Week</a>
+              <strong>{{ timesheet_week_start|date:"d M Y" }} — {{ timesheet_week_end|date:"d M Y" }}</strong>
+              <a class="mt-btn mt-btn-secondary" href="{% url 'metrotech-timesheets' %}?week={{ timesheet_next }}">Next Week →</a>
+            </div>
+            <div class="mt-table-wrap"><table>
+              <thead><tr><th>Employee</th><th>Badge</th><th>Days Recorded</th><th>Completed Hours</th><th>Open / Invalid</th><th>Review Status</th></tr></thead>
+              <tbody>{% for item in timesheet_rows %}<tr>
+                <td><strong>{{ item.name }}</strong></td>
+                <td>{{ item.badge }}</td><td>{{ item.days }}</td><td>{{ item.hours }}</td>
+                <td>{% if item.incomplete %}<span class="mt-timesheet-warning">{{ item.incomplete }} flagged</span>{% else %}—{% endif %}</td>
+                <td>{{ item.status }}</td>
+              </tr>{% empty %}<tr><td class="mt-empty" colspan="6">No employee records are available for this view.</td></tr>{% endfor %}</tbody>
+            </table></div>
+            {% if timesheet_limited %}<p class="mt-panel-note mt-risk">Results are limited for performance. Narrow team access or export through an audited report later.</p>{% endif %}
+          </section>
         {% elif section_key == 'attendance' %}
           <section class="mt-notice warning">
             <strong>Attendance Capture Preview — Not a clock-in/out record.</strong>

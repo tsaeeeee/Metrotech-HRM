@@ -8,6 +8,7 @@ WORK_ASSIGNMENT_FIELDS = (
     "company_id",
     "department_id",
     "job_position_id",
+    "shift_id",
     "location",
     "date_joining",
 )

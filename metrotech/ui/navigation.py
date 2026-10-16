@@ -11,7 +11,8 @@ SECTIONS = {
     "organization": ("Organization", "Manage companies, departments, and job positions."),
     "attendance": ("Attendance", "Selfie and GPS capture readiness; official clock-in/out remains disabled."),
     "leave": ("Leave", "Your leave request history."),
-    "schedules": ("Schedules", "Work schedules and shift assignments."),
+    "schedules": ("Schedules", "View and manage work shifts."),
+    "timesheets": ("Timesheets", "Read-only weekly activity summaries and exception status."),
     "payroll": ("Payroll", "Payroll information and payslips."),
     "reports": ("Reports", "HR and attendance reports."),
     "settings": ("Settings", "System configuration and access control."),
@@ -23,7 +24,7 @@ def allowed_sections(user):
     if not getattr(user, "is_authenticated", False) or not getattr(user, "is_active", True):
         return ()
 
-    allowed = ["dashboard", "attendance", "leave", "schedules", "payroll"]
+    allowed = ["dashboard", "attendance", "leave", "schedules", "timesheets", "payroll"]
 
     # Superuser is a deliberately privileged Metrotech owner/admin role.
     if user.is_superuser or user.has_perm("employee.view_employee"):
