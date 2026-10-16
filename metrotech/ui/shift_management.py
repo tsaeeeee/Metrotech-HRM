@@ -123,6 +123,16 @@ class ShiftForm(forms.Form):
             if qs.exists():
                 self.add_error("name", "A shift with this name already exists in a selected company.")
         if self.instance is not None:
+            previous = shift_weekdays(self.instance)
+            distinct_hours = {
+                (item.start_time, item.end_time, item.minimum_working_hour)
+                for item in previous.values()
+            }
+            if len(distinct_hours) > 1:
+                self.add_error(
+                    None, "This shift uses different hours per weekday. "
+                    "This simple editor cannot safely overwrite it. Create a new shift.",
+                )
             old_companies = set(self.instance.company_id.values_list("pk", flat=True))
             new_companies = {company.pk for company in companies} if companies is not None else set()
             if old_companies - new_companies:
@@ -133,14 +143,15 @@ class ShiftForm(forms.Form):
             # Existing Horilla Attendance.save() recomputes overtime from
             # shift rules. Require a new shift for changed historical rules.
             if Attendance.objects.entire().filter(shift_id=self.instance).exists():
-                prior = next(iter(shift_weekdays(self.instance).values()), None)
+                prior = next(iter(previous.values()), None)
                 if (
                     name != self.instance.employee_shift
                     or old_companies != new_companies
-                    or prior and (
+                    or set(previous) != chosen_days
+                    or (prior is not None and (
                         prior.start_time != start or prior.end_time != end
                         or prior.minimum_working_hour != minimum
-                    )
+                    ))
                 ):
                     self.add_error(
                         None, "This shift has attendance history. Create a new shift instead of changing its policy.",

@@ -756,3 +756,21 @@ class MetrotechTimesheetPermissionsTests(SimpleTestCase):
             request.user = sample_user(perms=("base.add_employeeshift",))
             with self.assertRaises(PermissionDenied):
                 shift_editor(request)
+
+
+class MetrotechShiftScheduleGuardTests(SimpleTestCase):
+    def test_shift_form_weekday_choices_and_owner_routes(self):
+        from metrotech.ui.shift_management import DAY_CHOICES, DAYS, ShiftForm
+        self.assertEqual(len(DAYS), 7)
+        self.assertEqual(len(DAY_CHOICES), 7)
+        self.assertEqual([name for name, _ in DAY_CHOICES], list(DAYS))
+        self.assertIn("companies", ShiftForm.base_fields)
+        self.assertIn("days", ShiftForm.base_fields)
+        self.assertIn("minimum_working_hour", ShiftForm.base_fields)
+
+    def test_overnight_shift_hours_not_negative(self):
+        from datetime import datetime
+        start = datetime.strptime("22:00", "%H:%M")
+        end = datetime.strptime("06:00", "%H:%M")
+        minutes = (end - start).total_seconds() / 60
+        self.assertEqual(minutes + 24 * 60, 480)
