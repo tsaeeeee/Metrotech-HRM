@@ -901,3 +901,114 @@ class MetrotechStagedPunchBatchTests(SimpleTestCase):
         req.user = sample_user(superuser=True)
         response = review(req, session_id=3)
         self.assertEqual(response.status_code, 400)
+
+
+class MetrotechWorksiteSecurityTests(SimpleTestCase):
+    def test_navigation_and_owner_only_endpoints(self):
+        from django.core.exceptions import PermissionDenied
+        from django.test import RequestFactory
+        from metrotech.punch.worksites import (
+            worksite_admin, worksite_index, worksite_editor,
+        )
+        self.assertIn("worksites", allowed_sections(sample_user(superuser=True)))
+        self.assertNotIn("worksites", allowed_sections(sample_user()))
+        self.assertTrue(worksite_admin(sample_user(superuser=True)))
+        self.assertFalse(worksite_admin(sample_user()))
+        self.assertEqual(reverse("metrotech-worksites"), "/metrotech/worksites/")
+        self.assertEqual(reverse("metrotech-worksite-create"), "/metrotech/worksites/new/")
+        self.assertEqual(
+            reverse("metrotech-worksite-edit", kwargs={"site_id": 12}),
+            "/metrotech/worksites/12/edit/",
+        )
+        request = RequestFactory().get("/metrotech/worksites/")
+        request.user = sample_user()
+        with self.assertRaises(PermissionDenied):
+            worksite_index(request)
+        with self.assertRaises(PermissionDenied):
+            worksite_editor(request)
+
+    def test_worksite_boundary_fields_have_precise_allowlist(self):
+        from metrotech.punch.worksites import WorksiteForm
+        self.assertEqual(
+            WorksiteForm.Meta.fields,
+            ("name", "company", "latitude", "longitude",
+             "radius_m", "is_active", "assigned_employees"),
+        )
+
+    def test_invalid_worksite_coordinates_fail_model_clean(self):
+        from decimal import Decimal
+        from django.core.exceptions import ValidationError
+        from metrotech.punch.models import Worksite
+        for latitude, longitude, radius in (
+            (Decimal("91"), Decimal("100"), 250),
+            (Decimal("-6"), Decimal("181"), 250),
+            (Decimal("-6"), Decimal("106"), 3),
+            (Decimal("-6"), Decimal("106"), 2001),
+        ):
+            item = Worksite(
+                name="QA Site", company_id=1, latitude=latitude,
+                longitude=longitude, radius_m=radius,
+            )
+            with self.subTest((latitude, longitude, radius)), self.assertRaises(ValidationError):
+                item.clean()
+
+    def test_worksite_company_punch_links_are_not_files(self):
+        from django.db import models
+        from metrotech.punch.models import PunchSession, Worksite
+        self.assertIsInstance(
+            Worksite._meta.get_field("assigned_employees"),
+            models.ManyToManyField,
+        )
+        self.assertIsInstance(
+            PunchSession._meta.get_field("in_worksite"), models.ForeignKey,
+        )
+        self.assertIsInstance(
+            PunchSession._meta.get_field("out_worksite"), models.ForeignKey,
+        )
+
+    def test_server_punch_gate_requires_privacy_policy_retention_and_flag(self):
+        from unittest.mock import patch
+        from metrotech.punch.service import punch_is_enabled
+        for env in (
+            {"METROTECH_PUNCH_ENABLED": "0"},
+            {"METROTECH_PUNCH_ENABLED": "1", "METROTECH_PUNCH_PRIVACY_APPROVED": "0"},
+            {"METROTECH_PUNCH_ENABLED": "1", "METROTECH_PUNCH_PRIVACY_APPROVED": "1",
+             "METROTECH_PUNCH_RETENTION_DAYS": "0"},
+            {"METROTECH_PUNCH_ENABLED": "1", "METROTECH_PUNCH_PRIVACY_APPROVED": "1",
+             "METROTECH_PUNCH_RETENTION_DAYS": "365"},
+        ):
+            with self.subTest(env=env), patch.dict("os.environ", env, clear=True):
+                self.assertFalse(punch_is_enabled())
+        with patch.dict("os.environ", {
+            "METROTECH_PUNCH_ENABLED": "1", "METROTECH_PUNCH_PRIVACY_APPROVED": "1",
+            "METROTECH_PUNCH_RETENTION_DAYS": "30",
+        }, clear=True):
+            self.assertTrue(punch_is_enabled())
+
+    def test_gps_and_photo_capture_age_guard(self):
+        from metrotech.punch.service import valid_capture_age
+        now = 1_760_000_000_000
+        self.assertTrue(valid_capture_age(now-12000, now=now))
+        self.assertFalse(valid_capture_age(now-130000, now=now))
+        self.assertFalse(valid_capture_age(now+6000, now=now))
+        self.assertFalse(valid_capture_age("NaN", now=now))
+        self.assertFalse(valid_capture_age("", now=now))
+
+    def test_retention_command_requires_explicit_apply_confirmation(self):
+        from django.core.management.base import CommandError
+        from metrotech.punch.management.commands.purge_staged_evidence import Command
+        command = Command()
+        for days in (0, 2, 400):
+            with self.subTest(days=days), self.assertRaises(CommandError):
+                command.handle(days=days, apply=False, confirm_staged_evidence=False)
+        with self.assertRaises(CommandError):
+            command.handle(days=30, apply=True, confirm_staged_evidence=False)
+
+    def test_worksite_choice_gating_also_in_backend(self):
+        from pathlib import Path
+        from django.conf import settings
+        service = (settings.BASE_DIR / "metrotech/punch/service.py").read_text()
+        self.assertIn("assigned_employees=employee", service)
+        self.assertIn("company_id=company_id", service)
+        self.assertIn("validate_gps(", service)
+        self.assertNotIn("Attendance.objects.create(", service)
