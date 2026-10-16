@@ -126,7 +126,7 @@ class EmployeeAssignmentForm(forms.ModelForm):
             JobPosition.objects.filter(department_id__in=departments, company_id__in=companies)
             .distinct().order_by("job_position")
         )
-        self.fields["shift_id"].queryset = EmployeeShift.objects.filter(company_id__in=companies).distinct().order_by("employee_shift")
+        self.fields["shift_id"].queryset = EmployeeShift.objects.entire().filter(company_id__in=companies).distinct().order_by("employee_shift")
         self.fields["shift_id"].required = False
         for name in ("company_id", "department_id", "job_position_id"):
             self.fields[name].required = True

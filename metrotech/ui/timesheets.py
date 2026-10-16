@@ -59,11 +59,22 @@ def summarize_activities(records):
     }
 
 
+def can_view_team_timesheets(user):
+    """Employee directory permission alone must not reveal attendance details."""
+    return bool(
+        user.is_superuser
+        or (
+            user.has_perm("employee.view_employee")
+            and user.has_perm("attendance.view_attendanceactivity")
+        )
+    )
+
+
 def timesheet_page_context(user, employee, week_text):
     from metrotech.ui.views import scope_employee_directory
     start = parse_week(week_text)
     end = start + timedelta(days=6)
-    may_view_team = bool(user.is_superuser or user.has_perm("employee.view_employee"))
+    may_view_team = can_view_team_timesheets(user)
     if may_view_team:
         employees = scope_employee_directory(
             Employee.objects.entire(), user, employee

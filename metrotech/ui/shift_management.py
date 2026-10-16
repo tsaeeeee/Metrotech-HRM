@@ -17,6 +17,7 @@ from base.models import (
     Company, EmployeeShift, EmployeeShiftDay, EmployeeShiftSchedule,
 )
 from employee.models import EmployeeWorkInformation
+from attendance.models import Attendance
 
 DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 DAY_CHOICES = [(day, day.capitalize()) for day in DAYS]
@@ -129,6 +130,21 @@ class ShiftForm(forms.Form):
                     shift_id=self.instance, company_id_id__in=(old_companies - new_companies)
                 ).exists():
                     self.add_error("companies", "Cannot unassign a company while its employees use this shift.")
+            # Existing Horilla Attendance.save() recomputes overtime from
+            # shift rules. Require a new shift for changed historical rules.
+            if Attendance.objects.entire().filter(shift_id=self.instance).exists():
+                prior = next(iter(shift_weekdays(self.instance).values()), None)
+                if (
+                    name != self.instance.employee_shift
+                    or old_companies != new_companies
+                    or prior and (
+                        prior.start_time != start or prior.end_time != end
+                        or prior.minimum_working_hour != minimum
+                    )
+                ):
+                    self.add_error(
+                        None, "This shift has attendance history. Create a new shift instead of changing its policy.",
+                    )
             old_days = set(shift_weekdays(self.instance))
             if old_days - chosen_days:
                 self.add_error(
@@ -149,6 +165,7 @@ def save_shift(form):
         day_record = EmployeeShiftDay.objects.entire().filter(day=day).first()
         if day_record is None:
             day_record = EmployeeShiftDay.objects.create(day=day)
+        day_record.company_id.add(*fields["companies"])
         row = EmployeeShiftSchedule.objects.entire().filter(
             shift_id=instance, day=day_record
         ).first()
@@ -159,6 +176,7 @@ def save_shift(form):
         row.minimum_working_hour = fields["minimum_working_hour"]
         row.is_night_shift = fields["end_time"] < fields["start_time"]
         row.save()
+        row.company_id.set(fields["companies"])
     return instance
 
 
@@ -212,10 +230,15 @@ def schedule_page_context(user, employee):
             for day in DAYS
         ]
     if can_manage_shifts(user):
-        shifts = EmployeeShift.objects.entire().prefetch_related("company_id").order_by("employee_shift", "pk")[:100]
+        shifts = EmployeeShift.objects.entire().prefetch_related(
+            "company_id", "employeeshiftschedule_set__day"
+        ).order_by("employee_shift", "pk")[:100]
         context["shift_list"] = [{
             "shift": item,
-            "days": ", ".join(d[:3].capitalize() for d in DAYS if d in shift_weekdays(item)),
+            "days": ", ".join(
+                day[:3].capitalize() for day in DAYS
+                if day in {schedule.day.day for schedule in item.employeeshiftschedule_set.all()}
+            ),
             "companies": ", ".join(c.company for c in item.company_id.all()),
         } for item in shifts]
     return context

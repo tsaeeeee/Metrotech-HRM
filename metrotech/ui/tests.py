@@ -730,3 +730,29 @@ class MetrotechShiftsTimesheetTests(SimpleTestCase):
         from django.template import Engine
         engine = Engine(dirs=[str(settings.BASE_DIR / "templates")], libraries={"static": "django.templatetags.static"})
         self.assertIsNotNone(engine.get_template("metrotech/shell.html"))
+
+
+class MetrotechTimesheetPermissionsTests(SimpleTestCase):
+    def test_team_timesheets_require_both_employee_and_attendance_permissions(self):
+        from metrotech.ui.timesheets import can_view_team_timesheets
+        self.assertTrue(can_view_team_timesheets(sample_user(superuser=True)))
+        self.assertFalse(can_view_team_timesheets(sample_user()))
+        self.assertFalse(can_view_team_timesheets(
+            sample_user(perms=("employee.view_employee",))
+        ))
+        self.assertFalse(can_view_team_timesheets(
+            sample_user(perms=("attendance.view_attendanceactivity",))
+        ))
+        self.assertTrue(can_view_team_timesheets(sample_user(perms=(
+            "employee.view_employee", "attendance.view_attendanceactivity"
+        ))))
+
+    def test_shift_edit_requires_owner_for_direct_get_and_post(self):
+        from django.core.exceptions import PermissionDenied
+        from django.test import RequestFactory
+        from metrotech.ui.shift_management import shift_editor
+        for method in ("get", "post"):
+            request = getattr(RequestFactory(), method)("/metrotech/schedules/new/")
+            request.user = sample_user(perms=("base.add_employeeshift",))
+            with self.assertRaises(PermissionDenied):
+                shift_editor(request)
