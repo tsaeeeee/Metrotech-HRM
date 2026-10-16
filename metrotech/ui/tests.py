@@ -582,3 +582,54 @@ class MetrotechOrganizationSecurityTests(SimpleTestCase):
         from django.template import Engine
         engine = Engine(dirs=[str(settings.BASE_DIR / "templates")], libraries={"static": "django.templatetags.static"})
         self.assertIsNotNone(engine.get_template("metrotech/shell.html"))
+
+class MetrotechAttendancePreflightTests(SimpleTestCase):
+    def test_missing_geofence_fails_closed(self):
+        from metrotech.ui.attendance_preflight import read_office_geofence, validate_gps
+        self.assertIsNone(read_office_geofence({}))
+        self.assertEqual(validate_gps(-6.2, 106.8, 8, None)[0], False)
+
+    def test_invalid_coordinates_and_forged_precision_are_rejected(self):
+        from metrotech.ui.attendance_preflight import validate_gps
+        office = (-6.2, 106.8, 250)
+        for lat, lon, accuracy in (
+            ("NaN", "106.8", "5"), ("-6.2", "inf", "5"),
+            ("-91", "106.8", "5"), ("-6.2", "106.8", "0"),
+            ("-6.2", "106.8", "500"), ("-6.5", "106.8", "4"),
+        ):
+            with self.subTest(data=(lat, lon, accuracy)):
+                self.assertFalse(validate_gps(lat, lon, accuracy, office)[0])
+        self.assertTrue(validate_gps(-6.2, 106.8, 10, office)[0])
+
+    def test_geofence_configuration_limits(self):
+        from metrotech.ui.attendance_preflight import read_office_geofence
+        self.assertIsNone(read_office_geofence({
+            "METROTECH_ATTENDANCE_OFFICE_LAT": "-6.2",
+            "METROTECH_ATTENDANCE_OFFICE_LON": "106.8",
+            "METROTECH_ATTENDANCE_OFFICE_RADIUS_M": "100000",
+        }))
+        self.assertEqual(read_office_geofence({
+            "METROTECH_ATTENDANCE_OFFICE_LAT": "-6.2",
+            "METROTECH_ATTENDANCE_OFFICE_LON": "106.8",
+        }), (-6.2, 106.8, 250.0))
+
+    def test_missing_selfie_is_rejected(self):
+        from metrotech.ui.attendance_preflight import valid_selfie
+        self.assertFalse(valid_selfie(None))
+        self.assertFalse(valid_selfie(type("Upload", (), {
+            "size": 900000, "content_type": "image/jpeg"
+        })()))
+
+    def test_pwa_urls_and_worker_no_offline_cache(self):
+        from metrotech.ui.pwa import manifest, service_worker
+        from django.test import RequestFactory
+        from django.urls import reverse
+        import json
+        self.assertEqual(reverse("metrotech-attendance-preflight"), "/metrotech/attendance/preflight/")
+        request = RequestFactory().get("/metrotech/pwa/manifest.webmanifest")
+        data = json.loads(manifest(request).content)
+        self.assertEqual(data["start_url"], "/metrotech/")
+        self.assertEqual(data["scope"], "/metrotech/")
+        sw = service_worker(RequestFactory().get("/metrotech/pwa/sw.js"))
+        self.assertNotIn("fetch", sw.content.decode("utf-8").splitlines()[-1][:20])
+        self.assertEqual(sw["Service-Worker-Allowed"], "/metrotech/")

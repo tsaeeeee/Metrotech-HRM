@@ -81,6 +81,10 @@ def section(request, key):
     employee = getattr(user, "employee_get", None)
     context = build_shell_context(request, key)
 
+    if key == "attendance":
+        from metrotech.ui.attendance_preflight import preflight_status
+        context["preflight_status"] = preflight_status()
+
     if key == "employees":
         from django.db.models import Q
         from employee.models import Employee

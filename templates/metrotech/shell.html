@@ -9,6 +9,10 @@
   <meta name="robots" content="noindex,nofollow">
   <title>{{ section_title }} | Metrotech HRM</title>
   <link rel="stylesheet" href="{% static 'metrotech/hrm-shell.css' %}">
+  <link rel="manifest" href="{% url 'metrotech-pwa-manifest' %}">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Metrotech HRM">
+  <link rel="icon" type="image/svg+xml" href="{% url 'metrotech-pwa-icon' %}">
 </head>
 <body>
   <a class="mt-skip" href="#main">Skip to main content</a>
@@ -277,7 +281,49 @@
             <p class="mt-panel-note">Directory access, creation, and editing are restricted by permissions and company assignment. New accounts remain inactive until onboarding is approved.</p>
           </section>
         {% elif section_key == 'attendance' %}
-          <section class="mt-notice warning"><strong>Attendance recording is not enabled yet.</strong> Clock-in and clock-out will require a selfie and server-validated GPS location. The history below is read-only.</section>
+          <section class="mt-notice warning">
+            <strong>Attendance Capture Preview — Not a clock-in/out record.</strong>
+            This preflight checks device camera, GPS accuracy and office geofence only. It does not store your selfie, change an attendance record, or count as work time.
+          </section>
+          <section class="mt-panel mt-att-panel">
+            <div class="mt-panel-head"><div><span class="mt-eyebrow">MOBILE ATTENDANCE · PWA</span>
+              <h2>Device & Location Preflight</h2>
+              <p>Both clock-in and clock-out will require a fresh front-camera selfie and GPS fix. For now, complete this preview to check your device.</p>
+            </div></div>
+            <div class="mt-att-status">
+              {% if preflight_status.ready %}
+                <span class="mt-tag">Office geofence configured</span>
+                <small>Radius: {{ preflight_status.radius_m }} meters · Photo is never retained during this test.</small>
+              {% else %}
+                <span class="mt-tag mt-tag-warn">Office geofence not configured</span>
+                <small>An admin must configure the office coordinates before server-side validation can pass. Do not enter real employee attendance data.</small>
+              {% endif %}
+            </div>
+            <form id="mt-att-preflight" class="mt-employee-form" data-endpoint="{% url 'metrotech-attendance-preflight' %}">
+              {% csrf_token %}
+              <div class="mt-att-capture-grid">
+                <div class="mt-att-camera">
+                  <video id="mt-att-video" autoplay playsinline muted aria-label="Front camera preview"></video>
+                  <canvas id="mt-att-canvas" hidden></canvas>
+                  <img id="mt-att-photo" alt="Your captured selfie preview" hidden>
+                  <div class="mt-att-capture-actions">
+                    <button type="button" class="mt-btn mt-btn-secondary" id="mt-att-open-camera">Open Front Camera</button>
+                    <button type="button" class="mt-btn mt-btn-secondary" id="mt-att-take-photo" disabled>Take Selfie</button>
+                    <button type="button" class="mt-btn mt-btn-secondary" id="mt-att-retake" disabled>Retake</button>
+                  </div>
+                </div>
+                <div class="mt-att-geo">
+                  <h3>GPS Location</h3>
+                  <p>Location is requested only when you press the button. Accuracy must be within 100 meters.</p>
+                  <button type="button" class="mt-btn mt-btn-secondary" id="mt-att-get-gps">Get My Location</button>
+                  <div id="mt-att-location" class="mt-att-location" aria-live="polite">Location not acquired.</div>
+                  <div class="mt-att-privacy"><strong>Privacy:</strong> this preview processes a small JPEG only for validation, does not save images, and does not create Horilla attendance activity.</div>
+                </div>
+              </div>
+              <div id="mt-att-result" class="mt-att-feedback" aria-live="polite"></div>
+              <div class="mt-form-actions"><button type="submit" id="mt-att-validate" class="mt-btn mt-btn-primary" disabled>Validate Device & Office</button></div>
+            </form>
+          </section>
           <section class="mt-panel"><div class="mt-panel-head"><div><h2>My attendance history</h2><p>Your 10 most recent attendance records.</p></div></div>
             <div class="mt-table-wrap"><table><thead><tr><th>Date</th><th>Clock In</th><th>Clock Out</th></tr></thead><tbody>
               {% for record in records %}
@@ -285,6 +331,7 @@
               {% empty %}<tr><td colspan="3" class="mt-empty">No attendance records yet.</td></tr>{% endfor %}
             </tbody></table></div>
           </section>
+          <script defer src="{% static 'metrotech/attendance-preflight.js' %}"></script>
         {% elif section_key == 'leave' %}
           <section class="mt-panel"><div class="mt-panel-head"><div><h2>My leave requests</h2><p>Your 10 most recent leave requests. Read-only.</p></div></div>
             <div class="mt-table-wrap"><table><thead><tr><th>Start Date</th><th>End Date</th><th>Days</th><th>Status</th></tr></thead><tbody>
@@ -316,5 +363,6 @@
       </main>
     </div>
   </div>
+  <script defer src="{% static 'metrotech/pwa-register.js' %}"></script>
 </body>
 </html>
