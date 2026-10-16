@@ -1,6 +1,9 @@
 """Installable PWA assets. Never cache authenticated employee pages."""
 import json
+from io import BytesIO
+
 from django.http import HttpResponse
+from PIL import Image, ImageDraw
 from django.views.decorators.http import require_GET
 
 
@@ -12,6 +15,10 @@ def manifest(request):
         "display": "standalone", "background_color": "#f3f6fb",
         "theme_color": "#102c51",
         "icons": [
+            {"src": "/metrotech/pwa/icon-192.png", "type": "image/png",
+             "sizes": "192x192", "purpose": "any"},
+            {"src": "/metrotech/pwa/icon-512.png", "type": "image/png",
+             "sizes": "512x512", "purpose": "any"},
             {"src": "/metrotech/pwa/icon.svg", "type": "image/svg+xml",
              "sizes": "any", "purpose": "any"}
         ],
@@ -32,6 +39,28 @@ self.addEventListener('activate', event => { event.waitUntil(self.clients.claim(
     res["Service-Worker-Allowed"] = "/metrotech/"
     res["Cache-Control"] = "no-cache"
     return res
+
+
+@require_GET
+def icon_png(request, size):
+    """Render small PNG icons at the sizes expected by mobile PWA installers."""
+    if size not in (192, 512):
+        return HttpResponse(status=404)
+    img = Image.new("RGB", (size, size), "#102c51")
+    draw = ImageDraw.Draw(img)
+    unit = size / 512
+    # Blocky, readable M wordmark; no external fonts/assets.
+    shape = [
+        (102, 360), (102, 149), (151, 149), (256, 276),
+        (361, 149), (410, 149), (410, 360), (354, 360),
+        (354, 246), (256, 366), (158, 246), (158, 360),
+    ]
+    draw.polygon([(round(x * unit), round(y * unit)) for x, y in shape], fill="white")
+    buf = BytesIO()
+    img.save(buf, "PNG", optimize=True)
+    response = HttpResponse(buf.getvalue(), content_type="image/png")
+    response["Cache-Control"] = "public, max-age=86400"
+    return response
 
 
 @require_GET

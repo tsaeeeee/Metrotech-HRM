@@ -631,5 +631,13 @@ class MetrotechAttendancePreflightTests(SimpleTestCase):
         self.assertEqual(data["start_url"], "/metrotech/")
         self.assertEqual(data["scope"], "/metrotech/")
         sw = service_worker(RequestFactory().get("/metrotech/pwa/sw.js"))
-        self.assertNotIn("fetch", sw.content.decode("utf-8").splitlines()[-1][:20])
+        self.assertNotIn("addEventListener('fetch'", sw.content.decode("utf-8"))
         self.assertEqual(sw["Service-Worker-Allowed"], "/metrotech/")
+        from metrotech.ui.pwa import icon_png
+        from PIL import Image
+        from io import BytesIO
+
+        for size in (192, 512):
+            icon_response = icon_png(request, size)
+            self.assertEqual(icon_response["Content-Type"], "image/png")
+            self.assertEqual(Image.open(BytesIO(icon_response.content)).size, (size, size))

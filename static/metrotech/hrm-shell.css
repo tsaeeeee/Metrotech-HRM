@@ -155,3 +155,25 @@ td { padding:15px; border-top:1px solid #edf1f6; color:#5b6d84 }
 .mt-checkbox-box input[type=checkbox] { width:auto; min-width:0; margin:0; accent-color:#245b99 }
 .mt-org-actions { margin-top:25px }
 @media(max-width:760px){ .mt-org-stack .mt-panel-head .mt-btn { width:100% } }
+
+/* Attendance PWA preflight · lightweight mobile-first device diagnostics. */
+.mt-att-panel { margin-top:18px }
+.mt-att-capture-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:22px; margin:18px 0 }
+.mt-att-camera, .mt-att-geo { background:#f8fbff; border:1px solid #dce6f1; border-radius:12px; padding:18px; min-width:0 }
+.mt-att-camera video, .mt-att-camera img { display:block; width:100%; max-height:335px; background:#162841; object-fit:cover; aspect-ratio:4/3; border-radius:8px }
+.mt-att-camera video[hidden], .mt-att-camera img[hidden] { display:none }
+.mt-att-capture-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:13px }
+.mt-att-capture-actions .mt-btn { flex:1; white-space:nowrap }
+.mt-att-panel .mt-btn:disabled { opacity:.45; cursor:not-allowed }
+.mt-att-geo h3 { color:#284564; font-size:15px; margin:0 0 11px }
+.mt-att-geo p { color:#647b97; font-size:13px; line-height:1.6 }
+.mt-att-location { margin:15px 0; color:#345878; font-size:13px; font-weight:700 }
+.mt-att-privacy { background:#fff; border:1px solid #dce6f1; border-radius:8px; padding:13px; color:#6d829a; line-height:1.65; font-size:12px }
+.mt-att-status { display:flex; flex-direction:column; align-items:flex-start; gap:10px; margin:14px 0 }
+.mt-att-status small { color:#71849b; font-size:12px }
+.mt-tag-warn { background:#fff1dc; color:#93632f }
+.mt-att-feedback { min-height:22px; color:#305c88; margin:10px 0; font-size:13px; font-weight:650 }
+@media(max-width:760px) {
+  .mt-att-capture-grid { grid-template-columns:1fr }
+  .mt-att-capture-actions .mt-btn { white-space:normal }
+}
