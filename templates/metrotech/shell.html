@@ -30,7 +30,7 @@
       </nav>
       <div class="mt-sidefoot">
         <span class="mt-status-dot" aria-hidden="true"></span> Development environment
-        <small>Employee management preview · Phase 2</small>
+        <small>Internal development environment</small>
       </div>
     </aside>
 
@@ -49,7 +49,7 @@
 
       <details class="mt-mobile-menu">
         <summary>☰ &nbsp; Metrotech HRM Menu</summary>
-        <nav aria-label="Navigasi mobile">
+        <nav aria-label="Mobile navigation">
           {% for item in nav_items %}
             <a href="{% url item.url_name %}" {% if item.active %}aria-current="page"{% endif %}>{{ item.label }}</a>
           {% endfor %}
@@ -62,7 +62,7 @@
             <h1>{{ section_title }}</h1>
             <p>{{ section_description }}</p>
           </div>
-          <span class="mt-phase-pill"><span class="mt-status-dot"></span> Phase 2 · Preview</span>
+          <span class="mt-phase-pill"><span class="mt-status-dot"></span> Development Preview</span>
         </div>
 
         {% if section_key == 'dashboard' %}
@@ -92,6 +92,82 @@
           <section class="mt-notice">
             <strong>Development preview — not for operational data.</strong>
             This dashboard uses Horilla authentication and permission-based navigation. Selfie/GPS attendance, weekly approvals, and payslip delivery are not yet enabled.
+          </section>
+        {% elif section_key == 'organization' and record_kind == 'organization_form' %}
+          <div class="mt-back"><a href="{% url 'metrotech-organization' %}">← Back to Organization</a></div>
+          <section class="mt-panel mt-edit-panel">
+            <div class="mt-panel-head"><div><span class="mt-eyebrow">ORGANIZATION MANAGEMENT</span>
+              <h2>{{ org_title }}</h2>
+              <p>Changes update Horilla organization models. No payroll or login changes.</p></div>
+            </div>
+            <form method="post" class="mt-employee-form mt-org-form">
+              {% csrf_token %}
+              {% if org_form.non_field_errors %}<div class="mt-form-error" role="alert">{{ org_form.non_field_errors }}</div>{% endif %}
+              <div class="mt-form-grid">
+              {% for field in org_form %}
+                <div class="mt-field{% if field.name == 'address' or field.name == 'company_id' %} mt-span-all{% endif %}">
+                  <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="mt-required"> *</span>{% endif %}</label>
+                  {% if field.name == 'company_id' %}
+                    <div class="mt-checkbox-box">{{ field }}</div>
+                    <small class="mt-form-help">Select the companies where this record is available.</small>
+                  {% else %}{{ field }}{% endif %}
+                  {% for error in field.errors %}<small role="alert" class="mt-form-error">{{ error }}</small>{% endfor %}
+                </div>
+              {% endfor %}
+              </div>
+              <div class="mt-form-actions mt-org-actions">
+                <a href="{% url 'metrotech-organization' %}" class="mt-btn mt-btn-secondary">Cancel</a>
+                <button type="submit" class="mt-btn mt-btn-primary">{% if org_mode == 'edit' %}Save Changes{% else %}Create Record{% endif %}</button>
+              </div>
+            </form>
+          </section>
+        {% elif section_key == 'organization' %}
+          <section class="mt-notice">
+            <strong>Owner-only administration.</strong>
+            Changes to your organization affect employee assignments immediately. Deletion is disabled for this preview.
+          </section>
+          <section class="mt-org-stack">
+            <div class="mt-panel">
+              <div class="mt-panel-head">
+                <div><span class="mt-eyebrow">LEVEL 01</span><h2>Companies</h2><p>Legal entities and office addresses.</p></div>
+                <a href="{% url 'metrotech-org-create' 'companies' %}" class="mt-btn mt-btn-primary">+ Add Company</a>
+              </div>
+              <div class="mt-table-wrap"><table>
+                <thead><tr><th>Company</th><th>City</th><th>Action</th></tr></thead>
+                <tbody>{% for item in org_companies %}<tr>
+                  <td><strong>{{ item.company }}</strong></td><td>{{ item.city|default:"—" }}</td>
+                  <td><a class="mt-org-link" href="{% url 'metrotech-org-edit' 'companies' item.pk %}">Edit</a></td>
+                </tr>{% empty %}<tr><td colspan="3" class="mt-empty">No companies yet.</td></tr>{% endfor %}</tbody>
+              </table></div>
+            </div>
+            <div class="mt-panel">
+              <div class="mt-panel-head">
+                <div><span class="mt-eyebrow">LEVEL 02</span><h2>Departments</h2><p>Departments can belong to multiple companies.</p></div>
+                <a href="{% url 'metrotech-org-create' 'departments' %}" class="mt-btn mt-btn-primary">+ Add Department</a>
+              </div>
+              <div class="mt-table-wrap"><table>
+                <thead><tr><th>Department</th><th>Assigned Companies</th><th>Action</th></tr></thead>
+                <tbody>{% for item in org_departments %}<tr>
+                  <td><strong>{{ item.department }}</strong></td>
+                  <td>{% for company in item.company_id.all %}{{ company.company }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="mt-risk-text">Unassigned</span>{% endfor %}</td>
+                  <td><a class="mt-org-link" href="{% url 'metrotech-org-edit' 'departments' item.pk %}">Edit</a></td>
+                </tr>{% empty %}<tr><td colspan="3" class="mt-empty">No departments yet.</td></tr>{% endfor %}</tbody>
+              </table></div>
+            </div>
+            <div class="mt-panel">
+              <div class="mt-panel-head">
+                <div><span class="mt-eyebrow">LEVEL 03</span><h2>Job Positions</h2><p>Positions belong to a department and matching companies.</p></div>
+                <a href="{% url 'metrotech-org-create' 'positions' %}" class="mt-btn mt-btn-primary">+ Add Job Position</a>
+              </div>
+              <div class="mt-table-wrap"><table>
+                <thead><tr><th>Position</th><th>Department</th><th>Companies</th><th>Action</th></tr></thead>
+                <tbody>{% for item in org_positions %}<tr>
+                  <td><strong>{{ item.job_position }}</strong></td><td>{{ item.department_id.department }}</td>
+                  <td>{% for company in item.company_id.all %}{{ company.company }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="mt-risk-text">Unassigned</span>{% endfor %}</td>
+                  <td><a class="mt-org-link" href="{% url 'metrotech-org-edit' 'positions' item.pk %}">Edit</a></td>
+                </tr>{% empty %}<tr><td colspan="4" class="mt-empty">No positions yet.</td></tr>{% endfor %}</tbody>
+              </table></div>
+            </div>
           </section>
         {% elif section_key == 'employees' and record_kind == 'employee_form' %}
           <div class="mt-back"><a href="{% url 'metrotech-employees' %}">← Back to Employees</a></div>

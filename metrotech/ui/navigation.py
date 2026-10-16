@@ -8,6 +8,7 @@ privileged pages; default role is employee.
 SECTIONS = {
     "dashboard": ("Dashboard", "Overview of your workspace and recent activity."),
     "employees": ("Employees", "Employee directory and workforce management."),
+    "organization": ("Organization", "Manage companies, departments, and job positions."),
     "attendance": ("Attendance", "Your attendance history (clock-in/out is currently disabled)."),
     "leave": ("Leave", "Your leave request history."),
     "schedules": ("Schedules", "Work schedules and shift assignments."),
@@ -32,7 +33,7 @@ def allowed_sections(user):
         allowed.append("reports")
 
     if user.is_superuser:
-        allowed.append("settings")
+        allowed.extend(("organization", "settings"))
 
     return tuple(key for key in SECTIONS if key in allowed)
 

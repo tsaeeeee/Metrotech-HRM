@@ -45,7 +45,7 @@ class MetrotechNavigationTests(SimpleTestCase):
         self.assertNotIn("settings", allowed_sections(user))
 
     def test_superuser_has_all_sections(self):
-        self.assertEqual(len(allowed_sections(sample_user(superuser=True))), 8)
+        self.assertEqual(len(allowed_sections(sample_user(superuser=True))), 9)
 
     def test_routes_are_named_and_stable(self):
         self.assertEqual(reverse("metrotech-dashboard"), "/metrotech/")
@@ -534,3 +534,51 @@ class MetrotechWorkInformationReuseTests(SimpleTestCase):
         self.assertEqual(existing.pk, 73)
         self.assertFalse(existing._state.adding)
         self.assertEqual(existing.salary_hour, 0)
+
+
+class MetrotechOrganizationSecurityTests(SimpleTestCase):
+    def test_organization_is_owner_only_in_navigation(self):
+        self.assertIn("organization", allowed_sections(sample_user(superuser=True)))
+        self.assertNotIn("organization", allowed_sections(sample_user()))
+        self.assertNotIn("organization", allowed_sections(sample_user(perms=("employee.view_employee",))))
+
+    def test_organization_owner_guard(self):
+        from django.core.exceptions import PermissionDenied
+        from metrotech.ui.organization import ensure_organization_admin
+        for actor in (sample_user(), sample_user(perms=("employee.view_employee",)),
+                      sample_user(active=False, superuser=True)):
+            with self.assertRaises(PermissionDenied):
+                ensure_organization_admin(actor)
+        ensure_organization_admin(sample_user(superuser=True))
+
+    def test_direct_organization_urls_reject_hr_before_db(self):
+        from django.core.exceptions import PermissionDenied
+        from django.test import RequestFactory
+        from metrotech.ui.organization import organization_create, organization_edit, organization_index
+
+        user = sample_user(perms=("employee.view_employee",))
+        for path, func, args in (
+            ("/metrotech/organization/", organization_index, {}),
+            ("/metrotech/organization/companies/new/", organization_create, {"kind": "companies"}),
+            ("/metrotech/organization/positions/1/edit/", organization_edit, {"kind": "positions", "object_id": 1}),
+        ):
+            with self.subTest(path=path):
+                request = RequestFactory().get(path)
+                request.user = user
+                with self.assertRaises(PermissionDenied):
+                    func(request, **args)
+
+    def test_organization_urls_and_forms(self):
+        from metrotech.ui.organization_forms import CompanyForm, DepartmentForm, JobPositionForm
+        self.assertEqual(reverse("metrotech-organization"), "/metrotech/organization/")
+        self.assertEqual(reverse("metrotech-org-create", kwargs={"kind": "departments"}), "/metrotech/organization/departments/new/")
+        self.assertEqual(reverse("metrotech-org-edit", kwargs={"kind": "positions", "object_id": 7}), "/metrotech/organization/positions/7/edit/")
+        self.assertEqual(CompanyForm.Meta.fields, ("company", "address", "country", "state", "city", "zip"))
+        self.assertEqual(DepartmentForm.Meta.fields, ("department", "company_id"))
+        self.assertEqual(JobPositionForm.Meta.fields, ("job_position", "department_id", "company_id"))
+
+    def test_organization_shell_template_compiles(self):
+        from django.conf import settings
+        from django.template import Engine
+        engine = Engine(dirs=[str(settings.BASE_DIR / "templates")], libraries={"static": "django.templatetags.static"})
+        self.assertIsNotNone(engine.get_template("metrotech/shell.html"))

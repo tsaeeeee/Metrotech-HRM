@@ -1,10 +1,13 @@
 """Metrotech-specific URL namespace; all views have server-side controls."""
 from django.urls import path
-from metrotech.ui import views
+from metrotech.ui import views, organization
 
 urlpatterns = [
     path("", views.section, {"key": "dashboard"}, name="metrotech-dashboard"),
     path("employees/", views.section, {"key": "employees"}, name="metrotech-employees"),
+    path("organization/", organization.organization_index, name="metrotech-organization"),
+    path("organization/<str:kind>/new/", organization.organization_create, name="metrotech-org-create"),
+    path("organization/<str:kind>/<int:object_id>/edit/", organization.organization_edit, name="metrotech-org-edit"),
     path("employees/new/", views.employee_create, name="metrotech-employee-create"),
     path("employees/<int:employee_id>/edit/", views.employee_edit, name="metrotech-employee-edit"),
     path("employees/<int:employee_id>/", views.employee_detail, name="metrotech-employee-detail"),
