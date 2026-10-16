@@ -1,6 +1,7 @@
 """Owner-only, allowlisted organization forms for Horilla models."""
 from django import forms
 from base.models import Company, Department, JobPosition
+from employee.models import EmployeeWorkInformation
 
 
 def style_form(form):
@@ -49,6 +50,21 @@ class DepartmentForm(forms.ModelForm):
             department__iexact=name, company_id__in=companies
         ).exclude(pk=self.instance.pk).exists():
             self.add_error("department", "This department already exists in a selected company.")
+        if self.instance.pk and companies is not None:
+            old_ids = set(self.instance.company_id.values_list("pk", flat=True))
+            removed_ids = old_ids - {c.pk for c in companies}
+            if removed_ids and (
+                EmployeeWorkInformation.objects.entire().filter(
+                    department_id=self.instance, company_id_id__in=removed_ids
+                ).exists()
+                or JobPosition.objects.entire().filter(
+                    department_id=self.instance, company_id__in=removed_ids
+                ).exists()
+            ):
+                self.add_error(
+                    "company_id",
+                    "Cannot remove a company while employees or positions use this department.",
+                )
         return values
 
 
@@ -84,4 +100,23 @@ class JobPositionForm(forms.ModelForm):
                 company_id__in=companies
             ).exclude(pk=self.instance.pk).exists():
                 self.add_error("job_position", "This position already exists in the selected department and company.")
+        if self.instance.pk:
+            current_ids = set(self.instance.company_id.values_list("pk", flat=True))
+            incoming_ids = {c.pk for c in companies} if companies is not None else set()
+            removed_ids = current_ids - incoming_ids
+            if removed_ids and EmployeeWorkInformation.objects.entire().filter(
+                job_position_id=self.instance, company_id_id__in=removed_ids
+            ).exists():
+                self.add_error(
+                    "company_id",
+                    "Cannot remove a company while employees have this position.",
+                )
+            if department and department.pk != self.instance.department_id_id:
+                if EmployeeWorkInformation.objects.entire().filter(
+                    job_position_id=self.instance
+                ).exists():
+                    self.add_error(
+                        "department_id",
+                        "Cannot move a job position while employees are assigned to it.",
+                    )
         return values
