@@ -504,3 +504,33 @@ class MetrotechSaveValidationReportingTests(SimpleTestCase):
         identity.add_error.assert_called_once_with(
             None, "Employee details failed a model-level validation check."
         )
+
+
+class MetrotechWorkInformationReuseTests(SimpleTestCase):
+    def test_existing_horilla_work_info_is_updated_in_place(self):
+        from unittest.mock import Mock
+        from metrotech.ui.employee_service import (
+            WORK_ASSIGNMENT_FIELDS, apply_employee_work_fields,
+        )
+
+        self.assertEqual(set(WORK_ASSIGNMENT_FIELDS), {
+            "company_id", "department_id", "job_position_id",
+            "location", "date_joining",
+        })
+        existing = Mock()
+        existing.pk = 73
+        existing._state.adding = False
+        existing.salary_hour = 0
+        company = object()
+        position = object()
+        apply_employee_work_fields(
+            existing,
+            {"company_id": company, "job_position_id": position,
+             "location": "Jakarta", "salary_hour": 999999999},
+        )
+        self.assertIs(existing.company_id, company)
+        self.assertIs(existing.job_position_id, position)
+        self.assertEqual(existing.location, "Jakarta")
+        self.assertEqual(existing.pk, 73)
+        self.assertFalse(existing._state.adding)
+        self.assertEqual(existing.salary_hour, 0)

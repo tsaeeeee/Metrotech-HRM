@@ -4,6 +4,22 @@ from django.db import transaction
 from horilla_auth.models import HorillaUser
 
 
+WORK_ASSIGNMENT_FIELDS = (
+    "company_id",
+    "department_id",
+    "job_position_id",
+    "location",
+    "date_joining",
+)
+
+
+def apply_employee_work_fields(work_info, cleaned_data):
+    """Copy only user-editable fields, preserving saved instance state."""
+    for field in WORK_ASSIGNMENT_FIELDS:
+        if field in cleaned_data:
+            setattr(work_info, field, cleaned_data[field])
+
+
 @transaction.atomic
 def create_employee(identity_form, assignment_form):
     """Create a disabled Horilla login and related Employee+WorkInformation.
@@ -26,18 +42,25 @@ def create_employee(identity_form, assignment_form):
     employee = identity_form.save(commit=False)
     employee.employee_user_id = user
     employee.save()  # Horilla creates EmployeeWorkInformation if missing.
-    info = assignment_form.save(commit=False)
-    info.employee_id = employee
-    # An auto-generated WorkInformation may already exist.
+    # Employee.save() auto-creates a WorkInformation record. Updating it by
+    # copying its primary key onto a *new* unsaved assignment_form instance is
+    # unsafe: Django still sees _state.adding=True, so full_clean() can reject
+    # its OneToOne employee_id as a duplicate of the auto-created record.
     from employee.models import EmployeeWorkInformation
 
     try:
         existing = employee.employee_work_info
     except EmployeeWorkInformation.DoesNotExist:
         existing = None
+
     if existing is not None:
-        info.pk = existing.pk
-    info.save()
+        apply_employee_work_fields(existing, assignment_form.cleaned_data)
+        existing.save()
+    else:
+        # Compatible fallback if Horilla ever stops auto-creating work info.
+        info = assignment_form.save(commit=False)
+        info.employee_id = employee
+        info.save()
     return employee
 
 

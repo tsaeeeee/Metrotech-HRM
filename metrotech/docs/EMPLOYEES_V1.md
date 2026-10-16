@@ -31,3 +31,20 @@
 - No write operations were attempted on a real employee database during coding. Functional create/edit must be verified with dummy data in dev before treating this as passed.
 - Account activation, initial password flow and invitation email are **not**
   included. Do not manually activate users while these controls are pending.
+
+
+## Phase 2 employee creation validation fix
+
+- Horilla Employee.save() auto-creates EmployeeWorkInformation.
+- Previous create logic copied that row's `pk` to an unsaved
+  `assignment_form.save(commit=False)` instance, which retained
+  `_state.adding=True`. Horilla calls `full_clean()` before saving;
+  Django may report an existing `employee_id` as a duplicate.
+- New creation flow updates the **existing saved** WorkInformation instance
+  in place with the five whitelisted assignment fields. This preserves its
+  persisted state and avoids duplicate OneToOne validation.
+- ValidationError field messages are now attached to the form (only
+  allowlisted fields). Hidden-field failures disclose only the field name;
+  logs never include submitted field values.
+- Rebuild and exercise with dummy data only; code inspection and unit tests
+  are not a substitute for live integration testing.
