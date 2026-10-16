@@ -109,6 +109,47 @@
       announce("Network request failed. No attendance was recorded.");
     } finally { sync(); }
   });
+  // Staged capture is opt-in and server-authorized; preflight remains unchanged.
+  const stagedButtons = document.querySelectorAll("[data-staged-punch]");
+  const stagedFeedback = byId("mt-stage-feedback");
+  stagedButtons.forEach(button => {
+    button.addEventListener("click", async () => {
+      if (!blob || !coords) {
+        announce("Capture a new selfie and obtain a fresh GPS fix before Clock In/Out.");
+        return;
+      }
+      const label = button.dataset.stagedPunch === "in" ? "Clock In" : "Clock Out";
+      if (!window.confirm("Submit staged " + label + "? This is NOT official Horilla attendance or payroll.")) return;
+      stagedButtons.forEach(el => { el.disabled = true; });
+      stagedFeedback.textContent = "Saving encrypted evidence and server timestamp…";
+      const data = new FormData();
+      data.append("action", button.dataset.stagedPunch);
+      data.append("selfie", blob, "staged-selfie.jpg");
+      data.append("latitude", String(coords.latitude));
+      data.append("longitude", String(coords.longitude));
+      data.append("accuracy", String(coords.accuracy));
+      const csrf = form.querySelector("input[name=csrfmiddlewaretoken]");
+      try {
+        const response = await fetch(form.dataset.punchEndpoint, {
+          method: "POST", credentials: "same-origin",
+          headers: csrf ? {"X-CSRFToken": csrf.value} : {},
+          body: data, cache: "no-store"
+        });
+        const result = await response.json();
+        stagedFeedback.textContent = result.message || "Unable to save staged punch.";
+        if (result.ok) {
+          clearPhoto();
+          coords = null;
+          info.textContent = "Acquire a new GPS fix for the next action.";
+          window.location.reload();
+        }
+      } catch (_) {
+        stagedFeedback.textContent = "Network failure. Check punch history before retrying.";
+      } finally {
+        stagedButtons.forEach(el => { el.disabled = false; });
+      }
+    });
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) stop();
   });
