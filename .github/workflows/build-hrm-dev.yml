@@ -1,7 +1,10 @@
 name: Build Metrotech HRM Dev Image
 
-# Explicitly triggered for the POC to avoid unintended costly builds.
+# Automatically test and publish dev images on push; VM deploy remains manual.
 on:
+  push:
+    branches:
+      - metrotech-dev
   workflow_dispatch:
 
 permissions:
@@ -10,7 +13,7 @@ permissions:
 
 concurrency:
   group: metrotech-hrm-dev-image
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
