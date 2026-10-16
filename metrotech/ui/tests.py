@@ -779,3 +779,125 @@ class MetrotechShiftScheduleGuardTests(SimpleTestCase):
         end = datetime.strptime("06:00", "%H:%M")
         minutes = (end - start).total_seconds() / 60
         self.assertEqual(minutes + 24 * 60, 480)
+
+
+class MetrotechStagedPunchBatchTests(SimpleTestCase):
+    """Pure business-rule guards; never write dev employee data during CI."""
+
+    def test_capture_flag_defaults_off(self):
+        from unittest.mock import patch
+        from metrotech.punch.service import punch_is_enabled, PunchError, parse_capture
+
+        with patch.dict("os.environ", {"METROTECH_PUNCH_ENABLED": "0"}):
+            self.assertFalse(punch_is_enabled())
+            request = Mock()
+            with self.assertRaises(PunchError) as error:
+                parse_capture(request)
+            self.assertEqual(error.exception.status, 503)
+
+    def test_private_photo_encryption_roundtrip(self):
+        from django.test import override_settings
+        from metrotech.punch.crypto import open_jpeg, seal_jpeg
+        raw = b"\\xff\\xd8\\xff" + (b"private-demo-jpeg" * 20)
+        with override_settings(SECRET_KEY="test-only-metrotech-secret-2026-not-reused"):
+            encrypted = seal_jpeg(raw)
+            self.assertNotIn(raw, encrypted)
+            self.assertEqual(open_jpeg(encrypted), raw)
+
+    def test_no_public_file_fields(self):
+        from metrotech.punch.models import PunchSession
+        from django.db import models
+
+        self.assertEqual(PunchSession._meta.app_label, "metrotech_punch")
+        self.assertIsInstance(
+            PunchSession._meta.get_field("in_photo_ciphertext"), models.BinaryField
+        )
+        self.assertIsInstance(
+            PunchSession._meta.get_field("out_photo_ciphertext"), models.BinaryField
+        )
+        self.assertFalse(any(
+            isinstance(field, (models.FileField, models.ImageField))
+            for field in PunchSession._meta.fields
+        ))
+        self.assertEqual(
+            PunchSession._meta.constraints[0].name,
+            "mtp_one_open_punch_per_employee",
+        )
+
+    def test_owner_or_self_photo_policy(self):
+        from django.core.exceptions import PermissionDenied
+        from django.http import Http404
+        from metrotech.punch.views import only_own_or_owner
+
+        session = Mock(employee_id=8)
+        owner = sample_user(superuser=True)
+        only_own_or_owner(owner, session)
+        owner.is_active = False
+        with self.assertRaises(PermissionDenied):
+            only_own_or_owner(owner, session)
+
+        me = sample_user()
+        me.employee_get.pk = 8
+        only_own_or_owner(me, session)
+        me.employee_get.pk = 9
+        with self.assertRaises(Http404):
+            only_own_or_owner(me, session)
+
+    def test_punch_routes_named_and_login_protected(self):
+        from django.test import RequestFactory
+        from metrotech.punch.views import capture
+
+        self.assertEqual(reverse("metrotech-punch-capture"), "/metrotech/attendance/capture/")
+        self.assertEqual(
+            reverse("metrotech-punch-evidence", kwargs={"session_id": 5, "side": "in"}),
+            "/metrotech/attendance/evidence/5/in/",
+        )
+        self.assertEqual(
+            reverse("metrotech-punch-review", kwargs={"session_id": 5}),
+            "/metrotech/attendance/review/5/",
+        )
+        request = RequestFactory().post("/metrotech/attendance/capture/")
+        request.user = sample_user(authenticated=False)
+        result = capture(request)
+        self.assertEqual(result.status_code, 302)
+
+    def test_owner_only_review_rejects_non_owner_before_db_access(self):
+        from django.core.exceptions import PermissionDenied
+        from django.test import RequestFactory
+        from metrotech.punch.views import review
+
+        request = RequestFactory().post("/metrotech/attendance/review/3/")
+        request.user = sample_user(perms=("attendance.change_attendance",))
+        request._dont_enforce_csrf_checks = True
+        with self.assertRaises(PermissionDenied):
+            review(request, session_id=3)
+
+    def test_employee_directory_supports_edit_link_and_protects_owner(self):
+        from django.conf import settings
+        from pathlib import Path
+
+        source = (settings.BASE_DIR / "templates" / "metrotech" / "shell.html").read_text()
+        self.assertIn("employee.employee_user_id__is_superuser", source)
+        self.assertIn('metrotech-employee-edit\' employee.id', source)
+        self.assertIn("employee_work_info__shift_id__employee_shift", source)
+
+    def test_staged_capture_has_no_horilla_attendance_writes(self):
+        from django.conf import settings
+        from pathlib import Path
+
+        script = (settings.BASE_DIR / "metrotech" / "punch" / "service.py").read_text()
+        for fragment in (
+            "Attendance.objects.create(", "AttendanceActivity.objects.create(",
+            "Attendance.objects.update(", "AttendanceActivity.objects.update(",
+        ):
+            self.assertNotIn(fragment, script)
+
+    def test_review_fails_on_invalid_status_without_database(self):
+        from django.test import RequestFactory
+        from metrotech.punch.views import review
+
+        req = RequestFactory().post("/metrotech/attendance/review/3/", {"decision": "void"})
+        req._dont_enforce_csrf_checks = True
+        req.user = sample_user(superuser=True)
+        response = review(req, session_id=3)
+        self.assertEqual(response.status_code, 400)
