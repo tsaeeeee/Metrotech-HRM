@@ -93,11 +93,11 @@ class WorksiteForm(forms.ModelForm):
             future_assigned = {person.pk for person in people} if people is not None else set()
             removed = currently_assigned - future_assigned
             # Prevent a running Clock In from becoming impossible to Clock Out.
-            if PunchSession.objects.filter(
+            if PunchSession.objects.entire().filter(
                 in_worksite=self.instance, clock_out_at__isnull=True
             ).filter(employee_id__in=removed).exists():
                 self.add_error("assigned_employees", "Cannot revoke access while this employee has an open session.")
-            if not data.get("is_active") and PunchSession.objects.filter(
+            if not data.get("is_active") and PunchSession.objects.entire().filter(
                 in_worksite=self.instance, clock_out_at__isnull=True
             ).exists():
                 self.add_error("is_active", "Cannot disable a site with open punch sessions.")
@@ -121,7 +121,7 @@ def worksite_index(request):
     ctx = build_shell_context(request, "worksites")
     ctx.update({
         "record_kind": "worksite_index",
-        "worksite_rows": Worksite.objects.select_related("company")
+        "worksite_rows": Worksite.objects.entire().select_related("company")
             .prefetch_related("assigned_employees")
             .order_by("company__company", "name")[:100],
     })
@@ -136,7 +136,7 @@ def worksite_index(request):
 def worksite_editor(request, site_id=None):
     if not worksite_admin(request.user):
         raise PermissionDenied
-    record = Worksite.objects.filter(pk=site_id).first() if site_id is not None else None
+    record = Worksite.objects.entire().filter(pk=site_id).first() if site_id is not None else None
     if site_id is not None and record is None:
         raise Http404
     form = WorksiteForm(
@@ -180,6 +180,6 @@ def employee_worksites(user):
     )
     if not company:
         return []
-    return list(Worksite.objects.filter(
+    return list(Worksite.objects.entire().filter(
         is_active=True, company_id=company, assigned_employees=employee
     ).order_by("name", "pk")[:40])

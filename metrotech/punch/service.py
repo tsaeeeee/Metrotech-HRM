@@ -114,7 +114,7 @@ def employee_for_punch(user):
 
 
 def authorized_worksite(employee, company_id, requested_site):
-    site = Worksite.objects.filter(
+    site = Worksite.objects.entire().filter(
         pk=requested_site, is_active=True, company_id=company_id,
         assigned_employees=employee,
     ).first()
@@ -141,7 +141,7 @@ def record_punch(user, action, capture):
         raise PunchError(reason, 422)
 
     now = timezone.now()
-    active = PunchSession.objects.select_for_update().filter(
+    active = PunchSession.objects.entire().select_for_update().filter(
         employee=employee, clock_out_at__isnull=True,
     ).first()
     if action == "in":

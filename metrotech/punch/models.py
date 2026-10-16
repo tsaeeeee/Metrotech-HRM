@@ -7,6 +7,8 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
 
+from base.horilla_company_manager import HorillaCompanyManager
+
 
 class Worksite(models.Model):
     company = models.ForeignKey("base.Company", on_delete=models.PROTECT, related_name="metrotech_worksites")
@@ -19,6 +21,10 @@ class Worksite(models.Model):
         "employee.Employee", blank=True, related_name="metrotech_authorized_worksites"
     )
     created_at = models.DateTimeField(auto_now_add=True)
+
+    # Tenant boundary for ambient Horilla queries. Owner/admin reads must use
+    # .entire() and enforce authorization explicitly in the view.
+    objects = HorillaCompanyManager(related_company_field="company")
 
     class Meta:
         ordering = ["company_id", "name", "pk"]
@@ -35,7 +41,7 @@ class Worksite(models.Model):
         if not (-90 <= lat <= 90 and -180 <= lon <= 180 and 25 <= radius <= 2000):
             raise ValidationError("Worksite coordinates or radius are out of range.")
         if self.pk:
-            original = type(self).objects.filter(pk=self.pk).values(
+            original = type(self).objects.entire().filter(pk=self.pk).values(
                 "company_id", "latitude", "longitude", "radius_m"
             ).first()
             if original and any((
@@ -94,6 +100,10 @@ class PunchSession(models.Model):
     reviewed_at = models.DateTimeField(null=True, blank=True)
     review_note = models.CharField(max_length=200, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
+
+    # Scope by the explicit company FK (not the current employee's company).
+    # Owner review and evidence management use .entire() after access checks.
+    objects = HorillaCompanyManager(related_company_field="company")
 
     class Meta:
         ordering = ["-clock_in_at", "-pk"]

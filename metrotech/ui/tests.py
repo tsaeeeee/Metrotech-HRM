@@ -1012,3 +1012,31 @@ class MetrotechWorksiteSecurityTests(SimpleTestCase):
         self.assertIn("company_id=company_id", service)
         self.assertIn("validate_gps(", service)
         self.assertNotIn("Attendance.objects.create(", service)
+
+
+class MetrotechTenantPunchModelTests(SimpleTestCase):
+    def test_staged_data_requires_horilla_scoped_manager(self):
+        from base.horilla_company_manager import HorillaCompanyManager
+        from metrotech.punch.models import PunchSession, Worksite
+
+        for model in (PunchSession, Worksite):
+            self.assertIsInstance(model._default_manager, HorillaCompanyManager)
+            self.assertEqual(
+                model._default_manager.get_company_filter_path(), "company"
+            )
+            self.assertTrue(callable(getattr(model._default_manager, "entire", None)))
+
+    def test_owner_queries_explicitly_bypass_ambient_scope_after_authorization(self):
+        from django.conf import settings
+
+        snippets = {
+            "metrotech/punch/views.py": "PunchSession.objects.entire()",
+            "metrotech/punch/worksites.py": "Worksite.objects.entire()",
+            "metrotech/punch/management/commands/purge_staged_evidence.py":
+                "PunchSession.objects.entire()",
+            "metrotech/punch/service.py": "Worksite.objects.entire()",
+        }
+        for path, expected in snippets.items():
+            with self.subTest(path=path):
+                content = (settings.BASE_DIR / path).read_text()
+                self.assertIn(expected, content)

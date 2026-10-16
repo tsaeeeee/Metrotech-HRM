@@ -35,7 +35,7 @@ def recent_own_punches(user):
     employee = getattr(user, "employee_get", None)
     if employee is None:
         return []
-    return list(PunchSession.objects.filter(employee_id=employee.pk)
+    return list(PunchSession.objects.entire().filter(employee_id=employee.pk)
                 .defer("in_photo_ciphertext", "out_photo_ciphertext")
                 .order_by("-clock_in_at")[:10])
 
@@ -47,7 +47,7 @@ def week_punches(user, week_text):
     tz = timezone.get_current_timezone()
     since = timezone.make_aware(datetime.combine(start, datetime.min.time()), tz)
     until = since + timedelta(days=7)
-    return list(PunchSession.objects.filter(
+    return list(PunchSession.objects.entire().filter(
         clock_in_at__gte=since, clock_in_at__lt=until
     ).select_related("employee", "company", "shift")
      .defer("in_photo_ciphertext", "out_photo_ciphertext")
@@ -84,7 +84,7 @@ def capture(request):
 def private_photo(request, session_id, side):
     if side not in ("in", "out"):
         raise Http404
-    session = PunchSession.objects.select_related("employee").filter(pk=session_id).first()
+    session = PunchSession.objects.entire().select_related("employee").filter(pk=session_id).first()
     if session is None:
         raise Http404
     only_own_or_owner(request.user, session)
@@ -118,7 +118,7 @@ def review(request, session_id):
     if choice not in ("approved", "rejected"):
         return JsonResponse({"ok": False, "message": "Invalid review decision."}, status=400)
     with transaction.atomic():
-        session = PunchSession.objects.select_for_update().filter(pk=session_id).first()
+        session = PunchSession.objects.entire().select_for_update().filter(pk=session_id).first()
         if session is None:
             raise Http404
         if session.clock_out_at is None or session.review_status != PunchSession.STATUS_PENDING:

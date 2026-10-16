@@ -32,7 +32,7 @@ class Command(BaseCommand):
             raise CommandError("--apply also requires --confirm-staged-evidence.")
 
         before = timezone.now() - timedelta(days=days)
-        eligible = PunchSession.objects.filter(
+        eligible = PunchSession.objects.entire().filter(
             clock_out_at__isnull=False,
             reviewed_at__isnull=False,
             reviewed_at__lt=before,
@@ -53,7 +53,7 @@ class Command(BaseCommand):
             if not ids:
                 break
             with transaction.atomic():
-                updated += PunchSession.objects.filter(pk__in=ids).update(
+                updated += PunchSession.objects.entire().filter(pk__in=ids).update(
                     in_photo_ciphertext=b"", out_photo_ciphertext=None,
                 )
         self.stdout.write(
