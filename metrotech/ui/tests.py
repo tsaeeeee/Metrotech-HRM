@@ -641,3 +641,39 @@ class MetrotechAttendancePreflightTests(SimpleTestCase):
             icon_response = icon_png(request, size)
             self.assertEqual(icon_response["Content-Type"], "image/png")
             self.assertEqual(Image.open(BytesIO(icon_response.content)).size, (size, size))
+
+
+class MetrotechPhotoPreflightTests(SimpleTestCase):
+    def test_jpeg_image_is_validated_in_memory_without_saving(self):
+        from io import BytesIO
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from metrotech.ui.attendance_preflight import valid_selfie
+
+        img = Image.new("RGB", (320, 240), "#ffffff")
+        memory = BytesIO()
+        img.save(memory, format="JPEG", quality=65)
+        picture = SimpleUploadedFile(
+            "photo.jpg", memory.getvalue(), content_type="image/jpeg"
+        )
+        self.assertTrue(valid_selfie(picture))
+        mislabeled = SimpleUploadedFile(
+            "photo.jpg", memory.getvalue(), content_type="image/png"
+        )
+        self.assertFalse(valid_selfie(mislabeled))
+
+    def test_logged_in_preflight_without_photo_rejects_upload(self):
+        from django.test import RequestFactory
+        from metrotech.ui.attendance_preflight import attendance_preflight
+        from unittest.mock import patch
+        import json
+
+        actor = sample_user()
+        actor.employee_get.is_active = True
+        request = RequestFactory().post("/metrotech/attendance/preflight/")
+        request._dont_enforce_csrf_checks = True
+        request.user = actor
+        with patch.dict("os.environ", {"METROTECH_ATTENDANCE_PREFLIGHT_ENABLED": "1"}):
+            response = attendance_preflight(request)
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(json.loads(response.content)["ok"])
