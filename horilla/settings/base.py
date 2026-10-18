@@ -434,7 +434,8 @@ MESSAGE_TAGS = {
     messages.ERROR: "oh-alert--danger",
 }
 
-LOGIN_URL = "/login"
+# Keep Django login-required redirects inside the exact Metrotech route allowlist.
+LOGIN_URL = "/login/"
 SIMPLE_HISTORY_REVERT_DISABLED = True
 
 DJANGO_NOTIFICATIONS_CONFIG = {
