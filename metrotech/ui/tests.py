@@ -1285,3 +1285,27 @@ class MetrotechCleanLoginTests(SimpleTestCase):
         engine = Engine(dirs=[str(settings.BASE_DIR / "templates")],
                         libraries={"static": "django.templatetags.static"})
         self.assertIsNotNone(engine.get_template("login.html"))
+
+
+class MetrotechOwnerCleanBootstrapTests(SimpleTestCase):
+    def test_new_owner_can_log_in_without_employee_profile_only_in_metrotech_mode(self):
+        from django.test import override_settings
+        from base.views import _metrotech_owner_bootstrap_allowed
+        owner = sample_user(superuser=True)
+        with override_settings(METROTECH_UI_ENABLED=True):
+            self.assertTrue(_metrotech_owner_bootstrap_allowed(owner, None))
+            self.assertFalse(_metrotech_owner_bootstrap_allowed(owner, object()))
+            self.assertFalse(_metrotech_owner_bootstrap_allowed(sample_user(), None))
+            self.assertFalse(_metrotech_owner_bootstrap_allowed(
+                sample_user(superuser=True, active=False), None
+            ))
+        with override_settings(METROTECH_UI_ENABLED=False):
+            self.assertFalse(_metrotech_owner_bootstrap_allowed(owner, None))
+
+    def test_owner_login_and_demo_init_are_distinct_routes(self):
+        from django.urls import reverse
+        self.assertEqual(reverse("login"), "/login/")
+        self.assertEqual(reverse("metrotech-dashboard"), "/metrotech/")
+        from django.conf import settings
+        source = (settings.BASE_DIR / "base/views.py").read_text()
+        self.assertIn("employee is None and not _metrotech_owner_bootstrap_allowed", source)

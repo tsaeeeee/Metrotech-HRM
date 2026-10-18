@@ -806,6 +806,23 @@ def initialize_job_position_delete(request, obj_id):
     )
 
 
+
+def _metrotech_owner_bootstrap_allowed(user, employee):
+    """Allow only the active Metrotech Owner to sign in before Company exists.
+
+    A clean HRM database must begin with a superuser created by Django
+    createsuperuser; that account has no Employee record until the Owner sets
+    up the organization. Regular users still require a linked active employee.
+    The default upstream Horilla login policy is unchanged outside this mode.
+    """
+    return bool(
+        employee is None
+        and getattr(settings, "METROTECH_UI_ENABLED", False)
+        and user.is_superuser
+        and user.is_active
+    )
+
+
 def login_user(request):
     """
     Handles user login and authentication.
@@ -830,7 +847,7 @@ def login_user(request):
             return redirect("login")
 
         employee = getattr(user, "employee_get", None)
-        if employee is None:
+        if employee is None and not _metrotech_owner_bootstrap_allowed(user, employee):
             messages.error(
                 request,
                 _("An employee related to this user's credentials does not exist."),
