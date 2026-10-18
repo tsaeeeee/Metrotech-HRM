@@ -1377,3 +1377,89 @@ class MetrotechOwnerCleanLoginPostTests(SimpleTestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, "/")
         do_login.assert_called_once_with(request, owner)
+
+class MetrotechOwnerCompanyMiddlewareTests(SimpleTestCase):
+    def setUp(self):
+        from django.test import RequestFactory
+        self.factory = RequestFactory()
+
+    def test_owner_without_employee_remains_authenticated_after_middleware(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch, Mock
+        from django.http import HttpResponse
+        from django.test import override_settings
+        from base.middleware import CompanyMiddleware
+
+        owner = sample_user(superuser=True)
+        owner.employee_get = None
+        request = self.factory.get("/")
+        request.user = owner
+        request.session = {}
+        all_company = SimpleNamespace(
+            company="All companies",
+            icon=SimpleNamespace(url="/static/company.svg"),
+            text="All companies",
+            id="all",
+        )
+        downstream = Mock(return_value=HttpResponse("owner dashboard"))
+
+        with override_settings(METROTECH_UI_ENABLED=True):
+            with patch("base.auth_backends.company_scoped_active", return_value=False):
+                with patch("base.middleware.AllCompany", return_value=all_company):
+                    with patch("base.middleware.logout") as do_logout:
+                        response = CompanyMiddleware(downstream)(request)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(request.session["selected_company"], "all")
+        self.assertEqual(request.session["selected_company_instance"]["text"], "All companies")
+        downstream.assert_called_once_with(request)
+        do_logout.assert_not_called()
+
+    def test_employee_less_regular_user_still_gets_logged_out(self):
+        from unittest.mock import patch, Mock
+        from django.http import HttpResponse
+        from django.test import override_settings
+        from base.middleware import CompanyMiddleware
+
+        employee_user = sample_user()
+        employee_user.employee_get = None
+        request = self.factory.get("/")
+        request.user = employee_user
+        request.session = {}
+        downstream = Mock(return_value=HttpResponse("must not run"))
+
+        with override_settings(METROTECH_UI_ENABLED=True):
+            with patch("base.auth_backends.company_scoped_active", return_value=False):
+                with patch("base.middleware.logout") as do_logout:
+                    with patch("base.middleware.messages.error") as error_message:
+                        response = CompanyMiddleware(downstream)(request)
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, "/login/")
+        do_logout.assert_called_once_with(request)
+        error_message.assert_called_once()
+        downstream.assert_not_called()
+
+    def test_owner_bootstrap_is_disabled_outside_metrotech_mode(self):
+        from unittest.mock import patch, Mock
+        from django.http import HttpResponse
+        from django.test import override_settings
+        from base.middleware import CompanyMiddleware
+
+        owner = sample_user(superuser=True)
+        owner.employee_get = None
+        request = self.factory.get("/")
+        request.user = owner
+        request.session = {}
+        downstream = Mock(return_value=HttpResponse("must not run"))
+
+        with override_settings(METROTECH_UI_ENABLED=False):
+            with patch("base.auth_backends.company_scoped_active", return_value=False):
+                with patch("base.middleware.logout") as do_logout:
+                    with patch("base.middleware.messages.error"):
+                        response = CompanyMiddleware(downstream)(request)
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, "/login/")
+        do_logout.assert_called_once_with(request)
+        downstream.assert_not_called()
