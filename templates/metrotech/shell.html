@@ -448,6 +448,24 @@
             </table></div>
             {% if timesheet_limited %}<p class="mt-panel-note mt-risk">Results are limited for performance. Narrow team access or export through an audited report later.</p>{% endif %}
           </section>
+          {% if my_staged_sessions %}
+          <section class="mt-panel mt-shift-table">
+            <div class="mt-panel-head"><div><h2>My Timesheet</h2></div></div>
+            <div class="mt-table-wrap"><table>
+              <thead><tr><th>Date</th><th>Worksite</th><th>Clock In</th><th>Clock Out</th><th>Review</th></tr></thead>
+              <tbody>{% for entry in my_staged_sessions %}
+                <tr><td>{{ entry.clock_in_at|date:"d M Y" }}</td>
+                  <td>{{ entry.in_worksite.name|default:"—" }}</td>
+                  <td>{{ entry.clock_in_at|date:"H:i" }}</td>
+                  <td>{{ entry.clock_out_at|date:"H:i"|default:"—" }}</td>
+                  <td>{{ entry.get_review_status_display }}</td></tr>
+              {% endfor %}</tbody>
+            </table></div>
+            <div class="mt-week-controls"><strong>Accepted staged hours: {{ my_staged_approved }}</strong>
+              <span class="mt-form-help">Staged only · Not linked to salary or Horilla attendance.</span>
+            </div>
+          </section>
+          {% endif %}
           {% if request.user.is_superuser %}
           <section class="mt-panel mt-shift-table">
             <div class="mt-panel-head"><div><span class="mt-eyebrow">OWNER · STAGED PUNCH REVIEW</span>

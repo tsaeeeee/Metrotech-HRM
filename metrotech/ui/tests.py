@@ -1222,3 +1222,20 @@ class MetrotechIsolatedResetPreparationTests(SimpleTestCase):
         from django.conf import settings
         content = (settings.BASE_DIR / "metrotech/deploy/compose.dev.yml").read_text()
         self.assertIn("METROTECH_HRM_DB_NAME:-horilla_db", content)
+
+
+class MetrotechPersonalStagedTimesheetTests(SimpleTestCase):
+    def test_staged_duration_only_accepts_complete_valid_intervals(self):
+        from datetime import datetime, timedelta, timezone
+        from types import SimpleNamespace
+        from metrotech.punch.views import staged_duration
+        begin = datetime(2026, 10, 18, 9, 0, tzinfo=timezone.utc)
+        self.assertEqual(staged_duration(SimpleNamespace(
+            clock_in_at=begin, clock_out_at=begin + timedelta(hours=8)
+        )), 28800)
+        self.assertEqual(staged_duration(SimpleNamespace(
+            clock_in_at=begin, clock_out_at=None
+        )), 0)
+        self.assertEqual(staged_duration(SimpleNamespace(
+            clock_in_at=begin, clock_out_at=begin - timedelta(minutes=1)
+        )), 0)

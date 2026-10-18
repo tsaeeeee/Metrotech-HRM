@@ -54,6 +54,37 @@ def week_punches(user, week_text):
      .order_by("-clock_in_at")[:100])
 
 
+def staged_duration(session):
+    """Completed staged durations only; never Horilla/payroll hours."""
+    if session.clock_out_at is None:
+        return 0
+    seconds = int((session.clock_out_at - session.clock_in_at).total_seconds())
+    return seconds if 0 < seconds <= 36 * 3600 else 0
+
+
+def personal_staged_timesheet(user, week_text):
+    """Read-only, employee-only display of reviewable staged time records."""
+    employee = getattr(user, "employee_get", None)
+    if employee is None or not user.is_active:
+        return {"my_staged_sessions": [], "my_staged_approved": "00:00"}
+    start = parse_week(week_text)
+    tz = timezone.get_current_timezone()
+    since = timezone.make_aware(datetime.combine(start, datetime.min.time()), tz)
+    until = since + timedelta(days=7)
+    rows = list(PunchSession.objects.entire().filter(
+        employee_id=employee.pk,
+        clock_in_at__gte=since, clock_in_at__lt=until,
+    ).select_related("in_worksite").defer(
+        "in_photo_ciphertext", "out_photo_ciphertext"
+    ).order_by("-clock_in_at")[:100])
+    accepted_seconds = sum(staged_duration(row) for row in rows
+                           if row.review_status == PunchSession.STATUS_APPROVED)
+    return {
+        "my_staged_sessions": rows,
+        "my_staged_approved": f"{accepted_seconds // 3600:02d}:{(accepted_seconds % 3600) // 60:02d}",
+    }
+
+
 @login_required
 @require_POST
 @csrf_protect

@@ -100,6 +100,8 @@ def section(request, key):
     if key == "timesheets":
         from metrotech.ui.timesheets import timesheet_page_context
         context.update(timesheet_page_context(user, employee, request.GET.get("week", "")))
+        from metrotech.punch.views import personal_staged_timesheet
+        context.update(personal_staged_timesheet(user, request.GET.get("week", "")))
         if user.is_superuser:
             from metrotech.punch.views import week_punches
             context["punch_review_rows"] = week_punches(user, request.GET.get("week", ""))
