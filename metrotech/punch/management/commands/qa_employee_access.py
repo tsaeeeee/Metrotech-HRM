@@ -122,8 +122,11 @@ class Command(BaseCommand):
             self.stdout.write("READ ONLY — no account or punch data changed.")
             return
 
-        if problems:
+        if activating and problems:
             raise CommandError("QA account is not ready. No changes made.")
+        # Deactivation must remain possible even if the employee lost a
+        # worksite/shift after initial provisioning, provided the identity
+        # remains strictly synthetic and no open staged punch exists.
         if deactivating and PunchSession.objects.entire().filter(
             employee=employee, clock_out_at__isnull=True
         ).exists():

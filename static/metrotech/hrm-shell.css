@@ -222,3 +222,9 @@ td { padding:15px; border-top:1px solid #edf1f6; color:#5b6d84 }
 .mt-mobile-group summary::-webkit-details-marker { display:none; }
 .mt-mobile-group[open] summary { color:#20588e; }
 .mt-mobile-group .mt-mobile-child { padding-left:27px; }
+
+@media(max-width:760px) {
+  .mt-mobile-menu nav > .mt-mobile-group { grid-column:1/-1; }
+  .mt-mobile-menu .mt-mobile-group summary { color:#214f81; }
+  .mt-mobile-menu .mt-mobile-group a { display:block; margin:3px 6px; padding:9px 18px; }
+}
