@@ -1214,7 +1214,7 @@ class MetrotechIsolatedResetPreparationTests(SimpleTestCase):
     def test_clean_database_script_requires_explicit_apply(self):
         from django.conf import settings
         script = (settings.BASE_DIR / "metrotech/deploy/prepare-clean-hrm-dev.sh").read_text()
-        self.assertIn('mode="${1:---inspect}"', script)
+        self.assertIn('if [[ -z "$mode" ]]; then mode="--inspect"; fi', script)
         self.assertIn('if [[ "$mode" == "--inspect" ]]', script)
         self.assertIn('SWITCH-HRM-DEV-DATABASE', script)
         self.assertIn('pg_restore --list', script)
