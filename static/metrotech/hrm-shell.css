@@ -316,3 +316,12 @@ tbody tr:hover {background:#f8f9fa;}
  .mt-mobile-menu {margin:12px 12px 0;border-radius:7px;}
  .mt-mobile-menu nav {grid-template-columns:1fr;}
 }
+
+.mt-topbar-brand {display:flex;align-items:center;gap:18px;min-width:0;}
+.mt-topbar-brand .mt-brand-logo {width:154px;height:30px;max-width:none;object-fit:contain;}
+.mt-topbar-divider {display:block;width:1px;height:24px;background:#ffffff30;}
+@media(max-width:760px) {
+  .mt-topbar-brand {gap:8px;}
+  .mt-topbar-brand .mt-brand-logo {width:128px;height:28px;}
+  .mt-topbar-divider,.mt-topbar-location {display:none;}
+}
