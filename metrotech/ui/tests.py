@@ -1463,3 +1463,73 @@ class MetrotechOwnerCompanyMiddlewareTests(SimpleTestCase):
         self.assertEqual(response.url, "/login/")
         do_logout.assert_called_once_with(request)
         downstream.assert_not_called()
+
+
+class MetrotechCanonicalEntryTests(SimpleTestCase):
+    """Keep the domain root canonical without exposing Horilla legacy routes."""
+
+    def test_owner_dashboard_is_served_on_domain_root(self):
+        from unittest.mock import patch
+        from django.test import RequestFactory, override_settings
+        from django.http import HttpResponse
+        from base.views import home
+
+        request = RequestFactory().get("/")
+        request.user = sample_user(superuser=True)
+        dashboard = HttpResponse("Metrotech dashboard")
+        with override_settings(METROTECH_UI_ENABLED=True):
+            with patch("metrotech.ui.views.section", return_value=dashboard) as section:
+                response = home(request)
+        self.assertIs(response, dashboard)
+        section.assert_called_once_with(request, key="dashboard")
+
+    def test_authenticated_owner_is_redirected_away_from_login(self):
+        from django.test import RequestFactory, override_settings
+        from base.views import login_user
+
+        request = RequestFactory().get("/login/?next=/metrotech/")
+        request.user = sample_user(superuser=True)
+        with override_settings(METROTECH_UI_ENABLED=True):
+            response = login_user(request)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, "/")
+
+    def test_anonymous_user_still_sees_metrotech_login(self):
+        from unittest.mock import patch
+        from django.test import RequestFactory, override_settings
+        from django.contrib.auth.models import AnonymousUser
+        from django.http import HttpResponse
+        from base.views import login_user
+
+        request = RequestFactory().get("/login/")
+        request.user = AnonymousUser()
+        with override_settings(METROTECH_UI_ENABLED=True):
+            with patch("base.views.initialize_database_condition", return_value=False):
+                with patch("base.views.render", return_value=HttpResponse("sign in")) as render:
+                    response = login_user(request)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(render.call_args.args[1], "metrotech/login.html")
+
+    def test_dashboard_navigation_uses_root_without_exposing_modules(self):
+        from metrotech.ui.navigation import navigation_for
+
+        links = {item["key"]: item["url_name"]
+                 for item in navigation_for(sample_user(superuser=True), "dashboard")}
+        self.assertEqual(links["dashboard"], "home-page")
+        self.assertEqual(links["organization"], "metrotech-organization")
+        self.assertEqual(reverse(links["dashboard"]), "/")
+        self.assertEqual(reverse(links["organization"]), "/metrotech/organization/")
+
+    def test_upstream_home_still_uses_existing_role_routing(self):
+        from unittest.mock import patch
+        from django.test import RequestFactory, override_settings
+        from base.views import home
+
+        request = RequestFactory().get("/")
+        request.user = sample_user()
+        with override_settings(METROTECH_UI_ENABLED=False):
+            with patch("base.dashboard_roles.resolve_home_role", return_value="employee"):
+                with patch("base.dashboard_roles.can_see_analytics_home", return_value=False):
+                    response = home(request)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, reverse("ess-dashboard"))
