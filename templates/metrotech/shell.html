@@ -100,8 +100,15 @@
 
         {% if section_key == 'dashboard' %}
           <section class="mt-intro">
-            <div>
-              <h2>Hello, {{ display_name }}.</h2>
+            <div class="mt-intro-copy">
+              <span class="mt-intro-kicker">YOUR HRM WORKSPACE</span>
+              <h2>Welcome back, {{ display_name }}.</h2>
+              <p>Your people and daily operations, all in one place.</p>
+              {% if request.user.is_superuser %}
+                <a class="mt-intro-link" href="{% url 'metrotech-organization' %}">
+                  Manage organization <span aria-hidden="true">→</span>
+                </a>
+              {% endif %}
             </div>
             <div class="mt-intro-art" aria-hidden="true"><span>M</span></div>
           </section>
