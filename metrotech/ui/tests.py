@@ -1264,3 +1264,24 @@ class MetrotechQaHrAccessTests(SimpleTestCase):
         self.assertFalse(is_qa_hr(person, account))
         self.assertNotIn("payroll.view_payslip", HR_PERMISSIONS)
         self.assertNotIn("auth.add_user", HR_PERMISSIONS)
+
+
+class MetrotechCleanLoginTests(SimpleTestCase):
+    def test_login_uses_original_brand_and_existing_csrf_login_route(self):
+        from django.conf import settings
+        text = (settings.BASE_DIR / "templates/login.html").read_text()
+        self.assertIn('name="username"', text)
+        self.assertIn('name="password"', text)
+        self.assertIn("{% csrf_token %}", text)
+        self.assertIn("metrotech-logo.png", text)
+        self.assertNotIn("Load Demo Data", text)
+        self.assertNotIn("Initialize Database", text)
+        self.assertNotIn("Horilla", text)
+        self.assertNotIn("Development Preview", text)
+
+    def test_login_template_compiles(self):
+        from django.template import Engine
+        from django.conf import settings
+        engine = Engine(dirs=[str(settings.BASE_DIR / "templates")],
+                        libraries={"static": "django.templatetags.static"})
+        self.assertIsNotNone(engine.get_template("login.html"))
