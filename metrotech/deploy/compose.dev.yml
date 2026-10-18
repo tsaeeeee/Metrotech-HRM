@@ -11,7 +11,7 @@ services:
       ALLOWED_HOSTS: ${METROTECH_HRM_HOSTS:-localhost,127.0.0.1}
       CSRF_TRUSTED_ORIGINS: ${METROTECH_HRM_CSRF:-http://localhost:18089}
       DB_HOST: db
-      DATABASE_URL: postgres://horilla_user:${METROTECH_HRM_DB_PASSWORD:?Database password not configured}@db:5432/horilla_db
+      DATABASE_URL: postgres://horilla_user:${METROTECH_HRM_DB_PASSWORD:?Database password not configured}@db:5432/${METROTECH_HRM_DB_NAME:-horilla_db}
       DB_INIT_PASSWORD: ${METROTECH_HRM_DB_INIT_PASSWORD:?Init password not configured}
       REDIS_URL: redis://:${METROTECH_HRM_REDIS_PASSWORD:?Redis password not configured}@redis:6379/0
       TIME_ZONE: Asia/Jakarta
@@ -23,7 +23,7 @@ services:
       ALLOWED_HOSTS: ${METROTECH_HRM_HOSTS:-localhost,127.0.0.1}
       CSRF_TRUSTED_ORIGINS: ${METROTECH_HRM_CSRF:-http://localhost:18089}
       DB_HOST: db
-      DATABASE_URL: postgres://horilla_user:${METROTECH_HRM_DB_PASSWORD:?Database password not configured}@db:5432/horilla_db
+      DATABASE_URL: postgres://horilla_user:${METROTECH_HRM_DB_PASSWORD:?Database password not configured}@db:5432/${METROTECH_HRM_DB_NAME:-horilla_db}
       DB_INIT_PASSWORD: ${METROTECH_HRM_DB_INIT_PASSWORD:?Init password not configured}
       REDIS_URL: redis://:${METROTECH_HRM_REDIS_PASSWORD:?Redis password not configured}@redis:6379/0
       HORILLA_SKIP_RELEASE_TASKS: "1"

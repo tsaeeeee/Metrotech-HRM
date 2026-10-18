@@ -59,12 +59,25 @@ dc() {
     -f metrotech/deploy/compose.pull.yml "$@"
 }
 
+# Back up the actual web database, including after an isolated clean-DB switch.
+# Parse only a sanitized variable from the HRM env; never source/eval secrets.
+DB_NAME="$(python3 - <<'PY'
+from pathlib import Path
+import re
+lines = Path(".env.metrotech").read_text().splitlines()
+db = next((line.partition("=")[2].strip() for line in reversed(lines)
+           if line.startswith("METROTECH_HRM_DB_NAME=")), "horilla_db")
+if not re.fullmatch(r"[a-z][a-z0-9_]{2,62}", db):
+    raise SystemExit("Unsafe HRM database name")
+print(db)
+PY
+)"
 BACKUP="$HOME/metrotech-backups/hrm/upgrade-$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$BACKUP"
 cp -p .env.metrotech "$BACKUP/.env.metrotech"
-echo "Backing up dev HRM database..."
-docker exec metrotech-hrm-dev-db-1 sh -lc \
-  'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$BACKUP/horilla.dump"
+echo "Backing up dev HRM database: $DB_NAME"
+docker exec -e TARGET_DB="$DB_NAME" metrotech-hrm-dev-db-1 sh -lc \
+  'pg_dump -U "$POSTGRES_USER" -d "$TARGET_DB" -Fc' > "$BACKUP/horilla.dump"
 test -s "$BACKUP/horilla.dump"
 docker exec -i metrotech-hrm-dev-db-1 pg_restore --list \
   < "$BACKUP/horilla.dump" >/dev/null
