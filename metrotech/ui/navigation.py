@@ -79,7 +79,9 @@ def navigation_for(user, selected):
         {
             "key": key,
             "label": SECTIONS[key][0],
-            "url_name": f"metrotech-{key}",
+            # Dashboard has a clean canonical root; other module routes stay
+            # under the guarded Metrotech namespace until their URL migration.
+            "url_name": "home-page" if key == "dashboard" else f"metrotech-{key}",
             "active": selected == key,
             "icon": SECTIONS[key][0][0],
             "group": "management" if ((is_owner and key in OWNER_MANAGEMENT)
