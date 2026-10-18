@@ -1353,3 +1353,27 @@ class MetrotechLoginRouteRenderingTests(SimpleTestCase):
             dirs=[str(settings.BASE_DIR / "templates")],
             libraries={"static": "django.templatetags.static"}
         ).get_template("metrotech/login.html"))
+
+
+class MetrotechOwnerCleanLoginPostTests(SimpleTestCase):
+    def test_new_superuser_with_no_employee_logs_in_without_exception(self):
+        from unittest.mock import patch, Mock
+        from django.test import RequestFactory, override_settings
+        from base.views import login_user
+
+        owner = Mock()
+        owner.employee_get = None
+        owner.is_superuser = True
+        owner.is_active = True
+        request = RequestFactory().post("/login/", {
+            "username": "qa-owner",
+            "password": "not-a-real-password",
+        })
+        with override_settings(METROTECH_UI_ENABLED=True):
+            with patch("base.views.authenticate", return_value=owner):
+                with patch("base.views.login") as do_login:
+                    with patch("base.views.messages.success"):
+                        response = login_user(request)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, "/")
+        do_login.assert_called_once_with(request, owner)

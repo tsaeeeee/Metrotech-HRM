@@ -853,7 +853,7 @@ def login_user(request):
                 _("An employee related to this user's credentials does not exist."),
             )
             return redirect("login")
-        if not employee.is_active:
+        if employee is not None and not employee.is_active:
             messages.warning(
                 request,
                 _(
