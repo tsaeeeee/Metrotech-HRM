@@ -76,7 +76,7 @@ def icon_png(request, size):
         color = node.attrib.get("fill")
         if not path or not color:
             continue
-        tokens = re.findall(r"[MLZ]|-?\\d+(?:\\.\\d+)?", path, flags=re.I)
+        tokens = re.findall(r"[MLZ]|-?\d+(?:\.\d+)?", path, flags=re.I)
         subpath = []
         pos = 0
         current = None
