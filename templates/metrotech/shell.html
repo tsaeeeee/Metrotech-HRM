@@ -19,10 +19,7 @@
   <a class="mt-skip" href="#main">Skip to main content</a>
   <div class="mt-layout">
     <aside class="mt-sidebar" aria-label="Main navigation">
-      <div class="mt-brand">
-        <img class="mt-brand-logo" src="https://raw.githubusercontent.com/tsaeeeee/Metrotech-ERF-Sys/production-erf/public/assets/metrotech-logo.png" alt="Metrotech">
-        <span class="mt-brand-copy"><strong>HRM</strong></span>
-      </div>
+
       <nav class="mt-nav" aria-label="HRM modules">
         {% for group in nav_groups %}
           {% if group.key == "management" %}
@@ -61,7 +58,11 @@
 
     <div class="mt-mainwrap">
       <header class="mt-topbar">
-        <div class="mt-topbar-location">Human Resources Management</div>
+        <div class="mt-topbar-brand">
+          <img class="mt-brand-logo" src="https://raw.githubusercontent.com/tsaeeeee/Metrotech-ERF-Sys/production-erf/public/assets/metrotech-logo.png" alt="Metrotech">
+          <span class="mt-topbar-divider" aria-hidden="true"></span>
+          <span class="mt-topbar-location">Human Resources Management</span>
+        </div>
         <div class="mt-profile">
           <span class="mt-avatar" aria-hidden="true">{{ display_name|slice:":1"|upper }}</span>
           <span class="mt-profile-copy"><strong>{{ display_name }}</strong><small>{{ role_name }}</small></span>
