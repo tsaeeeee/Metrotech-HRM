@@ -267,8 +267,8 @@ body {font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,A
 .mt-heading h1 {font-size:20px;font-weight:700;margin:0;color:#253249;letter-spacing:0;}
 /* Headings carry the information; remove decorative helper copy. */
 .mt-heading p,.mt-heading .mt-eyebrow,.mt-heading .mt-phase-pill,
-.mt-panel-head p,.mt-panel-head .mt-eyebrow,.mt-intro p,
-.mt-intro-kicker,.mt-intro-art,.mt-sectiontop>span,.mt-module-copy>small,
+.mt-panel-head p,.mt-panel-head .mt-eyebrow,
+.mt-sectiontop>span,.mt-module-copy>small,
 .mt-roadmap-symbol,.mt-roadmap .mt-eyebrow {display:none!important;}
 .mt-intro {padding:18px 22px;border-radius:9px;background:#fff;border:1px solid var(--line);box-shadow:none;color:#253249;}
 .mt-intro h2 {font-size:20px;font-weight:700;margin:0;color:#253249;}
@@ -324,4 +324,86 @@ tbody tr:hover {background:#f8f9fa;}
   .mt-topbar-brand {gap:8px;}
   .mt-topbar-brand .mt-brand-logo {width:128px;height:28px;}
   .mt-topbar-divider,.mt-topbar-location {display:none;}
+}
+
+/* Metrotech HRM: readable, restrained welcome hero, not the old flat box. */
+.mt-intro {
+  position:relative;
+  min-height:194px;
+  padding:32px 36px;
+  border-radius:16px;
+  border:1px solid #2a6095;
+  background:linear-gradient(115deg,#0b315c 0%,#13518c 63%,#397eb1 100%);
+  box-shadow:0 14px 30px rgba(10,49,92,.12);
+  color:#fff;
+  isolation:isolate;
+}
+.mt-intro::before {
+  content:"";
+  position:absolute;
+  top:-105px;
+  right:-70px;
+  width:310px;
+  height:310px;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.16),transparent 67%);
+  z-index:-1;
+  pointer-events:none;
+}
+.mt-intro-copy {position:relative;z-index:1;max-width:620px;}
+.mt-intro-kicker {
+  display:block;
+  color:#c2dff8;
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:1.45px;
+}
+.mt-intro h2 {
+  color:#fff;
+  margin:11px 0 9px;
+  font-size:clamp(24px,2.5vw,33px);
+  font-weight:750;
+  letter-spacing:-.65px;
+  line-height:1.2;
+}
+.mt-intro p {
+  display:block;
+  color:#e4effa;
+  margin:0;
+  font-size:13px;
+  line-height:1.6;
+}
+.mt-intro-art {
+  display:grid;
+  place-items:center;
+  width:94px;
+  height:94px;
+  margin-left:24px;
+  border-radius:24px;
+  border:1px solid rgba(255,255,255,.24);
+  background:rgba(255,255,255,.10);
+  color:#e6f4ff;
+  transform:rotate(-10deg);
+  box-shadow:0 12px 32px rgba(4,20,43,.10);
+}
+.mt-intro-link {
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  margin-top:19px;
+  padding:9px 15px;
+  border:1px solid rgba(255,255,255,.38);
+  border-radius:8px;
+  background:rgba(255,255,255,.14);
+  color:#fff;
+  text-decoration:none;
+  font-size:12px;
+  font-weight:700;
+}
+.mt-intro-link:hover {background:rgba(255,255,255,.25);color:#fff;}
+.mt-intro-link:focus-visible {outline-color:#fff;}
+@media(max-width:760px) {
+  .mt-intro {padding:26px 24px;min-height:0;}
+  .mt-intro-art {display:none;}
+  .mt-intro h2 {font-size:25px;}
 }
