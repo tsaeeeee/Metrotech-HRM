@@ -1309,3 +1309,47 @@ class MetrotechOwnerCleanBootstrapTests(SimpleTestCase):
         from django.conf import settings
         source = (settings.BASE_DIR / "base/views.py").read_text()
         self.assertIn("employee is None and not _metrotech_owner_bootstrap_allowed", source)
+
+
+class MetrotechLoginRouteRenderingTests(SimpleTestCase):
+    def test_metrotech_login_uses_nontheme_template_even_with_theme_loader_first(self):
+        from unittest.mock import patch
+        from django.test import RequestFactory, override_settings
+        from django.http import HttpResponse
+        from base.views import login_user
+        request = RequestFactory().get("/login/")
+        with override_settings(METROTECH_UI_ENABLED=True):
+            with patch("base.views.initialize_database_condition", return_value=True):
+                with patch("base.views.render", return_value=HttpResponse("ok")) as renderer:
+                    response = login_user(request)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(renderer.call_args.args[1], "metrotech/login.html")
+
+    def test_upstream_login_unchanged_when_metrotech_disabled(self):
+        from unittest.mock import patch
+        from django.test import RequestFactory, override_settings
+        from django.http import HttpResponse
+        from base.views import login_user
+        request = RequestFactory().get("/login/")
+        with override_settings(METROTECH_UI_ENABLED=False):
+            with patch("base.views.initialize_database_condition", return_value=False):
+                with patch("base.views.render", return_value=HttpResponse("ok")) as renderer:
+                    login_user(request)
+        self.assertEqual(renderer.call_args.args[1], "login.html")
+
+    def test_unique_login_template_does_not_show_database_bootstrap_buttons(self):
+        from django.conf import settings
+        from django.template import Engine
+        from pathlib import Path
+        template = settings.BASE_DIR / "templates/metrotech/login.html"
+        source = template.read_text()
+        self.assertIn('name="username"', source)
+        self.assertIn('name="password"', source)
+        self.assertIn("{% csrf_token %}", source)
+        self.assertNotIn("Initialize Database", source)
+        self.assertNotIn("Load Demo Data", source)
+        self.assertNotIn("Welcome to Horilla", source)
+        self.assertIsNotNone(Engine(
+            dirs=[str(settings.BASE_DIR / "templates")],
+            libraries={"static": "django.templatetags.static"}
+        ).get_template("metrotech/login.html"))

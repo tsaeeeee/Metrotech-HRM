@@ -1,0 +1,41 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#0b3768">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Sign in | Metrotech HRM</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'metrotech/metrotech-favicon.svg' %}">
+  <link rel="stylesheet" href="{% static 'metrotech/hrm-login.css' %}">
+</head>
+<body>
+  <header class="mt-login-topbar">
+    <img src="https://raw.githubusercontent.com/tsaeeeee/Metrotech-ERF-Sys/production-erf/public/assets/metrotech-logo.png" alt="Metrotech">
+    <span aria-hidden="true" class="mt-login-divider"></span>
+    <strong>Human Resources Management</strong>
+  </header>
+  <main class="mt-login-wrap">
+    <section class="mt-login-panel" aria-labelledby="mt-login-title">
+      <h1 id="mt-login-title">Sign in</h1>
+      {% for message in messages %}
+        <div class="mt-login-message" role="alert">{{ message }}</div>
+      {% endfor %}
+      <form method="post">
+        {% csrf_token %}
+        <div class="mt-login-field">
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" autocomplete="username" required autofocus>
+        </div>
+        <div class="mt-login-field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button type="submit">Sign In</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

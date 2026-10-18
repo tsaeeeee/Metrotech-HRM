@@ -877,7 +877,9 @@ def login_user(request):
         return redirect(next_url)
 
     return render(
-        request, "login.html", {"initialize_database": initialize_database_condition()}
+        request,
+        "metrotech/login.html" if getattr(settings, "METROTECH_UI_ENABLED", False) else "login.html",
+        {"initialize_database": initialize_database_condition()},
     )
 
 
