@@ -1141,3 +1141,31 @@ class MetrotechSyntheticQaAccessTests(SimpleTestCase):
         with self.assertRaises(CommandError):
             command.handle(employee_id=3, activate=False,
                            deactivate=True, confirm_synthetic_qa=False)
+
+
+class MetrotechEmsVisualParityTests(SimpleTestCase):
+    def test_original_brand_icon_matches_metro_ems_source(self):
+        from django.conf import settings
+        logo = (settings.BASE_DIR / "static/metrotech/metrotech-favicon.svg").read_text()
+        self.assertIn('viewBox="0 0 256 256"', logo)
+        self.assertIn("#17A0B7", logo)
+        self.assertIn("#FBE10F", logo)
+
+    def test_pwa_manifest_uses_ems_navy_and_standalone(self):
+        from django.test import RequestFactory
+        import json
+        from metrotech.ui.pwa import manifest, icon_png, icon_svg
+        request = RequestFactory().get("/metrotech/pwa/manifest.webmanifest")
+        info = json.loads(manifest(request).content)
+        self.assertEqual(info["theme_color"], "#0b3768")
+        self.assertEqual(info["display"], "standalone")
+        self.assertEqual(icon_png(request, 192)["Content-Type"], "image/png")
+        self.assertEqual(icon_png(request, 512)["Content-Type"], "image/png")
+        self.assertIn(b"#17A0B7", icon_svg(request).content)
+
+    def test_preview_labels_removed_from_rendered_shell_source(self):
+        from django.conf import settings
+        source = (settings.BASE_DIR / "templates/metrotech/shell.html").read_text()
+        for phrase in ("Development Preview", "Internal Development Preview",
+                       "Development environment"):
+            self.assertNotIn(phrase, source)

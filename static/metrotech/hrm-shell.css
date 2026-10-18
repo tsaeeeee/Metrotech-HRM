@@ -228,3 +228,91 @@ td { padding:15px; border-top:1px solid #edf1f6; color:#5b6d84 }
   .mt-mobile-menu .mt-mobile-group summary { color:#214f81; }
   .mt-mobile-menu .mt-mobile-group a { display:block; margin:3px 6px; padding:9px 18px; }
 }
+
+/* Metrotech EMS production visual tokens, directly based on EMS
+   production-erf/public/ems-theme.css (2026-10). Only HRM selectors differ. */
+:root {
+  --navy:#0b3768; --navy2:#0b3768; --blue:#0b3768;
+  --ink:#253249; --muted:#7d899b; --line:#e2e8f0;
+  --bg:#f5f7fb; --white:#fff;
+}
+body {font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.55;}
+.mt-sidebar {width:244px;min-width:244px;top:60px;height:calc(100vh - 60px);padding:22px 14px;background:#fff;border-right:1px solid var(--line);box-shadow:none;}
+.mt-layout {padding-top:60px;}
+.mt-mainwrap {min-width:0;}
+.mt-topbar {position:fixed;top:0;left:0;right:0;z-index:40;height:60px;background:#0b3768;color:#fff;border:0;padding:0 24px;}
+.mt-topbar-location {color:#fff;font-size:14px;font-weight:600;}
+.mt-topbar-location .mt-product {color:#fff;}
+.mt-profile-copy strong {color:#fff;font-size:12px;font-weight:600;}
+.mt-profile-copy small {color:#ffffffb0;font-size:10px;}
+.mt-avatar {background:#ffffff1a;border:1px solid #ffffff26;color:#fff;border-radius:50%;width:30px;height:30px;}
+.mt-logout {color:#fff;background:transparent;border:1px solid #ffffff48;min-height:36px;border-radius:6px;}
+.mt-logout:hover {background:#ffffff12;color:#fff;}
+.mt-brand {padding:2px 10px 25px;gap:12px;align-items:center;}
+.mt-brand-mark {display:none;}
+.mt-brand-logo {display:block;width:154px;max-width:70%;height:30px;object-fit:contain;object-position:left center;}
+.mt-brand-copy strong {font-size:12px;color:#0b3768;font-weight:600;letter-spacing:.3px;}
+.mt-brand-copy small {display:none;}
+.mt-nav-label {color:#8794a6;letter-spacing:.08em;font-size:10px;font-weight:600;margin:8px 11px;}
+.mt-nav-item {min-height:42px;padding:10px 12px;gap:9px;border-radius:7px;color:#536176;font-size:13px;font-weight:500;box-shadow:none;}
+.mt-nav-item:hover {background:#f5f8fc;color:#0b3768;}
+.mt-nav-item.is-active {background:#edf2f7;box-shadow:none;color:#0b3768;font-weight:700;}
+.mt-nav-glyph,.mt-module-glyph {background:#edf2f7;color:#0b3768;border-radius:6px;font-weight:600;}
+.mt-nav-group-title {color:#536176;font-weight:600;border-radius:7px;}
+.mt-nav-group-title.has-active {color:#0b3768;background:#edf2f7;}
+.mt-nav-child {min-height:38px;padding:8px 12px;}
+.mt-sidefoot {font-size:11px;color:#8794a6;font-weight:500;}
+.mt-content {max-width:1440px;padding:24px 24px 48px;}
+.mt-heading {margin-bottom:20px;align-items:center;}
+.mt-heading h1 {font-size:20px;font-weight:700;margin:0;color:#253249;letter-spacing:0;}
+/* Headings carry the information; remove decorative helper copy. */
+.mt-heading p,.mt-heading .mt-eyebrow,.mt-heading .mt-phase-pill,
+.mt-panel-head p,.mt-panel-head .mt-eyebrow,.mt-intro p,
+.mt-intro-kicker,.mt-intro-art,.mt-sectiontop>span,.mt-module-copy>small,
+.mt-roadmap-symbol,.mt-roadmap .mt-eyebrow {display:none!important;}
+.mt-intro {padding:18px 22px;border-radius:9px;background:#fff;border:1px solid var(--line);box-shadow:none;color:#253249;}
+.mt-intro h2 {font-size:20px;font-weight:700;margin:0;color:#253249;}
+.mt-sectiontop {margin:20px 0 12px;}
+.mt-sectiontop h2,.mt-panel h2 {font-size:16px;font-weight:600;color:#253249;}
+.mt-card-grid {gap:14px;}
+.mt-module-card {min-height:76px;border:1px solid var(--line);border-radius:9px;padding:16px;background:#fff;box-shadow:none;}
+.mt-module-card:hover {box-shadow:0 2px 4px #183b610a;border-color:#d6e0ed;transform:none;}
+.mt-module-glyph {border-radius:7px;}
+.mt-panel {padding:20px;border-radius:9px;box-shadow:none;border:1px solid var(--line);}
+.mt-panel-head {margin-bottom:16px;}
+.mt-panel h3 {font-size:14px;font-weight:600;}
+.mt-search input,.mt-input,.mt-employee-form input:not([type=checkbox]):not([type=radio]),
+.mt-employee-form select,.mt-employee-form textarea,.mt-punch-review input,
+.mt-worksite-select select,.mt-shift-form input:not([type=checkbox]),.mt-shift-form select {
+  border-radius:6px;border:1px solid #ced4da;min-height:36px;padding:7px 10px;background:#fff;color:#253249;font-size:13px;
+}
+.mt-employee-form input:focus,.mt-employee-form select:focus,.mt-employee-form textarea:focus,
+.mt-search input:focus,.mt-worksite-select select:focus {
+  outline:none;border-color:#0b3768;box-shadow:0 0 0 2px #0b376814;
+}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #0b3768;outline-offset:2px;}
+.mt-btn,.mt-search button {min-height:36px;padding:7px 12px;border-radius:6px;font-size:13px;font-weight:600;box-shadow:none;}
+.mt-btn-primary,.mt-search button {background:#0b3768;border-color:#0b3768;color:#fff;}
+.mt-btn-primary:hover,.mt-search button:hover {background:#08294e;}
+.mt-btn-secondary {background:#fff;border-color:#e2e8f0;color:#0b3768;}
+.mt-table-wrap {max-width:100%;}
+table {font-size:13px;}
+th,td {padding:8px 10px;}
+th {background:#fff;color:#495057;font-size:12px;font-weight:600;}
+td {font-size:13px;}
+tbody tr:hover {background:#f8f9fa;}
+.mt-tag {font-size:10px;font-weight:600;padding:3px 8px;border-radius:4px;}
+.mt-notice {border-radius:6px;}
+.mt-roadmap {max-width:860px;}
+.mt-roadmap p {font-size:13px;}
+.mt-footer {display:none;}
+@media(max-width:760px){
+ .mt-layout {padding-top:60px;}
+ .mt-topbar {padding:0 12px;height:60px;}
+ .mt-content {padding:18px 12px 32px;}
+ .mt-brand-logo {width:128px;}
+ .mt-panel {padding:16px;}
+ .mt-heading {margin-bottom:16px;}
+ .mt-mobile-menu {margin:12px 12px 0;border-radius:7px;}
+ .mt-mobile-menu nav {grid-template-columns:1fr;}
+}

@@ -5,22 +5,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <meta name="theme-color" content="#102c51">
+  <meta name="theme-color" content="#0b3768">
   <meta name="robots" content="noindex,nofollow">
   <title>{{ section_title }} | Metrotech HRM</title>
   <link rel="stylesheet" href="{% static 'metrotech/hrm-shell.css' %}">
   <link rel="manifest" href="{% url 'metrotech-pwa-manifest' %}">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Metrotech HRM">
-  <link rel="icon" type="image/svg+xml" href="{% url 'metrotech-pwa-icon' %}">
+  <link rel="icon" type="image/svg+xml" href="{% static 'metrotech/metrotech-favicon.svg' %}">
+  <link rel="apple-touch-icon" href="{% url 'metrotech-pwa-icon-192' %}">
 </head>
 <body>
   <a class="mt-skip" href="#main">Skip to main content</a>
   <div class="mt-layout">
     <aside class="mt-sidebar" aria-label="Main navigation">
       <div class="mt-brand">
-        <span class="mt-brand-mark" aria-hidden="true">M</span>
-        <span class="mt-brand-copy"><strong>METROTECH</strong><small>Human Resources</small></span>
+        <img class="mt-brand-logo" src="https://raw.githubusercontent.com/tsaeeeee/Metrotech-ERF-Sys/production-erf/public/assets/metrotech-logo.png" alt="Metrotech">
+        <span class="mt-brand-copy"><strong>HRM</strong></span>
       </div>
       <nav class="mt-nav" aria-label="HRM modules">
         {% for group in nav_groups %}
@@ -55,15 +56,12 @@
           {% endif %}
         {% endfor %}
       </nav>
-      <div class="mt-sidefoot">
-        <span class="mt-status-dot" aria-hidden="true"></span> Development environment
-        <small>Internal development environment</small>
-      </div>
+      <div class="mt-sidefoot"><span>Metrotech HRM</span></div>
     </aside>
 
     <div class="mt-mainwrap">
       <header class="mt-topbar">
-        <div class="mt-topbar-location"><span class="mt-product">MRP</span> <span class="mt-divider">/</span> Metrotech HRM</div>
+        <div class="mt-topbar-location">Human Resources Management</div>
         <div class="mt-profile">
           <span class="mt-avatar" aria-hidden="true">{{ display_name|slice:":1"|upper }}</span>
           <span class="mt-profile-copy"><strong>{{ display_name }}</strong><small>{{ role_name }}</small></span>
@@ -97,42 +95,31 @@
       </details>
 
       <main class="mt-content" id="main">
-        <div class="mt-heading">
-          <div><span class="mt-eyebrow">METROTECH RESOURCE PLANNING</span>
-            <h1>{{ section_title }}</h1>
-            <p>{{ section_description }}</p>
-          </div>
-          <span class="mt-phase-pill"><span class="mt-status-dot"></span> Development Preview</span>
-        </div>
+        <div class="mt-heading"><h1>{{ section_title }}</h1></div>
 
         {% if section_key == 'dashboard' %}
           <section class="mt-intro">
             <div>
-              <span class="mt-intro-kicker">WELCOME BACK</span>
               <h2>Hello, {{ display_name }}.</h2>
-              <p>Manage your employees, attendance, schedules, and HR operations in one place. A simpler interface powered by Horilla.</p>
             </div>
             <div class="mt-intro-art" aria-hidden="true"><span>M</span></div>
           </section>
           <div class="mt-sectiontop">
             <h2>Workspace</h2>
-            <span>Available based on your account permissions</span>
+ 
           </div>
           <section class="mt-card-grid" aria-label="Available modules">
           {% for item in nav_items %}
             {% if item.key != 'dashboard' %}
               <a href="{% url item.url_name %}" class="mt-module-card">
                 <span class="mt-module-glyph">{{ item.icon }}</span>
-                <span class="mt-module-copy"><strong>{{ item.label }}</strong><small>Open workspace</small></span>
+                <span class="mt-module-copy"><strong>{{ item.label }}</strong></span>
                 <span aria-hidden="true" class="mt-card-arrow">↗</span>
               </a>
             {% endif %}
           {% endfor %}
           </section>
-          <section class="mt-notice">
-            <strong>Development preview — not for operational data.</strong>
-            This dashboard uses Horilla authentication and permission-based navigation. Selfie/GPS attendance, weekly approvals, and payslip delivery are not yet enabled.
-          </section>
+
         {% elif section_key == 'organization' and record_kind == 'organization_form' %}
           <div class="mt-back"><a href="{% url 'metrotech-organization' %}">← Back to Organization</a></div>
           <section class="mt-panel mt-edit-panel">
@@ -169,7 +156,7 @@
           <section class="mt-org-stack">
             <div class="mt-panel">
               <div class="mt-panel-head">
-                <div><span class="mt-eyebrow">LEVEL 01</span><h2>Companies</h2><p>Legal entities and office addresses.</p></div>
+                <div><span class="mt-eyebrow">LEVEL 01</span><h2>Companies</h2></div>
                 <a href="{% url 'metrotech-org-create' 'companies' %}" class="mt-btn mt-btn-primary">+ Add Company</a>
               </div>
               <div class="mt-table-wrap"><table>
@@ -182,7 +169,7 @@
             </div>
             <div class="mt-panel">
               <div class="mt-panel-head">
-                <div><span class="mt-eyebrow">LEVEL 02</span><h2>Departments</h2><p>Departments can belong to multiple companies.</p></div>
+                <div><span class="mt-eyebrow">LEVEL 02</span><h2>Departments</h2></div>
                 <a href="{% url 'metrotech-org-create' 'departments' %}" class="mt-btn mt-btn-primary">+ Add Department</a>
               </div>
               <div class="mt-table-wrap"><table>
@@ -196,7 +183,7 @@
             </div>
             <div class="mt-panel">
               <div class="mt-panel-head">
-                <div><span class="mt-eyebrow">LEVEL 03</span><h2>Job Positions</h2><p>Positions belong to a department and matching companies.</p></div>
+                <div><span class="mt-eyebrow">LEVEL 03</span><h2>Job Positions</h2></div>
                 <a href="{% url 'metrotech-org-create' 'positions' %}" class="mt-btn mt-btn-primary">+ Add Job Position</a>
               </div>
               <div class="mt-table-wrap"><table>
@@ -216,7 +203,7 @@
               <div>
                 <span class="mt-eyebrow">EMPLOYEE MANAGEMENT · DEV ONLY</span>
                 <h2>{% if form_mode == 'create' %}Add Employee{% else %}Edit Employee{% endif %}</h2>
-                <p>This form uses Horilla models and exposes only approved identity and work information fields.</p>
+                
               </div>
             </div>
             <div class="mt-notice warning mt-form-notice">
@@ -292,7 +279,7 @@
         {% elif section_key == 'employees' %}
           <section class="mt-panel">
             <div class="mt-panel-head">
-              <div><h2>Employee directory</h2><p>Employee records from Horilla. Up to 20 results.</p>
+              <div><h2>Employee directory</h2>
               {% if can_add_employee %}<div class="mt-list-action"><a class="mt-btn mt-btn-primary" href="{% url 'metrotech-employee-create' %}">+ Add Employee</a></div>{% endif %}
               </div>
               <form method="get" class="mt-search" role="search">
@@ -352,7 +339,7 @@
         {% elif section_key == 'schedules' %}
           <section class="mt-panel">
             <div class="mt-panel-head"><div><span class="mt-eyebrow">YOUR SCHEDULE</span>
-              <h2>Assigned Shift</h2><p>Your Horilla work-shift assignment and regular weekday hours.</p></div></div>
+              <h2>Assigned Shift</h2></div></div>
             {% if my_shift %}
               <h3>{{ my_shift.employee_shift }}</h3>
               <div class="mt-table-wrap mt-shift-days"><table>
@@ -365,13 +352,13 @@
                 </tr>{% endfor %}</tbody>
               </table></div>
             {% else %}
-              <p>No shift has been assigned to your employee profile yet. Ask your HR administrator.</p>
+              
             {% endif %}
           </section>
           {% if can_manage_shifts %}
           <section class="mt-panel mt-shift-table">
             <div class="mt-panel-head"><div><span class="mt-eyebrow">OWNER ADMINISTRATION</span>
-              <h2>Manage Shifts</h2><p>Configure weekday schedules before enabling attendance writes.</p></div>
+              <h2>Manage Shifts</h2></div>
               <a class="mt-btn mt-btn-primary" href="{% url 'metrotech-shift-create' %}">+ Add Shift</a>
             </div>
             <div class="mt-table-wrap"><table>
@@ -390,7 +377,7 @@
           <section class="mt-panel mt-edit-panel">
             <div class="mt-panel-head"><div><span class="mt-eyebrow">OWNER · APPROVED WORKSITES</span>
               <h2>{{ section_title }}</h2>
-              <p>Set GPS boundaries and explicitly grant access to employees at the same company.</p>
+              
             </div></div>
             <form method="post" class="mt-employee-form mt-site-form">
               {% csrf_token %}
@@ -423,7 +410,7 @@
           </section>
           <section class="mt-panel">
             <div class="mt-panel-head"><div><span class="mt-eyebrow">OWNER · WORKSITE INVENTORY</span>
-              <h2>Approved Worksites</h2><p>Only active worksites with assigned employees can be used for staged capture.</p></div>
+              <h2>Approved Worksites</h2></div>
               <a class="mt-btn mt-btn-primary" href="{% url 'metrotech-worksite-create' %}">+ Add Worksite</a>
             </div>
             <div class="mt-table-wrap"><table>
@@ -569,7 +556,7 @@
               </tr>{% empty %}<tr><td colspan="4" class="mt-empty">No staged punch sessions yet.</td></tr>{% endfor %}</tbody>
             </table></div>
           </section>
-          <section class="mt-panel"><div class="mt-panel-head"><div><h2>My attendance history</h2><p>Your 10 most recent attendance records.</p></div></div>
+          <section class="mt-panel"><div class="mt-panel-head"><div><h2>My attendance history</h2></div></div>
             <div class="mt-table-wrap"><table><thead><tr><th>Date</th><th>Clock In</th><th>Clock Out</th></tr></thead><tbody>
               {% for record in records %}
               <tr><td>{{ record.attendance_date|date:"d M Y" }}</td><td>{{ record.clock_in|time:"H:i"|default:"—" }}</td><td>{{ record.clock_out|time:"H:i"|default:"—" }}</td></tr>
@@ -578,7 +565,7 @@
           </section>
           <script defer src="{% static 'metrotech/attendance-preflight.js' %}"></script>
         {% elif section_key == 'leave' %}
-          <section class="mt-panel"><div class="mt-panel-head"><div><h2>My leave requests</h2><p>Your 10 most recent leave requests. Read-only.</p></div></div>
+          <section class="mt-panel"><div class="mt-panel-head"><div><h2>My leave requests</h2></div></div>
             <div class="mt-table-wrap"><table><thead><tr><th>Start Date</th><th>End Date</th><th>Days</th><th>Status</th></tr></thead><tbody>
             {% for record in records %}
               <tr><td>{{ record.start_date|date:"d M Y" }}</td><td>{{ record.end_date|date:"d M Y"|default:"—" }}</td><td>{{ record.requested_days|default:"—" }}</td><td><span class="mt-tag">{{ record.status }}</span></td></tr>
@@ -590,7 +577,7 @@
             <div class="mt-roadmap-symbol" aria-hidden="true">{{ section_title|slice:":1" }}</div>
             <div><span class="mt-eyebrow">FOUNDATION COMPLETE</span>
               <h2>{{ section_title }} workspace</h2>
-              <p>This module uses Metrotech HRM authentication and route-level access controls. Full workflows will be enabled after validation against Horilla functionality and Metrotech policies.</p>
+              
               {% if section_key == 'payroll' %}
                 <p class="mt-risk">Salary details, exports, and payslip emails remain disabled until the security audit is complete.</p>
               {% elif section_key == 'schedules' %}
@@ -604,7 +591,7 @@
           </section>
         {% endif %}
 
-        <footer class="mt-footer">Metrotech HRM · Internal Development Preview <span>Built on Horilla · Security-first rollout</span></footer>
+ 
       </main>
     </div>
   </div>
