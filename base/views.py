@@ -827,6 +827,15 @@ def login_user(request):
     """
     Handles user login and authentication.
     """
+    # A signed-in user should never land on the sign-in form again.
+    # Keep upstream Horilla behavior unchanged outside Metrotech mode.
+    if (
+        request.method == "GET"
+        and getattr(settings, "METROTECH_UI_ENABLED", False)
+        and getattr(getattr(request, "user", None), "is_authenticated", False)
+    ):
+        return redirect("home-page")
+
     if request.method == "POST":
         username = request.POST.get("username")
         password = request.POST.get("password")
@@ -1225,13 +1234,16 @@ class Workinfo:
 @login_required
 def home(request):
     """
-    Role-aware home: employees → ESS; managers/HR/leadership → analytics dashboard.
-    """
-    from base.dashboard_roles import can_see_analytics_home, resolve_home_role
+    The public Metrotech home URL serves the dashboard directly.
 
-    # Feature-flagged Metrotech HRM shell; unchanged Horilla fallback.
+    Horilla's original role-aware landing behavior remains unchanged when
+    Metrotech UI is disabled.
+    """
     if getattr(settings, "METROTECH_UI_ENABLED", False):
-        return redirect("metrotech-dashboard")
+        from metrotech.ui.views import section
+        return section(request, key="dashboard")
+
+    from base.dashboard_roles import can_see_analytics_home, resolve_home_role
     if can_see_analytics_home(resolve_home_role(request)):
         return redirect("dashboard")
     return redirect("ess-dashboard")
