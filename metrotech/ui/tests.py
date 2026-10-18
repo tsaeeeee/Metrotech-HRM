@@ -1169,3 +1169,38 @@ class MetrotechEmsVisualParityTests(SimpleTestCase):
         for phrase in ("Development Preview", "Internal Development Preview",
                        "Development environment"):
             self.assertNotIn(phrase, source)
+
+
+class MetrotechHrCompanyManagementTests(SimpleTestCase):
+    def test_hr_requires_explicit_shift_permissions(self):
+        from metrotech.ui.shift_management import can_manage_shifts
+        u = sample_user(perms=("employee.view_employee",
+                 "base.add_employeeshift", "base.change_employeeshift"))
+        u.employee_get.employee_work_info.company_id_id = 3
+        self.assertTrue(can_manage_shifts(u))
+        self.assertFalse(can_manage_shifts(sample_user(
+            perms=("employee.view_employee", "base.add_employeeshift")
+        )))
+
+    def test_hr_requires_explicit_worksite_permissions(self):
+        from metrotech.punch.worksites import worksite_admin
+        required = ("employee.view_employee", "metrotech_punch.view_worksite",
+                    "metrotech_punch.add_worksite", "metrotech_punch.change_worksite")
+        hr = sample_user(perms=required)
+        hr.employee_get.employee_work_info.company_id_id = 3
+        self.assertTrue(worksite_admin(hr))
+        hr.employee_get.employee_work_info.company_id_id = None
+        self.assertFalse(worksite_admin(hr))
+        self.assertFalse(worksite_admin(sample_user(perms=required[:-1])))
+
+    def test_hr_navigation_has_worksite_but_not_owner_organization(self):
+        from metrotech.ui.navigation import allowed_sections, navigation_groups
+        hr = sample_user(perms=("employee.view_employee", "employee.add_employee",
+            "metrotech_punch.view_worksite", "metrotech_punch.add_worksite",
+            "metrotech_punch.change_worksite"))
+        hr.employee_get.employee_work_info.company_id_id = 3
+        self.assertIn("worksites", allowed_sections(hr))
+        self.assertNotIn("organization", allowed_sections(hr))
+        items = navigation_groups(hr, "worksites")
+        self.assertEqual(items[1]["key"], "management")
+        self.assertEqual([x["key"] for x in items[1]["items"]], ["worksites", "schedules"])

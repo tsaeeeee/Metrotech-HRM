@@ -21,10 +21,18 @@ from metrotech.punch.models import PunchSession, Worksite
 
 
 def worksite_admin(user):
+    if not (getattr(user, "is_authenticated", False)
+            and getattr(user, "is_active", False)):
+        return False
+    if user.is_superuser:
+        return True
+    from metrotech.ui.employee_forms import actor_company_id
     return bool(
-        getattr(user, "is_authenticated", False)
-        and getattr(user, "is_active", False)
-        and getattr(user, "is_superuser", False)
+        actor_company_id(user)
+        and user.has_perm("employee.view_employee")
+        and user.has_perm("metrotech_punch.view_worksite")
+        and user.has_perm("metrotech_punch.add_worksite")
+        and user.has_perm("metrotech_punch.change_worksite")
     )
 
 
@@ -55,9 +63,18 @@ class WorksiteForm(forms.ModelForm):
             "radius_m": forms.NumberInput(attrs={"min": 25, "max": 2000}),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, actor=None, **kwargs):
+        self.actor = actor
         super().__init__(*args, **kwargs)
-        self.fields["company"].queryset = Company.objects.order_by("company")
+        if actor is not None and not actor.is_superuser:
+            from metrotech.ui.employee_forms import actor_company_id
+            allowed_company = actor_company_id(actor)
+            self.fields["company"].queryset = Company.objects.filter(pk=allowed_company)
+            self.fields["company"].disabled = True
+            if not self.instance.pk:
+                self.initial["company"] = allowed_company
+        else:
+            self.fields["company"].queryset = Company.objects.order_by("company")
         # Existing records have immutable boundaries and company.
         if self.instance.pk:
             for field_name in ("company", "latitude", "longitude", "radius_m"):
@@ -119,11 +136,15 @@ def worksite_index(request):
         raise PermissionDenied
     from metrotech.ui.views import build_shell_context
     ctx = build_shell_context(request, "worksites")
+    qs = Worksite.objects.entire().select_related("company").prefetch_related(
+        "assigned_employees"
+    )
+    if not request.user.is_superuser:
+        from metrotech.ui.employee_forms import actor_company_id
+        qs = qs.filter(company_id=actor_company_id(request.user))
     ctx.update({
         "record_kind": "worksite_index",
-        "worksite_rows": Worksite.objects.entire().select_related("company")
-            .prefetch_related("assigned_employees")
-            .order_by("company__company", "name")[:100],
+        "worksite_rows": qs.order_by("company__company", "name")[:100],
     })
     return response(request, ctx)
 
@@ -139,8 +160,13 @@ def worksite_editor(request, site_id=None):
     record = Worksite.objects.entire().filter(pk=site_id).first() if site_id is not None else None
     if site_id is not None and record is None:
         raise Http404
+    if record is not None and not request.user.is_superuser:
+        from metrotech.ui.employee_forms import actor_company_id
+        if record.company_id != actor_company_id(request.user):
+            raise Http404
     form = WorksiteForm(
-        request.POST if request.method == "POST" else None, instance=record
+        request.POST if request.method == "POST" else None,
+        instance=record, actor=request.user,
     )
     if request.method == "POST" and form.is_valid():
         try:

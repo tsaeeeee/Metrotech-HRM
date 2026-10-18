@@ -24,10 +24,17 @@ DAY_CHOICES = [(day, day.capitalize()) for day in DAYS]
 
 
 def can_manage_shifts(user):
+    if not (getattr(user, "is_authenticated", False)
+            and getattr(user, "is_active", False)):
+        return False
+    if user.is_superuser:
+        return True
+    from metrotech.ui.employee_forms import actor_company_id
     return bool(
-        getattr(user, "is_authenticated", False)
-        and getattr(user, "is_active", False)
-        and getattr(user, "is_superuser", False)
+        user.has_perm("employee.view_employee")
+        and user.has_perm("base.add_employeeshift")
+        and user.has_perm("base.change_employeeshift")
+        and actor_company_id(user)
     )
 
 
@@ -65,8 +72,9 @@ class ShiftForm(forms.Form):
         help_text="HH:MM, such as 08:00.",
     )
 
-    def __init__(self, *args, instance=None, **kwargs):
+    def __init__(self, *args, instance=None, actor=None, **kwargs):
         self.instance = instance
+        self.actor = actor
         if instance is not None and (not args or args[0] is None) and "initial" not in kwargs:
             schedules = shift_weekdays(instance)
             companies = list(instance.company_id.values_list("pk", flat=True))
@@ -85,7 +93,15 @@ class ShiftForm(forms.Form):
                 "end_time": "17:00", "minimum_working_hour": "08:00",
             }
         super().__init__(*args, **kwargs)
-        self.fields["companies"].queryset = Company.objects.order_by("company")
+        if actor is not None and not actor.is_superuser:
+            from metrotech.ui.employee_forms import actor_company_id
+            company = actor_company_id(actor)
+            self.fields["companies"].queryset = Company.objects.filter(pk=company)
+            self.fields["companies"].disabled = True
+            if instance is None:
+                self.initial["companies"] = [company] if company else []
+        else:
+            self.fields["companies"].queryset = Company.objects.order_by("company")
         for field in self.fields.values():
             if not isinstance(field.widget, forms.CheckboxSelectMultiple):
                 field.widget.attrs.setdefault("class", "mt-input")
@@ -204,7 +220,16 @@ def shift_editor(request, shift_id=None):
         shift = EmployeeShift.objects.entire().filter(pk=shift_id).first()
         if shift is None:
             raise Http404
-    form = ShiftForm(request.POST if request.method == "POST" else None, instance=shift)
+        if not request.user.is_superuser:
+            from metrotech.ui.employee_forms import actor_company_id
+            own_company = actor_company_id(request.user)
+            assigned = set(shift.company_id.values_list("pk", flat=True))
+            if assigned != {own_company}:
+                raise PermissionDenied
+    form = ShiftForm(
+        request.POST if request.method == "POST" else None,
+        instance=shift, actor=request.user,
+    )
     if request.method == "POST" and form.is_valid():
         try:
             save_shift(form)
@@ -243,7 +268,11 @@ def schedule_page_context(user, employee):
     if can_manage_shifts(user):
         shifts = EmployeeShift.objects.entire().prefetch_related(
             "company_id", "employeeshiftschedule_set__day"
-        ).order_by("employee_shift", "pk")[:100]
+        ).order_by("employee_shift", "pk")
+        if not user.is_superuser:
+            from metrotech.ui.employee_forms import actor_company_id
+            shifts = shifts.filter(company_id=actor_company_id(user)).distinct()
+        shifts = shifts[:100]
         context["shift_list"] = [{
             "shift": item,
             "days": ", ".join(

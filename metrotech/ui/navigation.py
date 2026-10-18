@@ -36,6 +36,15 @@ def allowed_sections(user):
 
     if user.is_superuser:
         allowed.extend(("organization", "worksites", "settings"))
+    elif (user.has_perm("employee.view_employee")
+          and user.has_perm("metrotech_punch.view_worksite")
+          and user.has_perm("metrotech_punch.add_worksite")
+          and user.has_perm("metrotech_punch.change_worksite")):
+        try:
+            if user.employee_get.employee_work_info.company_id_id:
+                allowed.append("worksites")
+        except (AttributeError, TypeError):
+            pass
 
     return tuple(key for key in SECTIONS if key in allowed)
 
@@ -61,6 +70,9 @@ OWNER_MANAGEMENT = frozenset(("organization", "worksites", "schedules"))
 def navigation_for(user, selected):
     allowed = allowed_sections(user)
     is_owner = bool(getattr(user, "is_superuser", False))
+    is_hr = (not is_owner and getattr(user, "is_authenticated", False)
+             and user.has_perm("employee.view_employee")
+             and user.has_perm("employee.add_employee"))
     ordered = ("dashboard", "employees", "attendance", "leave",
                "timesheets", "organization", "worksites", "schedules")
     return [
@@ -70,7 +82,9 @@ def navigation_for(user, selected):
             "url_name": f"metrotech-{key}",
             "active": selected == key,
             "icon": SECTIONS[key][0][0],
-            "group": "management" if is_owner and key in OWNER_MANAGEMENT else "workspace",
+            "group": "management" if ((is_owner and key in OWNER_MANAGEMENT)
+                                      or (is_hr and key in ("worksites", "schedules")))
+                     else "workspace",
         }
         for key in ordered
         if key in allowed and key not in NAV_HIDDEN
