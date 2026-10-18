@@ -1,4 +1,4 @@
-"""Permission-driven flat navigation for Metrotech HRM.
+"""Permission-driven navigation for Metrotech HRM.
 
 IMPORTANT: Navigation visibility is not an authorization boundary. Views enforce
 permissions separately. Explicit grants, not is_staff/group names, control
@@ -51,7 +51,18 @@ def resolve_role(user):
     return "Employee"
 
 
+# Only show implemented modules in navigation. Authorization is still
+# determined solely by allowed_sections() and the endpoint access checks.
+# Prototype pages are not deleted or exposed to anyone new.
+NAV_HIDDEN = frozenset(("payroll", "reports", "settings"))
+OWNER_MANAGEMENT = frozenset(("organization", "worksites", "schedules"))
+
+
 def navigation_for(user, selected):
+    allowed = allowed_sections(user)
+    is_owner = bool(getattr(user, "is_superuser", False))
+    ordered = ("dashboard", "employees", "attendance", "leave",
+               "timesheets", "schedules", "organization", "worksites")
     return [
         {
             "key": key,
@@ -59,6 +70,23 @@ def navigation_for(user, selected):
             "url_name": f"metrotech-{key}",
             "active": selected == key,
             "icon": SECTIONS[key][0][0],
+            "group": "management" if is_owner and key in OWNER_MANAGEMENT else "workspace",
         }
-        for key in allowed_sections(user)
+        for key in ordered
+        if key in allowed and key not in NAV_HIDDEN
+    ]
+
+
+def navigation_groups(user, selected):
+    """One expandable Owner group; still use native links for each section."""
+    items = navigation_for(user, selected)
+    workspace = [item for item in items if item["group"] == "workspace"]
+    management = [item for item in items if item["group"] == "management"]
+    return [
+        {"key": "workspace", "label": "Workspace", "expanded": True,
+         "active": any(item["active"] for item in workspace), "items": workspace},
+        *([{"key": "management", "label": "Management",
+            "expanded": any(item["active"] for item in management),
+            "active": any(item["active"] for item in management),
+            "items": management}] if management else []),
     ]

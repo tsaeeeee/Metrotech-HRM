@@ -22,6 +22,7 @@ from metrotech.ui.navigation import (
     SECTIONS,
     allowed_sections,
     navigation_for,
+    navigation_groups,
     resolve_role,
 )
 
@@ -54,6 +55,7 @@ def build_shell_context(request, key):
         "section_title": title,
         "section_description": description,
         "nav_items": navigation_for(user, key),
+        "nav_groups": navigation_groups(user, key),
         "role_name": resolve_role(user),
         "display_name": user.get_full_name() or user.get_username(),
         "has_employee_profile": employee is not None,

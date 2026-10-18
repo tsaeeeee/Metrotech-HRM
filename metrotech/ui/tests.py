@@ -1040,3 +1040,53 @@ class MetrotechTenantPunchModelTests(SimpleTestCase):
             with self.subTest(path=path):
                 content = (settings.BASE_DIR / path).read_text()
                 self.assertIn(expected, content)
+
+
+class MetrotechCompactNavigationTests(SimpleTestCase):
+    def test_owner_gets_small_workspace_and_collapsed_management(self):
+        from metrotech.ui.navigation import navigation_groups, navigation_for
+        owner = sample_user(superuser=True)
+        items = navigation_for(owner, "attendance")
+        group = navigation_groups(owner, "attendance")
+        self.assertEqual([i["key"] for i in group[0]["items"]],
+                         ["dashboard", "employees", "attendance", "leave", "timesheets"])
+        self.assertEqual([i["key"] for i in group[1]["items"]],
+                         ["organization", "worksites", "schedules"])
+        self.assertFalse(group[1]["expanded"])
+        self.assertEqual(len(items), 8)
+        self.assertNotIn("payroll", [i["key"] for i in items])
+        self.assertNotIn("reports", [i["key"] for i in items])
+        self.assertNotIn("settings", [i["key"] for i in items])
+
+    def test_management_auto_opens_on_selected_management_page(self):
+        from metrotech.ui.navigation import navigation_groups
+        owner = sample_user(superuser=True)
+        for section in ("worksites", "organization", "schedules"):
+            with self.subTest(section=section):
+                group = navigation_groups(owner, section)[1]
+                self.assertTrue(group["expanded"])
+                self.assertTrue(group["active"])
+
+    def test_non_owner_keeps_own_schedule_but_no_management_group(self):
+        from metrotech.ui.navigation import navigation_groups
+        employee = sample_user()
+        groups = navigation_groups(employee, "schedules")
+        self.assertEqual(len(groups), 1)
+        self.assertIn("schedules", [i["key"] for i in groups[0]["items"]])
+        self.assertNotIn("worksites", [i["key"] for i in groups[0]["items"]])
+
+    def test_sidebar_grouping_does_not_change_permissions_or_direct_urls(self):
+        from metrotech.ui.navigation import navigation_for, allowed_sections
+        owner = sample_user(superuser=True)
+        self.assertIn("payroll", allowed_sections(owner))
+        self.assertIn("settings", allowed_sections(owner))
+        self.assertNotIn("payroll", [i["key"] for i in navigation_for(owner, "dashboard")])
+        self.assertEqual(reverse("metrotech-payroll"), "/metrotech/payroll/")
+        self.assertEqual(reverse("metrotech-worksites"), "/metrotech/worksites/")
+
+    def test_grouped_sidebar_present_on_mobile_and_desktop(self):
+        from django.conf import settings
+        html = (settings.BASE_DIR / "templates/metrotech/shell.html").read_text()
+        self.assertIn('class="mt-nav-group"', html)
+        self.assertIn('class="mt-mobile-group"', html)
+        self.assertIn("{% for group in nav_groups %}", html)

@@ -22,14 +22,37 @@
         <span class="mt-brand-mark" aria-hidden="true">M</span>
         <span class="mt-brand-copy"><strong>METROTECH</strong><small>Human Resources</small></span>
       </div>
-      <div class="mt-nav-label">WORKSPACE</div>
       <nav class="mt-nav" aria-label="HRM modules">
-        {% for item in nav_items %}
-          <a class="mt-nav-item{% if item.active %} is-active{% endif %}"
-             href="{% url item.url_name %}"
-             {% if item.active %}aria-current="page"{% endif %}>
-            <span class="mt-nav-glyph" aria-hidden="true">{{ item.icon }}</span><span>{{ item.label }}</span>
-          </a>
+        {% for group in nav_groups %}
+          {% if group.key == "management" %}
+            <details class="mt-nav-group" {% if group.expanded %}open{% endif %}>
+              <summary class="mt-nav-group-title{% if group.active %} has-active{% endif %}">
+                <span class="mt-nav-glyph" aria-hidden="true">M</span>
+                <span>{{ group.label }}</span>
+                <span class="mt-nav-caret" aria-hidden="true"></span>
+              </summary>
+              <div class="mt-nav-group-children">
+                {% for item in group.items %}
+                  <a class="mt-nav-item mt-nav-child{% if item.active %} is-active{% endif %}"
+                     href="{% url item.url_name %}"
+                     {% if item.active %}aria-current="page"{% endif %}>
+                    <span class="mt-nav-glyph" aria-hidden="true">{{ item.icon }}</span>
+                    <span>{{ item.label }}</span>
+                  </a>
+                {% endfor %}
+              </div>
+            </details>
+          {% else %}
+            <div class="mt-nav-label">WORKSPACE</div>
+            {% for item in group.items %}
+              <a class="mt-nav-item{% if item.active %} is-active{% endif %}"
+                 href="{% url item.url_name %}"
+                 {% if item.active %}aria-current="page"{% endif %}>
+                <span class="mt-nav-glyph" aria-hidden="true">{{ item.icon }}</span>
+                <span>{{ item.label }}</span>
+              </a>
+            {% endfor %}
+          {% endif %}
         {% endfor %}
       </nav>
       <div class="mt-sidefoot">
@@ -54,8 +77,21 @@
       <details class="mt-mobile-menu">
         <summary>☰ &nbsp; Metrotech HRM Menu</summary>
         <nav aria-label="Mobile navigation">
-          {% for item in nav_items %}
-            <a href="{% url item.url_name %}" {% if item.active %}aria-current="page"{% endif %}>{{ item.label }}</a>
+          {% for group in nav_groups %}
+            {% if group.key == "management" %}
+              <details class="mt-mobile-group" {% if group.expanded %}open{% endif %}>
+                <summary>{{ group.label }}</summary>
+                {% for item in group.items %}
+                  <a class="mt-mobile-child" href="{% url item.url_name %}"
+                     {% if item.active %}aria-current="page"{% endif %}>{{ item.label }}</a>
+                {% endfor %}
+              </details>
+            {% else %}
+              {% for item in group.items %}
+                <a href="{% url item.url_name %}"
+                   {% if item.active %}aria-current="page"{% endif %}>{{ item.label }}</a>
+              {% endfor %}
+            {% endif %}
           {% endfor %}
         </nav>
       </details>

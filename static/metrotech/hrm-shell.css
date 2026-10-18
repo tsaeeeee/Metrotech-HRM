@@ -207,3 +207,18 @@ td { padding:15px; border-top:1px solid #edf1f6; color:#5b6d84 }
 .mt-site-form .mt-shift-checkbox { max-height:250px; overflow-y:auto }
 .mt-worksite-select { margin:12px 0 18px; max-width:540px }
 .mt-worksite-select select { width:100%; max-width:540px; padding:11px 12px; background:white; border:1px solid #d3dfeb; border-radius:8px; color:#263e57 }
+
+/* Owner-only Management group; compact on desktop and mobile. */
+.mt-sidebar .mt-nav { min-height:0; overflow-y:auto; padding-bottom:8px; }
+.mt-nav-group { margin-top:15px; border-top:1px solid var(--line); padding-top:13px; }
+.mt-nav-group-title { display:flex; gap:12px; align-items:center; min-height:39px; padding:8px 12px; cursor:pointer; list-style:none; border-radius:9px; font-weight:700; color:#3b5979; font-size:13px; }
+.mt-nav-group-title::-webkit-details-marker { display:none; }
+.mt-nav-group-title:hover, .mt-nav-group-title.has-active { background:#edf3fb; color:#1e579b; }
+.mt-nav-caret { display:block; width:8px; height:8px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(45deg); margin-left:auto; transition:transform .15s; }
+.mt-nav-group[open] .mt-nav-caret { transform:rotate(225deg); }
+.mt-nav-group-children { padding:4px 0 0 13px; display:flex; flex-direction:column; gap:3px; }
+.mt-nav-child { font-size:12px; padding:9px 10px; }
+.mt-mobile-group summary { list-style:none; cursor:pointer; padding:11px 15px; font-weight:700; background:#f1f5fb; border-radius:8px; margin:8px 0 4px; }
+.mt-mobile-group summary::-webkit-details-marker { display:none; }
+.mt-mobile-group[open] summary { color:#20588e; }
+.mt-mobile-group .mt-mobile-child { padding-left:27px; }
