@@ -1090,3 +1090,54 @@ class MetrotechCompactNavigationTests(SimpleTestCase):
         self.assertIn('class="mt-nav-group"', html)
         self.assertIn('class="mt-mobile-group"', html)
         self.assertIn("{% for group in nav_groups %}", html)
+
+
+class MetrotechSyntheticQaAccessTests(SimpleTestCase):
+    def test_only_explicit_qa_badge_and_nonroutable_email(self):
+        from types import SimpleNamespace
+        from metrotech.punch.management.commands.qa_employee_access import is_synthetic_qa_identity
+        employee = SimpleNamespace(
+            pk=7, badge_id="QA-ATT-001", email="qa-attendance@example.invalid"
+        )
+        user = SimpleNamespace(
+            pk=22, username="qa-attendance@example.invalid",
+            email="qa-attendance@example.invalid",
+            is_superuser=False, is_staff=False, employee_get_id=7,
+        )
+        self.assertTrue(is_synthetic_qa_identity(employee, user))
+        for bad_employee in (
+            SimpleNamespace(pk=7, badge_id="TEST-001", email=employee.email),
+            SimpleNamespace(pk=7, badge_id="QA-ATT-001", email="real@company.com"),
+        ):
+            self.assertFalse(is_synthetic_qa_identity(bad_employee, user))
+        user.is_staff = True
+        self.assertFalse(is_synthetic_qa_identity(employee, user))
+
+    def test_readiness_needs_active_linked_employee_shift_and_site(self):
+        from types import SimpleNamespace
+        from metrotech.punch.management.commands.qa_employee_access import qa_readiness
+        user = SimpleNamespace(
+            pk=9, username="qa-check@example.invalid", email="qa-check@example.invalid",
+            is_superuser=False, is_staff=False, employee_get_id=4,
+        )
+        employee = SimpleNamespace(
+            pk=4, badge_id="QA-CHECK", email="qa-check@example.invalid",
+            is_active=True, employee_user_id_id=9,
+            employee_work_info=SimpleNamespace(company_id=1, shift_id=2)
+        )
+        self.assertEqual(qa_readiness(employee, user, site_count=1), [])
+        self.assertTrue(qa_readiness(employee, user, site_count=0))
+        self.assertTrue(qa_readiness(employee, user, site_count=1, group_count=1))
+        employee.is_active = False
+        self.assertTrue(qa_readiness(employee, user, site_count=1))
+
+    def test_synthetic_qa_activation_is_never_default(self):
+        from django.core.management.base import CommandError
+        from metrotech.punch.management.commands.qa_employee_access import Command
+        command = Command()
+        with self.assertRaises(CommandError):
+            command.handle(employee_id=3, activate=True,
+                           deactivate=False, confirm_synthetic_qa=False)
+        with self.assertRaises(CommandError):
+            command.handle(employee_id=3, activate=False,
+                           deactivate=True, confirm_synthetic_qa=False)
