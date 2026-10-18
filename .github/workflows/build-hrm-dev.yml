@@ -54,6 +54,11 @@ jobs:
       - name: Compile Metrotech Python modules
         run: python -m compileall -q metrotech/ui metrotech/punch metrotech/security
 
+      - name: Validate HRM-only database maintenance scripts
+        run: |
+          bash -n metrotech/deploy/upgrade-dev.sh
+          bash -n metrotech/deploy/prepare-clean-hrm-dev.sh
+
       - name: Build image for security regression tests
         uses: docker/build-push-action@v6
         with:
