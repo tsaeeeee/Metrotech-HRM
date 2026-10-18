@@ -873,7 +873,10 @@ def login_user(request):
 
         login(request, user)
 
-        messages.success(request, _("Login successful."))
+        # Metrotech navigates directly to the dashboard; no success flash
+        # should be left behind to reappear on a later login screen.
+        if not getattr(settings, "METROTECH_UI_ENABLED", False):
+            messages.success(request, _("Login successful."))
 
         # Ensure `next_url` is a safe local URL
         if not url_has_allowed_host_and_scheme(
