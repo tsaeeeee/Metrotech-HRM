@@ -1161,6 +1161,10 @@ class MetrotechEmsVisualParityTests(SimpleTestCase):
         self.assertEqual(info["display"], "standalone")
         self.assertEqual(icon_png(request, 192)["Content-Type"], "image/png")
         self.assertEqual(icon_png(request, 512)["Content-Type"], "image/png")
+        from io import BytesIO
+        from PIL import Image
+        icon = Image.open(BytesIO(icon_png(request, 192).content)).convert("RGBA")
+        self.assertIsNotNone(icon.getbbox(), "PWA icon must render actual brand pixels")
         self.assertIn(b"#17A0B7", icon_svg(request).content)
 
     def test_preview_labels_removed_from_rendered_shell_source(self):
@@ -1239,3 +1243,24 @@ class MetrotechPersonalStagedTimesheetTests(SimpleTestCase):
         self.assertEqual(staged_duration(SimpleNamespace(
             clock_in_at=begin, clock_out_at=begin - timedelta(minutes=1)
         )), 0)
+
+
+class MetrotechQaHrAccessTests(SimpleTestCase):
+    def test_only_synthetic_nonprivileged_hr_account_qualifies(self):
+        from types import SimpleNamespace
+        from metrotech.punch.management.commands.qa_hr_admin_access import (
+            is_qa_hr, HR_PERMISSIONS
+        )
+        person = SimpleNamespace(
+            badge_id="QA-HR-001", email="qa-hr@example.invalid",
+            employee_user_id_id=13,
+        )
+        account = SimpleNamespace(
+            pk=13, email="qa-hr@example.invalid", username="qa-hr@example.invalid",
+            is_superuser=False, is_staff=False,
+        )
+        self.assertTrue(is_qa_hr(person, account))
+        account.is_superuser = True
+        self.assertFalse(is_qa_hr(person, account))
+        self.assertNotIn("payroll.view_payslip", HR_PERMISSIONS)
+        self.assertNotIn("auth.add_user", HR_PERMISSIONS)
