@@ -62,7 +62,7 @@ def navigation_for(user, selected):
     allowed = allowed_sections(user)
     is_owner = bool(getattr(user, "is_superuser", False))
     ordered = ("dashboard", "employees", "attendance", "leave",
-               "timesheets", "schedules", "organization", "worksites")
+               "timesheets", "organization", "worksites", "schedules")
     return [
         {
             "key": key,
