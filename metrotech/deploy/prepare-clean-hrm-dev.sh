@@ -5,7 +5,8 @@ set -Eeuo pipefail
 umask 077
 cd /opt/metrotech-hrm
 
-mode="${1:---inspect}"
+mode="${1:-}"
+if [[ -z "$mode" ]]; then mode="--inspect"; fi
 if [[ "$mode" != "--inspect" && "$mode" != "--apply" ]]; then
   echo "Usage: bash metrotech/deploy/prepare-clean-hrm-dev.sh [--inspect|--apply]" >&2
   exit 2
