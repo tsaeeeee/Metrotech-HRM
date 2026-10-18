@@ -89,3 +89,24 @@ class LegacyGuardMiddlewareTests(SimpleTestCase):
         response = self.middleware(self.factory.post("/payroll/send/"))
         self.assertEqual(response.status_code, 200)
         self.get_response.assert_called_once()
+
+
+class MetrotechLoginRedirectTests(SimpleTestCase):
+    def test_login_required_redirect_points_to_allowed_slash_route(self):
+        from urllib.parse import urlsplit
+        from django.conf import settings
+        from django.contrib.auth.models import AnonymousUser
+        from django.urls import reverse
+        from metrotech.ui.organization import organization_index
+
+        request = RequestFactory().get("/metrotech/organization/")
+        request.user = AnonymousUser()
+        response = organization_index(request)
+
+        self.assertEqual(response.status_code, 302)
+        target = urlsplit(response["Location"])
+        self.assertEqual(settings.LOGIN_URL, reverse("login"))
+        self.assertEqual(target.path, "/login/")
+        self.assertEqual(target.query, "next=/metrotech/organization/")
+        self.assertTrue(is_permitted_path(target.path, "GET"))
+        self.assertFalse(is_permitted_path("/login", "GET"))
