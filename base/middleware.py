@@ -248,13 +248,25 @@ class CompanyMiddleware:
         """
         try:
             user = request.user.employee_get
-        except Exception:
+        except (AttributeError, Employee.DoesNotExist):
+            user = None
+
+        # First-time Metrotech Owner has no Employee until organization setup.
+        # All regular users still require the existing linked Employee profile.
+        owner_bootstrap = (
+            user is None
+            and getattr(settings, "METROTECH_UI_ENABLED", False)
+            and request.user.is_superuser
+            and request.user.is_active
+        )
+        if user is None and not owner_bootstrap:
             logout(request)
             messages.error(
                 request,
                 _("An employee related to this user's credentials does not exist."),
             )
-            return redirect("login/")
+            return redirect("login")
+
         user_company_id = getattr(
             getattr(user, "employee_work_info", None), "company_id", None
         )
@@ -414,7 +426,10 @@ class CompanyMiddleware:
         # ✅ Store in context
         set_selected_company(company_id)
         company_obj = self._get_company_obj(request, company_id)
-        self._set_company_session(request, company_obj)
+        session_response = self._set_company_session(request, company_obj)
+        if session_response is not None:
+            # Missing-Employee logout must halt the request, not be ignored.
+            return session_response
 
         return self.get_response(request)
 
