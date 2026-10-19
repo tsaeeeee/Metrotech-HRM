@@ -3,7 +3,7 @@
     "name": "metrotech/hrm",
     "type": "project",
     "description": "Independent Metrotech HR Management application",
-    "license": "UNLICENSED",
+    "license": "proprietary",
     "require": {
         "php": "^8.4.1",
         "laravel/framework": "^13.17"
