@@ -1,0 +1,114 @@
+@extends('layouts.app')
+
+@section('content')
+@php
+    $plural = $kind . 's';
+    $editing = $record->exists;
+    $selectedActive = old('is_active', $record->is_active ?? true);
+@endphp
+<header class="page-header">
+    <a href="{{ route($plural . '.index') }}" class="back-link">← {{ ucfirst($plural) }}</a>
+    <h1>{{ $title }}</h1>
+</header>
+
+<div class="panel form-panel">
+    @if ($errors->any())
+        <div class="message error" role="alert">
+            <strong>Please review the highlighted fields.</strong>
+            <ul>@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>
+        </div>
+    @endif
+
+    <form method="POST" action="{{ $editing ? route($plural . '.update', $record) : route($plural . '.store') }}">
+        @csrf
+        @if($editing) @method('PATCH') @endif
+
+        <div class="form-grid">
+            @if ($kind === 'department')
+                <div class="field">
+                    <label for="code">Department Code</label>
+                    <input id="code" name="code" type="text" value="{{ old('code', $record->code) }}"
+                           pattern="[A-Z0-9_-]+" maxlength="32" placeholder="OPERATIONS" required>
+                </div>
+                <div class="field">
+                    <label for="name">Department Name</label>
+                    <input id="name" name="name" type="text" value="{{ old('name', $record->name) }}"
+                           maxlength="120" placeholder="Operations" required>
+                </div>
+            @elseif ($kind === 'position')
+                <div class="field">
+                    <label for="department_id">Department</label>
+                    <div class="select-wrap">
+                        <select id="department_id" name="department_id" required>
+                            <option value="">Select Department</option>
+                            @foreach($departments as $department)
+                                <option value="{{ $department->id }}" @selected((string) old('department_id', $record->department_id) === (string) $department->id)>{{ $department->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="name">Position Name</label>
+                    <input id="name" name="name" type="text" value="{{ old('name', $record->name) }}" maxlength="120" required>
+                </div>
+            @else
+                <div class="field">
+                    <label for="code">Worksite Code</label>
+                    <input id="code" name="code" type="text" value="{{ old('code', $record->code) }}"
+                           pattern="[A-Z0-9_-]+" maxlength="32" placeholder="SITE_JKT01" required>
+                </div>
+                <div class="field">
+                    <label for="name">Worksite Name</label>
+                    <input id="name" name="name" type="text" value="{{ old('name', $record->name) }}" maxlength="140" required>
+                </div>
+                <div class="field field-full">
+                    <label for="address">Address</label>
+                    <textarea id="address" name="address" rows="2" maxlength="300">{{ old('address', $record->address) }}</textarea>
+                </div>
+                <div class="field">
+                    <label for="latitude">Latitude</label>
+                    <input id="latitude" name="latitude" type="number" min="-90" max="90" step="any"
+                           value="{{ old('latitude', $record->latitude) }}" required>
+                </div>
+                <div class="field">
+                    <label for="longitude">Longitude</label>
+                    <input id="longitude" name="longitude" type="number" min="-180" max="180" step="any"
+                           value="{{ old('longitude', $record->longitude) }}" required>
+                </div>
+                <div class="field">
+                    <label for="geofence_radius_m">Allowed Radius (m)</label>
+                    <input id="geofence_radius_m" name="geofence_radius_m" type="number" min="50" max="1000"
+                           value="{{ old('geofence_radius_m', $record->geofence_radius_m) }}" required>
+                </div>
+                <div class="field">
+                    <label for="max_accuracy_m">Maximum GPS Error (m)</label>
+                    <input id="max_accuracy_m" name="max_accuracy_m" type="number" min="10" max="500"
+                           value="{{ old('max_accuracy_m', $record->max_accuracy_m) }}" required>
+                </div>
+                <div class="field">
+                    <label for="timezone">Timezone</label>
+                    <div class="select-wrap">
+                        <select name="timezone" id="timezone" required>
+                            @foreach(['Asia/Jakarta'=>'WIB — Jakarta','Asia/Makassar'=>'WITA — Makassar','Asia/Jayapura'=>'WIT — Jayapura'] as $timezone => $label)
+                                <option value="{{ $timezone }}" @selected(old('timezone', $record->timezone) === $timezone)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+            @endif
+            <div class="field field-full">
+                <label for="is_active">Status</label>
+                <div class="toggle-row">
+                    <input type="hidden" name="is_active" value="0">
+                    <input type="checkbox" id="is_active" name="is_active" value="1" @checked((bool) $selectedActive)>
+                    <label for="is_active">Active</label>
+                </div>
+            </div>
+        </div>
+        <div class="form-actions">
+            <a href="{{ route($plural . '.index') }}" class="button button-outline">Cancel</a>
+            <button type="submit" class="button button-primary">{{ $editing ? 'Save Changes' : 'Add ' . ucfirst($kind) }}</button>
+        </div>
+    </form>
+</div>
+@endsection

@@ -11,7 +11,7 @@
 </head>
 <body class="hrm-app">
     <a href="#main-content" class="skip-link">Skip to content</a>
-
+    @php $role = auth()->user()->role; @endphp
     <header class="topbar">
         <div class="topbar-inner">
             <a href="{{ route('dashboard') }}" class="brand" aria-label="Metrotech HRM Dashboard">
@@ -19,11 +19,10 @@
                 <span class="brand-divider" aria-hidden="true"></span>
                 <span class="brand-product">HRM</span>
             </a>
-
             <div class="topbar-right">
                 <div class="account" title="{{ auth()->user()->email }}">
                     <span class="account-name">{{ auth()->user()->name }}</span>
-                    <span class="account-role">{{ \App\Support\Roles::label(auth()->user()->role) }}</span>
+                    <span class="account-role">{{ \App\Support\Roles::label($role) }}</span>
                 </div>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
@@ -36,21 +35,31 @@
     <div class="app-body">
         <aside class="sidebar" aria-label="Main navigation">
             <nav class="sidebar-nav">
-                <a href="{{ route('dashboard') }}" class="nav-link current" aria-current="page">
+                <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard.*') ? 'current' : '' }}"
+                   @if(request()->routeIs('dashboard.*')) aria-current="page" @endif>
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <rect x="3" y="3" width="7" height="7" rx="1"></rect>
-                        <rect x="14" y="3" width="7" height="7" rx="1"></rect>
-                        <rect x="3" y="14" width="7" height="7" rx="1"></rect>
-                        <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                        <rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                        <rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect>
                     </svg>
                     Dashboard
                 </a>
+                @if(in_array($role, [\App\Support\Roles::HR_ADMIN, \App\Support\Roles::EXECUTIVE], true))
+                    <div class="nav-label">Organization</div>
+                    <a href="{{ route('departments.index') }}" class="nav-link {{ request()->routeIs('departments.*') ? 'current' : '' }}"
+                       @if(request()->routeIs('departments.*')) aria-current="page" @endif>Departments</a>
+                    <a href="{{ route('positions.index') }}" class="nav-link {{ request()->routeIs('positions.*') ? 'current' : '' }}"
+                       @if(request()->routeIs('positions.*')) aria-current="page" @endif>Positions</a>
+                @endif
+                @if(in_array($role, [\App\Support\Roles::HR_ADMIN, \App\Support\Roles::EXECUTIVE, \App\Support\Roles::TEAM_LEAD], true))
+                    <div class="nav-label">Operations</div>
+                    <a href="{{ route('worksites.index') }}" class="nav-link {{ request()->routeIs('worksites.*') ? 'current' : '' }}"
+                       @if(request()->routeIs('worksites.*')) aria-current="page" @endif>Worksites</a>
+                @endif
             </nav>
             <div class="sidebar-bottom">
                 <span class="environment">Development · v1</span>
             </div>
         </aside>
-
         <main id="main-content" class="main">
             @yield('content')
         </main>
