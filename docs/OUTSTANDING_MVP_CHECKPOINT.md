@@ -11,6 +11,15 @@
 
 Each issue contains implementation checkboxes and tests. Close an issue only after CI **and** a documented VM/browser acceptance run. Individual tasks must not be marked complete merely because schema or UI mockup exists.
 
+## Hotfix & Monthly Roster Planner implementation — pending VM/browser QA
+
+- **Activation hotfix:** `/activate/{token}` no longer uses the guest-only route group; a signed-in HR account sees an explicit safe account-switch screen. Viewing an invitation does NOT consume it. Activation consumes the token only after a valid password is submitted while signed out. An already expired/used token still requires HR to issue a new link.
+- **Monthly Roster Planner:** [GitHub issue #4](https://github.com/tsaeeeee/Metrotech-HRM/issues/4). Spreadsheet-style monthly team grid, selectable code per day, real counts and hours, OFF/ONCALL marks, bulk date-range fill, MS worksite policy and overnight/overlap checks.
+- **Database:** migration `2026_10_19_000007_create_roster_day_marks` creates ONLY a new table. Backup SQLite before deployment. Old weekly Roster and Shift Templates remain in place.
+- **ONCALL/OFF semantics:** labels are non-working 0h entries; not attendance sessions and do not count toward 8-hour Mobile shifts. Day-mark writes and cancellations are audited; changes to a shift with attendance evidence are denied by the planner.
+- **UI scope deliberately postponed:** drag-to-select cells, public holiday coloring, automated generation, per-month backup team and month notes are not built in this initial grid. Range-fill for a single employee is supported instead.
+- **Acceptance still needed:** reissue an unused link for the previously failed dummy activation (the old link may really be used/expired), test activation both inside and outside HR session, test grid MS worksite and OFF/ONCALL in browser, check Employee schedule reflects planner. Do not close Batch 1 or Issue #4 before browser verification.
+
 ## Existing foundation (not outstanding)
 
 | Area | Baseline status | Notes |
