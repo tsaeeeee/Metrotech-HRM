@@ -2,7 +2,7 @@
 
 Internal HR management platform for PT Metro Tech Global.
 
-**Status:** independent Laravel 13 foundation for development only. Initial authentication, four role dashboards, branded Blade UI and isolated Docker POC are implemented. Attendance, worksite scheduling, timesheets and payroll are **not implemented yet**.
+**Status:** independent Laravel 13 development POC. Authentication, four role dashboards, Organization master data, Worksite registry, and a consistent Metrotech UI are implemented. Employee onboarding, GPS attendance, shift assignments, timesheets and payroll are **not implemented yet**.
 
 ## Branch policy
 - `main`: safe repository landing branch, historical scaffolding.
@@ -16,6 +16,9 @@ The separate Attendly instance deployed on the dev VM is a reference POC only. N
 - No self-registration; no hardcoded default admin password or default demo data.
 - `hrm:admin` interactive bootstrap, minimum 12-character password.
 - Four server-side role scopes: `executive`, `hr_admin`, `team_lead`, `employee`.
+- HR/Admin create/edit/activate/archive Department, Position (linked to Department), and Worksite (coordinates, GPS radius/accuracy, timezone); Executive read-only.
+- Master data edit actions are audit-logged. Team Lead and Employee cannot read the unscoped company master registry.
+- HR/Executive dashboards show actual counts for master records.
 - Each role gets a separate dashboard endpoint, with other role routes returning HTTP 403.
 - Original Metrotech logo/favicon referenced from the owned EMS design system; local CSS, no browser UI CDN.
 - Automated auth/role unit and feature tests via GitHub Actions.
@@ -65,3 +68,27 @@ The Compose service is intentionally bound to `127.0.0.1:18091`; publish it thro
 
 ## Security and sensitive data
 Never commit real employee photos, GPS coordinates, salaries, backups or credentials. POC has not passed a security audit. Shift/night-shift logic, evidence retention and role-specific payroll access are planned but not delivered.
+
+
+## Updating a running v1 development VM
+
+Existing `/opt/metrotech-hrm-v1/.env` and SQLite file must be preserved. If the local tracked `compose.v1.yml` was adjusted to a public port, leave it unchanged during this update. Do not reset database or recreate admin.
+
+```bash
+cd /opt/metrotech-hrm-v1
+git status --short
+git fetch origin feature/hrm-v1-foundation
+git merge --ff-only origin/feature/hrm-v1-foundation
+
+# Backup the SQLite database before migration; do not commit the backup.
+mkdir -p /opt/metrotech-hrm-v1-backups
+cp -a database/database.sqlite "/opt/metrotech-hrm-v1-backups/hrm-before-masterdata-$(date +%Y%m%d-%H%M%S).sqlite"
+
+docker compose -f compose.v1.yml build app
+docker compose -f compose.v1.yml run --rm --no-deps app php artisan migrate --force
+docker compose -f compose.v1.yml up -d --no-build app
+docker compose -f compose.v1.yml ps
+curl -I --max-time 15 http://127.0.0.1:18091/login
+```
+
+This is development only: the current publicly accessible HTTP server has **no TLS**; password and session transport are exposed. Do not use real HR data or reuse work account passwords until HTTPS and production serving are configured.
