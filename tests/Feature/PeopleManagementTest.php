@@ -197,4 +197,29 @@ class PeopleManagementTest extends TestCase
         }
         $this->assertDatabaseCount('employees', 0);
     }
+
+    public function test_hr_can_open_employee_and_team_forms_without_template_errors(): void
+    {
+        $position = $this->position();
+        $team = Team::query()->create([
+            'code' => 'MOBILE', 'name' => 'Mobile Team', 'policy_type' => 'mobile',
+        ]);
+
+        $employee = Employee::query()->create([
+            'employee_number' => 'MT0009', 'full_name' => 'Demo Engineer',
+            'work_email' => 'demo9@example.invalid', 'position_id' => $position->id,
+        ]);
+        $employee->memberships()->create(['team_id' => $team->id, 'started_at' => now()]);
+
+        $this->actingAs($this->hr());
+
+        $this->get(route('employees.index'))->assertOk()->assertSeeText('Demo Engineer');
+        $this->get(route('employees.create'))->assertOk()->assertSeeText('Assigned Team');
+        $this->get(route('employees.edit', $employee))->assertOk()->assertSeeText('Demo Engineer');
+        $this->get(route('teams.index'))->assertOk()->assertSeeText('Mobile Team');
+        $this->get(route('teams.create'))->assertOk()->assertSeeText('Attendance Policy');
+        $this->get(route('teams.edit', $team))->assertOk()->assertSeeText('Mobile Team');
+        $this->get(route('dashboard.hr'))->assertOk()->assertSeeText('Employees');
+    }
+
 }
