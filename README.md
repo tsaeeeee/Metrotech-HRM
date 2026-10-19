@@ -1,37 +1,67 @@
-# Metrotech HRM
+# Metrotech HRM v1
 
-Internal HR management platform for **PT Metro Tech Global**.
+Internal HR management platform for PT Metro Tech Global.
 
-## Current status
-**v1 independently authored foundation — documentation and workflow design only. Not deployed, and not ready for real employee data.**
+**Status:** independent Laravel 13 foundation for development only. Initial authentication, four role dashboards, branded Blade UI and isolated Docker POC are implemented. Attendance, worksite scheduling, timesheets and payroll are **not implemented yet**.
 
-This project is being rebuilt as a small, modular Laravel application with code authored specifically for Metrotech. The existing [Attendly](https://github.com/yogaarisp/attendly) installation on the Metrotech development VM is used only as a **functional reference and evaluation POC**, not as imported source. Upstream licensing is not sufficiently established for us to rely on copying its code.
+## Branch policy
+- `main`: safe repository landing branch, historical scaffolding.
+- `metrotech-dev`: archived legacy Horilla implementation. Do not merge to or deploy as HRM v1.
+- `feature/hrm-v1-foundation`: independently authored Metrotech Laravel v1 and specification.
 
-### Branches
-- `main`: minimal landing branch; preserve existing historical commits.
-- `metrotech-dev`: **legacy Horilla** source and CI. **Do not deploy or merge it into v1**.
-- `feature/hrm-v1-foundation`: independent Metrotech v1 architecture and product documentation. Source scaffolding will follow review.
+The separate Attendly instance deployed on the dev VM is a reference POC only. No Attendly source or demo records are imported. Laravel framework/starter files are from the official `laravel/laravel` 13.x skeleton (MIT); Metrotech source is private and proprietary.
 
-Legacy GitHub Actions in `.github/workflows/build-hrm-dev.yml` target only the historical `metrotech-dev` branch and are **not** the build pipeline for v1.
+## Delivered
+- Email/password authentication and POST logout with CSRF and rate limiting.
+- No self-registration; no hardcoded default admin password or default demo data.
+- `hrm:admin` interactive bootstrap, minimum 12-character password.
+- Four server-side role scopes: `executive`, `hr_admin`, `team_lead`, `employee`.
+- Each role gets a separate dashboard endpoint, with other role routes returning HTTP 403.
+- Original Metrotech logo/favicon referenced from the owned EMS design system; local CSS, no browser UI CDN.
+- Automated auth/role unit and feature tests via GitHub Actions.
+- One isolated Docker service, SQLite mount, loopback-only port `18091` (NOT the existing Attendly service on `18089`).
 
-### Agreed operational policies
-- Organization: Department → Position → Employee; Teams and permissions are separate.
-- Executive dashboard for authorized corporate oversight; payroll access is separately restricted.
-- MS Team: assigned shift and worksite required; GPS geofence applies to Clock In and Clock Out.
-- Mobile Team: location-flexible, but selfie and GPS mandatory for both punches; **minimum eight elapsed hours including breaks**.
-- Early Clock Out is recorded and flagged, not blocked; overnight shifts supported.
-- Weekly timesheet review and approval, then leave, payroll reports and payslips.
-- Clean, consistent EMS/WMS-like Metrotech UI; no generic Attendly assets or source code.
+## Deploy on Metrotech Dev VM (after CI passes)
 
-### Documentation
-- [Product specification](docs/PRODUCT_SPEC.md)
-- [Architecture and schema](docs/ARCHITECTURE.md)
-- [UI direction](docs/DESIGN_SYSTEM.md)
-- [Implementation milestones and acceptance tests](docs/IMPLEMENTATION_PLAN.md)
+These steps create **a new directory**. The existing Attendly POC and Horilla stacks are untouched.
 
-## Safety and licensing
-Never commit environment secrets, real employee selfies, GPS traces, salary data, payslips, SQLite data files, or backups.
+```bash
+cd /opt
+git clone --branch feature/hrm-v1-foundation https://github.com/tsaeeeee/Metrotech-HRM.git metrotech-hrm-v1
+cd /opt/metrotech-hrm-v1
+cp .env.example .env
+chmod 600 .env
+python3 - <<'PY'
+from pathlib import Path
+import secrets, base64
+p = Path('.env')
+key = 'base64:' + base64.b64encode(secrets.token_bytes(32)).decode()
+rows = p.read_text().splitlines()
+p.write_text('\n'.join(('APP_KEY='+key) if x.startswith('APP_KEY=') else x for x in rows)+'\n')
+p.chmod(0o600)
+print('APP_KEY created locally')
+PY
+touch database/database.sqlite
+docker compose -f compose.v1.yml config --quiet
+docker compose -f compose.v1.yml build app
+docker compose -f compose.v1.yml run --rm --no-deps app php artisan migrate --force
+docker compose -f compose.v1.yml run --rm --no-deps app php artisan hrm:admin
+docker compose -f compose.v1.yml up -d --no-build app
+docker compose -f compose.v1.yml ps
+curl -I --max-time 10 http://127.0.0.1:18091/login
+```
 
-Existing Attendly POC uses HTTP IP:port and PHP built-in server for evaluation only. It is **not** suitable for HR production. Use HTTPS, backed-up persistent storage, access controls, proper PHP serving, and privacy safeguards before any real use.
+**Admin bootstrap:** `hrm:admin` prompts interactively for display name, email, password and confirmation. Do not share the password in chat or put it into shell history.
 
-Software, libraries, icons and Metrotech brand assets must be imported with appropriate licenses/permissions. The user-owned application's licensing will be decided independently of upstream projects.
+The Compose service is intentionally bound to `127.0.0.1:18091`; publish it through an HTTPS reverse proxy with access restrictions before remote/mobile testing. **Do not expose plain HTTP IP:port publicly to log in or store HR evidence.**
+
+`php artisan serve` is strictly a development POC runtime, not a production web server. For actual production, use a suitable HTTP server with PHP-FPM, secure cookies, TLS, limits, monitoring and backups. Dependencies are currently resolved on installation; a reviewed `composer.lock` must be committed before production.
+
+## Design and scope
+- [Agreed product rules](docs/PRODUCT_SPEC.md)
+- [Modular architecture](docs/ARCHITECTURE.md)
+- [Metrotech UI direction](docs/DESIGN_SYSTEM.md)
+- [Phased implementation](docs/IMPLEMENTATION_PLAN.md)
+
+## Security and sensitive data
+Never commit real employee photos, GPS coordinates, salaries, backups or credentials. POC has not passed a security audit. Shift/night-shift logic, evidence retention and role-specific payroll access are planned but not delivered.
