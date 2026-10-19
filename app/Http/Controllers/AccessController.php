@@ -10,6 +10,7 @@ use App\Support\AccessAudit;
 use App\Support\Roles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -30,13 +31,14 @@ class AccessController extends Controller
         ]);
     }
 
-    public function edit(Employee $employee): View
+    public function edit(Employee $employee): Response
     {
-        return view('access.edit', [
+        return response()->view('access.edit', [
             'title' => 'Employee Access',
             'employee' => $employee->load(['user.leadTeams', 'currentMembership.team', 'position.department']),
             'teams' => Team::query()->where('is_active', true)->orderBy('name')->get(),
-        ]);
+        ])->header('Cache-Control', 'no-store, private')
+          ->header('Referrer-Policy', 'no-referrer');
     }
 
     public function provision(Request $request, Employee $employee): RedirectResponse
@@ -110,6 +112,11 @@ class AccessController extends Controller
                 DB::table('sessions')->where('user_id', $user->id)->delete();
             }
 
+            if ($user->is_active) {
+                // Prevent unused setup links from later activating a disabled account.
+                EmployeeAccessInvitation::query()->where('user_id', $user->id)
+                    ->whereNull('used_at')->update(['used_at' => now()]);
+            }
             AccessAudit::record($user, 'updated', $old);
         });
 
