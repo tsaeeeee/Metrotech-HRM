@@ -511,3 +511,37 @@ a { color:var(--navy); }
 @media (prefers-reduced-motion:reduce) {
     *,*:before,*:after { scroll-behavior:auto !important; transition:none !important; animation:none !important; }
 }
+
+
+/* Access & onboarding — UI v2 */
+.access-intro { color:#8190a4; font-size:12px; margin:-10px 0 21px; }
+.access-columns { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(260px,.85fr); align-items:start; gap:18px; }
+.access-columns .form-panel { max-width:none; }
+.access-person { display:flex; gap:13px; align-items:center; margin-bottom:24px; padding-bottom:22px; border-bottom:1px solid #edf1f8; }
+.access-person .account-avatar { width:45px; height:45px; font-size:18px; }
+.access-person h2 { font-size:16px; color:#203757; }
+.access-person p { font-size:12px; color:#8191a5; margin-top:3px; overflow-wrap:anywhere; }
+.access-section-title { font-size:15px; color:#213951; margin-bottom:8px; }
+.access-muted { font-size:12px; color:#8291a3; line-height:1.7; margin-bottom:18px; }
+.access-team-fieldset { margin:4px 0; border:1px solid var(--line); border-radius:10px; padding:15px; min-width:0; }
+.access-team-fieldset legend { font-size:12px; font-weight:750; color:#49627e; padding:0 7px; }
+.access-team-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:6px; }
+.access-team-options label { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:12px; color:#475c76; cursor:pointer; }
+.access-team-options label span { color:#8da0b4; font-size:10px; }
+.access-team-options input { accent-color:#1467c1; width:15px; height:15px; }
+.access-help { padding:24px; display:grid; gap:16px; font-size:12px; color:#6f7d91; }
+.access-help h2 { font-size:15px; color:#243e5a; }
+.access-help p { line-height:1.75; }
+.access-help strong { color:#30517a; }
+.access-renew { border-top:1px solid var(--line); margin-top:25px; padding-top:21px; display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+.access-renew small { color:#8493a8; max-width:330px; font-size:11px; }
+.invite-reveal { margin-bottom:22px; background:#edf7ff; border:1px solid #c6e3fc; border-radius:12px; padding:16px; color:#244e81; }
+.invite-reveal strong { font-size:13px; }
+.invite-reveal p { font-size:11px; margin:8px 0 13px; line-height:1.6; }
+.invite-reveal .field input { font-size:11px; color:#2b5e93; }
+.access-profile-panel { max-width:740px; padding:24px; }
+.access-profile-panel .details { padding:0; }
+.access-profile-panel .details > div { grid-template-columns:140px minmax(0,1fr); }
+.profile-footer { border-top:1px solid var(--line); margin-top:15px; padding-top:18px; }
+@media(max-width:900px){.access-columns { grid-template-columns:1fr; } }
+@media(max-width:540px){.access-team-options { grid-template-columns:1fr; }.access-help { padding:18px; }}

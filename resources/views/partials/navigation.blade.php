@@ -35,3 +35,28 @@
         @include('partials.icon', ['name' => 'calendar']) <span>Shift Roster</span>
     </a>
 @endif
+
+@if($role === \App\Support\Roles::HR_ADMIN)
+    <div class="nav-label">Administration</div>
+    <a href="{{ route('access.index') }}" class="nav-link {{ request()->routeIs('access.*') ? 'current' : '' }}"
+       @if(request()->routeIs('access.*')) aria-current="page" @endif>
+        @include('partials.icon', ['name' => 'shield']) <span>User Access</span>
+    </a>
+@endif
+@if(in_array($role, [\App\Support\Roles::EMPLOYEE, \App\Support\Roles::TEAM_LEAD], true))
+    <div class="nav-label">My Workspace</div>
+    <a href="{{ route('my.profile') }}" class="nav-link {{ request()->routeIs('my.profile') ? 'current' : '' }}"
+       @if(request()->routeIs('my.profile')) aria-current="page" @endif>
+        @include('partials.icon', ['name' => 'users']) <span>My Profile</span>
+    </a>
+    <a href="{{ route('my.schedule') }}" class="nav-link {{ request()->routeIs('my.schedule') ? 'current' : '' }}"
+       @if(request()->routeIs('my.schedule')) aria-current="page" @endif>
+        @include('partials.icon', ['name' => 'calendar']) <span>My Schedule</span>
+    </a>
+    @if($role === \App\Support\Roles::TEAM_LEAD)
+        <a href="{{ route('team.schedule') }}" class="nav-link {{ request()->routeIs('team.schedule') ? 'current' : '' }}"
+           @if(request()->routeIs('team.schedule')) aria-current="page" @endif>
+            @include('partials.icon', ['name' => 'layers']) <span>Team Schedule</span>
+        </a>
+    @endif
+@endif
