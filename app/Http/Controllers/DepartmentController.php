@@ -1,0 +1,81 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Department;
+use App\Support\MasterAudit;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class DepartmentController extends Controller
+{
+    public function index(): View
+    {
+        return view('management.index', [
+            'title' => 'Departments',
+            'kind' => 'department',
+            'records' => Department::query()->orderBy('name')->paginate(20),
+        ]);
+    }
+
+    public function create(): View
+    {
+        return view('management.form', [
+            'title' => 'Add Department',
+            'kind' => 'department',
+            'record' => new Department(['is_active' => true]),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->validated($request);
+
+        DB::transaction(function () use ($data): void {
+            $model = Department::query()->create($data);
+            MasterAudit::record($model, 'created');
+        });
+
+        return redirect()->route('departments.index')->with('success', 'Department added.');
+    }
+
+    public function edit(Department $department): View
+    {
+        return view('management.form', [
+            'title' => 'Edit Department',
+            'kind' => 'department',
+            'record' => $department,
+        ]);
+    }
+
+    public function update(Request $request, Department $department): RedirectResponse
+    {
+        $data = $this->validated($request, $department);
+
+        DB::transaction(function () use ($data, $department): void {
+            $before = $department->getAttributes();
+            $department->update($data);
+            MasterAudit::record($department, 'updated', $before);
+        });
+
+        return redirect()->route('departments.index')->with('success', 'Department updated.');
+    }
+
+    private function validated(Request $request, ?Department $department = null): array
+    {
+        return $request->validate([
+            'code' => [
+                'required', 'string', 'max:32', 'regex:/^[A-Z0-9_-]+$/',
+                Rule::unique('departments', 'code')->ignore($department?->id),
+            ],
+            'name' => [
+                'required', 'string', 'min:2', 'max:120',
+                Rule::unique('departments', 'name')->ignore($department?->id),
+            ],
+            'is_active' => ['required', 'boolean'],
+        ]);
+    }
+}

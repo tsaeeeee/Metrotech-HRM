@@ -2,6 +2,9 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DepartmentController;
+use App\Http\Controllers\PositionController;
+use App\Http\Controllers\WorksiteController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
@@ -27,4 +30,29 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('/employee', [DashboardController::class, 'employee'])
         ->middleware('role:employee')->name('dashboard.employee');
+
+    Route::middleware('role:hr_admin,executive')->group(function (): void {
+        Route::get('/management/departments', [DepartmentController::class, 'index'])->name('departments.index');
+        Route::get('/management/positions', [PositionController::class, 'index'])->name('positions.index');
+    });
+
+    Route::get('/management/worksites', [WorksiteController::class, 'index'])
+        ->middleware('role:hr_admin,executive,team_lead')->name('worksites.index');
+
+    Route::middleware('role:hr_admin')->group(function (): void {
+        Route::get('/management/departments/create', [DepartmentController::class, 'create'])->name('departments.create');
+        Route::post('/management/departments', [DepartmentController::class, 'store'])->name('departments.store');
+        Route::get('/management/departments/{department}/edit', [DepartmentController::class, 'edit'])->name('departments.edit');
+        Route::patch('/management/departments/{department}', [DepartmentController::class, 'update'])->name('departments.update');
+
+        Route::get('/management/positions/create', [PositionController::class, 'create'])->name('positions.create');
+        Route::post('/management/positions', [PositionController::class, 'store'])->name('positions.store');
+        Route::get('/management/positions/{position}/edit', [PositionController::class, 'edit'])->name('positions.edit');
+        Route::patch('/management/positions/{position}', [PositionController::class, 'update'])->name('positions.update');
+
+        Route::get('/management/worksites/create', [WorksiteController::class, 'create'])->name('worksites.create');
+        Route::post('/management/worksites', [WorksiteController::class, 'store'])->name('worksites.store');
+        Route::get('/management/worksites/{worksite}/edit', [WorksiteController::class, 'edit'])->name('worksites.edit');
+        Route::patch('/management/worksites/{worksite}', [WorksiteController::class, 'update'])->name('worksites.update');
+    });
 });
