@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Employee;
+use App\Models\ShiftAssignment;
+use App\Support\Roles;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class MyScheduleController extends Controller
+{
+    public function profile(Request $request): View
+    {
+        return view('access.profile', [
+            'title' => 'My Profile',
+            'employee' => $request->user()->employee()
+                ->with(['position.department', 'currentMembership.team'])->first(),
+        ]);
+    }
+
+    public function mine(Request $request): View
+    {
+        $employee = $request->user()->employee()->first();
+        $weekStart = $this->week($request);
+
+        $shifts = $employee
+            ? ShiftAssignment::query()
+                ->with(['team:id,name', 'shiftTemplate:id,name', 'worksite:id,name'])
+                ->where('employee_id', $employee->id)
+                ->whereBetween('work_date', [$weekStart->toDateString(), $weekStart->addDays(6)->toDateString()])
+                ->orderBy('work_date')->get()
+            : collect();
+
+        return view('access.schedule', [
+            'title' => 'My Schedule',
+            'weekStart' => $weekStart, 'shifts' => $shifts,
+            'type' => 'personal', 'linked' => $employee !== null,
+        ]);
+    }
+
+    public function team(Request $request): View
+    {
+        $weekStart = $this->week($request);
+        $teamIds = $request->user()->leadTeams()->where('is_active', true)->pluck('teams.id')->all();
+
+        $shifts = ShiftAssignment::query()
+            ->with(['employee:id,full_name,employee_number', 'team:id,name', 'shiftTemplate:id,name', 'worksite:id,name'])
+            ->whereIn('team_id', $teamIds)
+            ->whereBetween('work_date', [$weekStart->toDateString(), $weekStart->addDays(6)->toDateString()])
+            ->orderBy('work_date')->orderBy('starts_at_utc')->get();
+
+        return view('access.schedule', [
+            'title' => 'Team Schedule', 'weekStart' => $weekStart,
+            'shifts' => $shifts, 'type' => 'team', 'linked' => true,
+        ]);
+    }
+
+    private function week(Request $request): CarbonImmutable
+    {
+        $request->validate(['week' => ['nullable', 'date_format:Y-m-d']]);
+        $date = $request->query('week', now('Asia/Jakarta')->toDateString());
+        return CarbonImmutable::parse($date, 'Asia/Jakarta')->startOfWeek();
+    }
+}
