@@ -215,7 +215,7 @@ class PeopleManagementTest extends TestCase
 
         $this->get(route('employees.index'))->assertOk()->assertSeeText('Demo Engineer');
         $this->get(route('employees.create'))->assertOk()->assertSeeText('Assigned Team');
-        $this->get(route('employees.edit', $employee))->assertOk()->assertSeeText('Demo Engineer');
+        $this->get(route('employees.edit', $employee))->assertOk()->assertSee('Demo Engineer');
         $this->get(route('teams.index'))->assertOk()->assertSeeText('Mobile Team');
         $this->get(route('teams.create'))->assertOk()->assertSeeText('Attendance Policy');
         $this->get(route('teams.edit', $team))->assertOk()->assertSeeText('Mobile Team');
