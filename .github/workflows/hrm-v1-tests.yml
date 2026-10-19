@@ -45,3 +45,13 @@ jobs:
 
       - name: Verify Laravel CLI in image
         run: docker run --rm metrotech-hrm-v1:ci php artisan --version
+
+      - name: Validate isolated HTTPS proxy configuration
+        run: |
+          cp .env.example .env
+          touch database/database.sqlite
+          docker compose -f compose.v1.yml -f compose.https.yml config --quiet
+          docker run --rm \
+            -v "$PWD/deploy/https/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2-alpine \
+            caddy validate --config /etc/caddy/Caddyfile
