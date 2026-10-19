@@ -81,7 +81,7 @@ class EmployeeController extends Controller
             $login = $locked->user()->lockForUpdate()->first();
             if ($login) {
                 if ($login->email !== $data['work_email']
-                    && \App\Models\User::query()->where('email', $data['work_email'])->whereKeyNot($login->id)->exists()) {
+                    && \App\Models\User::query()->where('email', $data['work_email'])->where('id', '!=', $login->id)->exists()) {
                     throw ValidationException::withMessages(['work_email' => 'Email is already assigned to another login account.']);
                 }
                 $login->name = $data['full_name'];

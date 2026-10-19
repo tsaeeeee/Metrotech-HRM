@@ -83,6 +83,7 @@ class EmployeeAccessTest extends TestCase
         $this->assertNotSame($secret, $invite->token_hash);
         $this->assertSame(hash('sha256', $secret), $invite->token_hash);
 
+        auth()->logout();
         $this->post(route('login.submit'), [
             'email' => $user->email, 'password' => 'UnusablePassword123!',
         ])->assertSessionHasErrors('email');

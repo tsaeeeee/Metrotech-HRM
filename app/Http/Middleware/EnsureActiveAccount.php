@@ -11,7 +11,8 @@ class EnsureActiveAccount
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        abort_unless($user && $user->is_active, 403);
+        // Query current account state, not a potentially stale authenticated model.
+        abort_unless($user && \App\Models\User::query()->whereKey($user->id)->where('is_active', true)->exists(), 403);
 
         if ($user->employee()->where('is_active', false)->exists()) {
             abort(403, 'The employee profile is inactive.');

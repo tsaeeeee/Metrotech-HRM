@@ -11,8 +11,6 @@ use App\Support\Roles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -45,7 +43,7 @@ class AccessController extends Controller
     {
         $data = $request->validate([
             'role' => ['required', Rule::in([Roles::EMPLOYEE, Roles::TEAM_LEAD])],
-            'teams' => ['sometimes', 'array'],
+            'teams' => ['sometimes', 'array', 'max:50'],
             'teams.*' => ['integer', 'distinct', Rule::exists('teams', 'id')],
         ]);
 
