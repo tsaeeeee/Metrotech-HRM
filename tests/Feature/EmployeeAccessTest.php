@@ -288,7 +288,8 @@ class EmployeeAccessTest extends TestCase
             'name' => $me->full_name, 'email' => $me->work_email,
             'role' => 'employee', 'is_active' => true,
         ]);
-        $me->update(['user_id' => $user->id]);
+        $me->user_id = $user->id;
+        $me->save();
         $team = $this->team('PRIVATE');
         $template = ShiftTemplate::query()->create([
             'code' => 'DAY', 'name' => 'Day shift',
