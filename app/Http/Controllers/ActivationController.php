@@ -7,7 +7,7 @@ use App\Support\AccessAudit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Response;
@@ -18,14 +18,38 @@ class ActivationController extends Controller
     {
         $invitation = $this->findValid($token);
 
+        if (Auth::check()) {
+            return response()->view('auth.activation-session', ['token' => $token])
+                ->header('Cache-Control', 'no-store, private')
+                ->header('Referrer-Policy', 'no-referrer');
+        }
+
         return response()
             ->view('auth.activate', ['user' => $invitation->user, 'token' => $token])
             ->header('Cache-Control', 'no-store, private')
             ->header('Referrer-Policy', 'no-referrer');
     }
 
+    public function switchAccount(Request $request, string $token): RedirectResponse
+    {
+        // Verify that HR has a still-valid invitation before modifying the session.
+        $this->findValid($token);
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('access.activate.show', ['token' => $token])
+            ->header('Referrer-Policy', 'no-referrer')
+            ->header('Cache-Control', 'no-store');
+    }
+
     public function activate(Request $request, string $token): RedirectResponse
     {
+        if (Auth::check()) {
+            // Never consume a pending invitation from somebody else's signed-in browser.
+            return redirect()->route('access.activate.show', ['token' => $token]);
+        }
+
         $data = $request->validate([
             'password' => ['required', 'confirmed', Password::min(12)->mixedCase()->numbers()],
         ]);

@@ -19,9 +19,14 @@ Route::redirect('/', '/dashboard');
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'show'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.submit');
-    Route::get('/activate/{token}', [ActivationController::class, 'show'])->name('access.activate.show');
-    Route::post('/activate/{token}', [ActivationController::class, 'activate'])->middleware('throttle:5,1')->name('access.activate.submit');
 });
+
+// Activation must remain reachable while HR is signed in; guest middleware would silently redirect.
+Route::get('/activate/{token}', [ActivationController::class, 'show'])->name('access.activate.show');
+Route::post('/activate/{token}', [ActivationController::class, 'activate'])
+    ->middleware('throttle:5,1')->name('access.activate.submit');
+Route::post('/activate/{token}/switch', [ActivationController::class, 'switchAccount'])
+    ->middleware(['auth','throttle:5,1'])->name('access.activate.switch');
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 

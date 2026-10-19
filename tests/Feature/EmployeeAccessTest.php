@@ -322,4 +322,36 @@ class EmployeeAccessTest extends TestCase
             ->assertOk()->assertDontSeeText($other->full_name);
     }
 
+    public function test_opening_valid_invitation_while_hr_signed_in_never_consumes_it(): void
+    {
+        $hr = $this->hr();
+        $employee = $this->employee(80);
+        $this->actingAs($hr);
+        $link = $this->provision($employee);
+        $invite = EmployeeAccessInvitation::query()->firstOrFail();
+
+        $this->get($link)->assertOk()
+            ->assertSeeText('Another account is signed in')
+            ->assertSeeText('Sign out and set employee password');
+        $this->assertNull($invite->fresh()->used_at);
+        $this->assertFalse($employee->fresh()->user->is_active);
+
+        $password = 'ActivationPassword123!';
+        $this->post($link, [
+            'password' => $password, 'password_confirmation' => $password,
+        ])->assertRedirect($link);
+        $this->assertNull($invite->fresh()->used_at);
+
+        $token = basename(parse_url($link, PHP_URL_PATH));
+        $this->post(route('access.activate.switch', ['token' => $token]))
+            ->assertRedirect($link);
+        $this->assertGuest();
+        $this->get($link)->assertOk()->assertSeeText('Activate your HRM account');
+        $this->post($link, [
+            'password' => $password, 'password_confirmation' => $password,
+        ])->assertRedirect(route('login'));
+        $this->assertNotNull($invite->fresh()->used_at);
+        $this->assertTrue($employee->fresh()->user->is_active);
+    }
+
 }
