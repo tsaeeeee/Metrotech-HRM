@@ -33,6 +33,10 @@ final class ScheduleManager
                 $this->reject('shift_template_id', 'Select an active shift template.');
             }
 
+            if ($team->policy_type === Team::POLICY_MOBILE && $template->duration_minutes < 480) {
+                $this->reject('shift_template_id', 'Mobile Team requires a planned shift of at least 8 hours, including breaks.');
+            }
+
             $worksite = isset($data['worksite_id']) ?
                 Worksite::query()->findOrFail($data['worksite_id']) : null;
 
