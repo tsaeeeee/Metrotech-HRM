@@ -97,3 +97,17 @@ curl -I --max-time 15 http://127.0.0.1:18091/login
 ```
 
 This is development only: the current publicly accessible HTTP server has **no TLS**; password and session transport are exposed. Do not use real HR data or reuse work account passwords until HTTPS and production serving are configured.
+
+
+## Attendance foundation — backend only, no live punches
+
+The attendance data model and pure policy validation are now being developed. They are deliberately **not connected to browser-facing routes** yet, and no Clock In/Out, camera upload or GPS evidence collection has been enabled.
+
+- Migration: `2026_10_19_000005_create_attendance_records` creates session/punch tables, private evidence-path metadata and database uniqueness constraints.
+- GPS policy: MS validates active assigned worksite, reported accuracy and Haversine distance; Mobile collects location evidence but imposes no specific geofence.
+- Duration policy: Mobile requires **480 elapsed minutes including breaks**; early checkout must be saved with `insufficient_hours` after the punch handler is implemented.
+- Clock In/Out must use authoritative server time, private evidence storage, per-employee authorization and an audit trail.
+- Browser GPS and selfie are not spoof-proof. Testing against GPS manipulation and camera replay is pending.
+- **Do not use the public HTTP POC to collect or send actual employee photos, locations, passwords reused elsewhere, or salary data.** Before enabling punch routes: HTTPS, private storage access controls, evidence retention and a production-appropriate web runtime are required.
+
+No database migration is required on the VM until the next tested/deployable batch is announced.
