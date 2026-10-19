@@ -78,6 +78,22 @@ class EmployeeController extends Controller
         DB::transaction(function () use ($employee, $data, $teamId): void {
             $locked = Employee::query()->lockForUpdate()->findOrFail($employee->id);
             $before = $locked->getAttributes();
+            $login = $locked->user()->lockForUpdate()->first();
+            if ($login) {
+                if ($login->email !== $data['work_email']
+                    && \App\Models\User::query()->where('email', $data['work_email'])->whereKeyNot($login->id)->exists()) {
+                    throw ValidationException::withMessages(['work_email' => 'Email is already assigned to another login account.']);
+                }
+                $login->name = $data['full_name'];
+                $login->email = $data['work_email'];
+                if (!$data['is_active']) {
+                    $login->is_active = false;
+                }
+                $login->save();
+                if (!$login->is_active) {
+                    DB::table('sessions')->where('user_id', $login->id)->delete();
+                }
+            }
             $locked->update($data);
             MasterAudit::record($locked, 'updated', $before);
             $this->setTeam($locked, $teamId);

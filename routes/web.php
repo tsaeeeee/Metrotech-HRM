@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AccessController;
+use App\Http\Controllers\ActivationController;
+use App\Http\Controllers\MyScheduleController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EmployeeController;
@@ -16,11 +19,19 @@ Route::redirect('/', '/dashboard');
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'show'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.submit');
+    Route::get('/activate/{token}', [ActivationController::class, 'show'])->name('access.activate.show');
+    Route::post('/activate/{token}', [ActivationController::class, 'activate'])->middleware('throttle:5,1')->name('access.activate.submit');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
-Route::middleware('auth')->group(function (): void {
+Route::middleware(['auth', 'active.account'])->group(function (): void {
+    Route::get('/my/profile', [MyScheduleController::class, 'profile'])
+        ->middleware('role:employee,team_lead')->name('my.profile');
+    Route::get('/my/schedule', [MyScheduleController::class, 'mine'])
+        ->middleware('role:employee,team_lead')->name('my.schedule');
+    Route::get('/team/schedule', [MyScheduleController::class, 'team'])
+        ->middleware('role:team_lead')->name('team.schedule');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::get('/executive', [DashboardController::class, 'executive'])
@@ -43,6 +54,11 @@ Route::middleware('auth')->group(function (): void {
     });
 
     Route::middleware('role:hr_admin')->group(function (): void {
+        Route::get('/management/access', [AccessController::class, 'index'])->name('access.index');
+        Route::get('/management/access/{employee}', [AccessController::class, 'edit'])->name('access.edit');
+        Route::post('/management/access/{employee}', [AccessController::class, 'provision'])->name('access.provision');
+        Route::patch('/management/access/{employee}', [AccessController::class, 'update'])->name('access.update');
+        Route::post('/management/access/{employee}/renew', [AccessController::class, 'renew'])->middleware('throttle:10,1')->name('access.renew');
         Route::get('/management/departments/create', [DepartmentController::class, 'create'])->name('departments.create');
         Route::post('/management/departments', [DepartmentController::class, 'store'])->name('departments.store');
         Route::get('/management/departments/{department}/edit', [DepartmentController::class, 'edit'])->name('departments.edit');

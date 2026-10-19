@@ -10,11 +10,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
-use Illuminate\View\View;
+use Illuminate\Http\Response;
 
 class ActivationController extends Controller
 {
-    public function show(string $token): View
+    public function show(string $token): Response
     {
         $invitation = $this->findValid($token);
 

@@ -43,6 +43,12 @@ class AuthController extends Controller
             ]);
         }
 
+        if (Auth::user()->employee()->where('is_active', false)->exists()) {
+            Auth::logout();
+            RateLimiter::hit($key, 60);
+            throw ValidationException::withMessages(['email' => 'The credentials provided do not match an active account.']);
+        }
+
         RateLimiter::clear($key);
         $request->session()->regenerate();
 

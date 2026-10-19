@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Support\Roles;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -22,6 +24,16 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'password' => 'hashed',
         ];
+    }
+
+    public function employee(): HasOne
+    {
+        return $this->hasOne(Employee::class);
+    }
+
+    public function leadTeams(): BelongsToMany
+    {
+        return $this->belongsToMany(Team::class, 'team_lead_assignments')->withTimestamps();
     }
 
     public function hasRole(string $role): bool
