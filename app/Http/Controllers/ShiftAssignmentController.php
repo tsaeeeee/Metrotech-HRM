@@ -73,6 +73,14 @@ class ShiftAssignmentController extends Controller
         ])->with('success', 'Shift updated.');
     }
 
+    public function confirmCancel(ShiftAssignment $shiftAssignment): View
+    {
+        return view('scheduling.roster.confirm-cancel', [
+            'title' => 'Cancel Shift',
+            'assignment' => $shiftAssignment->load(['employee', 'shiftTemplate', 'worksite']),
+        ]);
+    }
+
     public function cancel(
         Request $request,
         ShiftAssignment $shiftAssignment,

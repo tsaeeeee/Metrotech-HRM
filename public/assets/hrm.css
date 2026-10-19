@@ -168,3 +168,28 @@ dd { margin: 0; overflow-wrap: anywhere; font-weight: 550; }
   .filter-bar .field select { min-width:0; }
   .filter-bar .button { width:100%; }
 }
+/* Scheduling */
+.roster-top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; margin-bottom:15px; }
+.week-switch { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.week-switch strong { font-size:13px; font-weight:650; white-space:nowrap; }
+.roster-filters { display:flex; align-items:center; gap:9px; }
+.roster-filters .select-wrap select { min-width:180px; }
+.roster-table { min-width:930px; }
+.roster-table td { vertical-align:top; }
+.visually-hidden { position:absolute!important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+.button-danger-outline { color:#a42823; border-color:#e7c9c7; background:#fff; }
+.button-danger-outline:hover { background:#fff5f4; }
+.button-danger { background:#a42823; color:white; }
+.button-danger:hover { background:#8b201c; }
+.message.warning { background:#fffaf0; border:1px solid #f5dba6; color:#845c10; margin-bottom:18px; }
+input[type=date], input[type=time] { color-scheme:light; min-height:41px; }
+input[readonly], select[disabled] { background:#f5f6f8; color:#586675; }
+@media(max-width:740px) {
+  .roster-top, .week-switch { align-items:stretch; }
+  .roster-top { flex-direction:column; }
+  .roster-filters { width:100%; }
+  .roster-filters .select-wrap { flex:1; }
+  .roster-filters .select-wrap select { min-width:0; }
+  .week-switch { justify-content:space-between; }
+  .week-switch strong { order:-1; width:100%; text-align:left; }
+}
