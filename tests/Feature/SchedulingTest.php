@@ -119,7 +119,7 @@ class SchedulingTest extends TestCase
         $this->assertSame($this->date(), $assignment->work_date->format('Y-m-d'));
         $this->assertSame($this->date().' 22:00', $assignment->starts_at_utc->setTimezone('Asia/Jakarta')->format('Y-m-d H:i'));
         $this->assertSame(CarbonImmutable::parse($this->date())->addDay()->format('Y-m-d').' 06:00', $assignment->ends_at_utc->setTimezone('Asia/Jakarta')->format('Y-m-d H:i'));
-        $this->assertSame(480, (int) ($assignment->ends_at_utc->getTimestamp() - $assignment->starts_at_utc->getTimestamp()) / 60);
+        $this->assertSame(480, intdiv($assignment->ends_at_utc->getTimestamp() - $assignment->starts_at_utc->getTimestamp(), 60));
         $this->assertDatabaseCount('master_audit_logs', 1);
     }
 
