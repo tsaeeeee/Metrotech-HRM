@@ -3,7 +3,7 @@
 Internal HR management platform for **PT Metro Tech Global**.
 
 ## Current status
-**v1 clean-room foundation — documentation and workflow design only. Not deployed, and not ready for real employee data.**
+**v1 independently authored foundation — documentation and workflow design only. Not deployed, and not ready for real employee data.**
 
 This project is being rebuilt as a small, modular Laravel application with code authored specifically for Metrotech. The existing [Attendly](https://github.com/yogaarisp/attendly) installation on the Metrotech development VM is used only as a **functional reference and evaluation POC**, not as imported source. Upstream licensing is not sufficiently established for us to rely on copying its code.
 
