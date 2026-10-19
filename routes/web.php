@@ -37,7 +37,7 @@ Route::middleware('auth')->group(function (): void {
     });
 
     Route::get('/management/worksites', [WorksiteController::class, 'index'])
-        ->middleware('role:hr_admin,executive,team_lead')->name('worksites.index');
+        ->middleware('role:hr_admin,executive')->name('worksites.index');
 
     Route::middleware('role:hr_admin')->group(function (): void {
         Route::get('/management/departments/create', [DepartmentController::class, 'create'])->name('departments.create');

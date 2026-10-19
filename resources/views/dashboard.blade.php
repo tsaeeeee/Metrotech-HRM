@@ -23,7 +23,7 @@
     <section class="panel next-panel">
         <div class="panel-heading"><h2>Team operations</h2></div>
         <div class="next-panel-inner">
-            <a href="{{ route('worksites.index') }}" class="button button-outline">View Worksites</a>
+            
             <span>Team scheduling and attendance review are in development.</span>
         </div>
     </section>
