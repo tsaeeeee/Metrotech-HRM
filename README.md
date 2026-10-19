@@ -116,3 +116,8 @@ No database migration is required on the VM until the next tested/deployable bat
 ## UI v2
 
 The Metrotech blue-gradient redesign for HR/Executive dashboards, navigation, and management forms is implemented. See [UI v2 notes](docs/UI_V2.md). Displays real counts and metadata rather than dummy engagement/attendance figures.
+
+
+## MVP outstanding checkpoint (Batch 1–3 only)
+
+**Current source of truth:** [Outstanding MVP checkpoint](docs/OUTSTANDING_MVP_CHECKPOINT.md). Follow [Batch 1 — Employee Access](https://github.com/tsaeeeee/Metrotech-HRM/issues/1), [Batch 2 — Attendance, GPS and MapLibre](https://github.com/tsaeeeee/Metrotech-HRM/issues/2), and [Batch 3 — Weekly Timesheet/Owner Approval](https://github.com/tsaeeeee/Metrotech-HRM/issues/3) in order. OpenStreetMap data via MapLibre + OpenFreeMap (Positron) is the chosen map stack; no continuous employee tracking. Keep payroll and other extensions out of MVP.
