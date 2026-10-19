@@ -49,7 +49,7 @@ class SchedulingTest extends TestCase
     private function shift(string $start = '22:00', string $end = '06:00'): ShiftTemplate
     {
         return ShiftTemplate::query()->create([
-            'code' => 'SHIFT_'.$start.'_'.$end, 'name' => 'Test Shift',
+            'code' => 'SHIFT_'.str_replace(':', '', $start).'_'.str_replace(':', '', $end), 'name' => 'Test Shift',
             'start_time' => $start, 'end_time' => $end,
             'duration_minutes' => ShiftClock::minutes($start, $end),
             'is_active' => true,
