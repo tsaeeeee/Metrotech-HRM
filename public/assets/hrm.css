@@ -545,3 +545,111 @@ a { color:var(--navy); }
 .profile-footer { border-top:1px solid var(--line); margin-top:15px; padding-top:18px; }
 @media(max-width:900px){.access-columns { grid-template-columns:1fr; } }
 @media(max-width:540px){.access-team-options { grid-template-columns:1fr; }.access-help { padding:18px; }}
+
+
+/* Monthly roster planner — spreadsheet feeling, Metrotech enterprise UI */
+.roster-subtitle { font-size:12px; line-height:1.6; color:#7c8da4; margin-top:5px; }
+.roster-header-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-left:auto; }
+.roster-planner-toolbar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px;
+    padding:17px 18px; margin-bottom:17px; background:#fff; border:1px solid #e5ebf4; border-radius:14px;
+    box-shadow:var(--surface-shadow); }
+.planner-period { display:flex; align-items:center; gap:13px; }
+.planner-period strong { font-size:16px; font-weight:760; min-width:160px; text-align:center; color:#22395c; }
+.planner-period .button { width:38px; min-height:38px; padding:5px; }
+.roster-planner-filter { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.roster-planner-filter label { font-size:11px; font-weight:720; color:#61728a; }
+.roster-planner-filter input,.roster-planner-filter select { height:39px; border-radius:9px;
+    border:1px solid #dce5f0; padding:8px 12px; background:#fff; color:#223953; min-width:0; }
+.roster-planner-filter select { appearance:none; padding:8px 38px 8px 12px; min-width:170px; }
+.roster-planner-filter .select-wrap::after { top:14px; }
+.planner-panel { overflow:hidden; }
+.planner-panel-top { padding:19px 21px; display:flex; gap:16px; align-items:center; justify-content:space-between;
+    border-bottom:1px solid #edf1f6; }
+.planner-panel-top h2 { color:#273b57; font-size:16px; font-weight:750; letter-spacing:-.03em; }
+.planner-panel-top span { color:#8493a8; font-size:11px; }
+.planner-hint { color:#8a9ab0; font-size:11px; white-space:nowrap; }
+.planner-scroll { overflow-x:auto; max-width:100%; position:relative; scrollbar-color:#bbcee5 #f3f7fc; }
+.planner-scroll:focus-visible { outline:2px solid #2269c2; outline-offset:-2px; }
+.planner-table { width:max-content; min-width:100%; border-collapse:separate; border-spacing:0; table-layout:fixed; }
+.planner-table th,.planner-table td { padding:0; border-right:1px solid #eaf0f7; border-bottom:1px solid #ebf0f7; }
+.planner-table thead th { background:#eaf1fa; color:#3c5370; text-align:center;
+    font-size:10px; font-weight:780; height:55px; min-width:50px; vertical-align:middle; }
+.planner-table thead .planner-day { width:51px; min-width:51px; }
+.planner-table thead .planner-day span { display:block; color:#74869c; font-size:10px; line-height:1.3; }
+.planner-table thead .planner-day strong { display:block; color:#2e4666; font-size:14px; line-height:1.3; }
+.planner-table thead .planner-day.weekend { background:#fdebf1; }
+.planner-table thead .planner-day.weekend span,.planner-table thead .planner-day.weekend strong { color:#bd3e56; }
+.planner-table thead th.planner-person-col { text-align:left; padding:0 15px; }
+.planner-table .planner-person-col { position:sticky; left:0; z-index:2; width:196px; min-width:196px;
+    max-width:196px; box-shadow:4px 0 9px rgba(25,65,113,.035); }
+.planner-table thead .planner-person-col { z-index:5; }
+.planner-person { background:#fff; padding:11px 13px !important; font-weight:600; text-align:left; }
+.planner-table tbody tr:nth-child(2n) .planner-person { background:#f8fafe; }
+.planner-person strong { font-size:12px; color:#263b58; display:block; overflow:hidden; text-overflow:ellipsis; }
+.planner-person span { display:block; font-size:10px; color:#91a0b2; font-weight:550; padding-top:3px; }
+.planner-table tbody tr:hover .planner-person { background:#eef6ff; }
+.planner-cell { width:51px; height:46px; padding:2px !important; background:#fff; }
+.planner-table tbody tr:nth-child(2n) .planner-cell { background:#f7faff; }
+.planner-slot { display:flex; justify-content:center; align-items:center;
+    width:100%; min-width:45px; height:39px; border:0; border-radius:5px;
+    font-size:11px; font-weight:760; letter-spacing:-.025em; padding:0 2px;
+    white-space:nowrap; overflow:hidden; text-overflow:clip;
+    transition:filter .15s,outline .15s,transform .12s; }
+button.planner-slot { cursor:pointer; }
+button.planner-slot:hover { filter:saturate(1.2) brightness(.97); outline:2px solid #397fca; outline-offset:-1px; }
+button.planner-slot:focus-visible { outline:3px solid #1e64d0; outline-offset:1px; }
+.planner-slot.tone-a1,.planner-legend-code.tone-a1 { color:#06432b; background:#72e6ac; }
+.planner-slot.tone-a2,.planner-legend-code.tone-a2 { color:#3d328c; background:#c9c1ff; }
+.planner-slot.tone-b1,.planner-legend-code.tone-b1 { color:#05516e; background:#7cdef9; }
+.planner-slot.tone-c1,.planner-legend-code.tone-c1 { color:#644708; background:#ffdf82; }
+.planner-slot.tone-off,.planner-legend-code.tone-off { color:#718096; background:#eef1f5; }
+.planner-slot.tone-oncall,.planner-legend-code.tone-oncall { color:#424c5e; background:#bec6d3; font-size:9px; }
+.planner-slot.tone-other,.planner-legend-code.tone-other { color:#134c86; background:#a8d6ff; }
+.planner-slot.tone-empty { color:#bdc6d4; background:transparent; }
+.planner-result { background:#f5f8fd; color:#243d60; font-weight:790; font-size:12px; text-align:center;
+    min-width:60px; padding:0 10px !important; }
+.planner-total-col { min-width:65px !important; }
+.planner-action-col { min-width:99px !important; }
+.planner-action-cell { min-width:99px; text-align:center; padding:0 6px !important; }
+.planner-fill { font-size:10px; padding:6px 9px; min-height:31px; font-weight:700; }
+.planner-table tfoot th,.planner-table tfoot td { height:39px; background:#ebf2fb; color:#3f5778; }
+.planner-table tfoot .planner-person-col { text-align:left; padding:0 12px; font-size:11px; font-weight:750; }
+.planner-coverage { min-width:51px; text-align:center; font-size:10px; color:#607da1 !important; font-weight:750; }
+.planner-legend { margin-top:18px; padding:20px 22px; }
+.planner-legend h2 { font-size:14px; font-weight:760; color:#2c415d; margin-bottom:14px; }
+.planner-legend-items { display:flex; gap:12px 20px; flex-wrap:wrap; margin-bottom:15px; }
+.planner-legend-item { display:inline-flex; gap:8px; align-items:center; font-size:11px; color:#64778e; }
+.planner-legend-code { display:flex; align-items:center; justify-content:center; min-width:52px; height:27px;
+    border-radius:6px; padding:5px 8px; font-size:10px; font-weight:760; }
+.planner-dialog { padding:0; border:1px solid #dae6f5; border-radius:17px; box-shadow:0 28px 90px rgba(5,35,80,.24);
+    background:white; color:var(--text); width:min(460px,calc(100vw - 28px)); max-height:90vh; }
+.planner-dialog::backdrop { background:rgba(11,30,58,.55); backdrop-filter:blur(2px); }
+.planner-dialog form { padding:26px; display:grid; gap:19px; }
+.planner-dialog-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:15px; border-bottom:1px solid #edf2fa; padding-bottom:16px; }
+.planner-dialog-heading h2 { font-size:20px; letter-spacing:-.035em; color:#213b60; }
+.planner-dialog-heading p { font-size:12px; color:#8697aa; margin-top:5px; }
+.planner-dialog-close { border:0; border-radius:8px; background:#eff4fb; width:30px; height:30px; color:#405c7d;
+    font-size:21px; line-height:1; cursor:pointer; }
+.planner-dialog .field { display:grid; gap:8px; }
+.planner-dialog .field input,.planner-dialog .field select { min-height:43px; width:100%; border:1px solid #dce5f0;
+    border-radius:9px; color:#293d5a; background:white; padding:9px 12px; }
+.planner-dialog .field select { appearance:none; padding-right:36px; }
+.planner-dialog .form-actions { margin-top:0; }
+.planner-range-fields { display:grid; grid-template-columns:1fr 1fr; gap:11px; }
+.planner-range-fields[hidden],#roster-site-field[hidden] { display:none !important; }
+@media(max-width:780px) {
+    .roster-planner-toolbar { align-items:stretch; }
+    .roster-planner-filter { width:100%; }
+    .roster-planner-filter .select-wrap { flex:1; }
+    .roster-planner-filter select { width:100%; min-width:120px; }
+    .planner-hint { display:none; }
+}
+@media(max-width:510px) {
+    .planner-table .planner-person-col { width:144px; min-width:144px; max-width:144px; }
+    .planner-person strong { font-size:11px; }
+    .roster-planner-filter { display:grid; grid-template-columns:1fr 1fr; }
+    .roster-planner-filter .select-wrap { grid-column:1 / -1; }
+    .roster-planner-filter button { grid-column:1 / -1; }
+    .planner-panel-top { padding:15px 16px; }
+    .planner-dialog form { padding:19px; }
+}
