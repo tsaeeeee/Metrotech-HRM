@@ -2,7 +2,7 @@
 
 Internal HR management platform for PT Metro Tech Global.
 
-**Status:** independent Laravel 13 development POC. Authentication, four role dashboards, Organization master data, Worksite registry, Employee Directory, Team policies/membership history, and a consistent Metrotech UI are implemented. Employee account provisioning, GPS attendance, shift assignments, timesheets and payroll are **not implemented yet**.
+**Status:** independent Laravel 13 development POC. Authentication, four role dashboards, Organization master data, Worksite registry, Employee Directory, Team policies/membership history, Shift Templates, weekly Shift Roster, and a consistent Metrotech UI are implemented. Employee account provisioning, GPS attendance, timesheets and payroll are **not implemented yet**.
 
 ## Branch policy
 - `main`: safe repository landing branch, historical scaffolding.
@@ -21,7 +21,8 @@ The separate Attendly instance deployed on the dev VM is a reference POC only. N
 - HR/Admin manage Employee profiles (employee number, full name, work email, position/department, active status), create Teams with immutable MS/Mobile policies after first assignment, and transfer employees between teams with effective-dated membership history.
 - Executive read-only; team and department **never automatically grant system privileges**.
 - Employee creation does **not** provision a login account, send an invitation, or assign an application role. Only dummy profiles are safe until HTTPS and onboarding are implemented.
-- HR/Executive dashboards show actual counts for Departments, Positions, Employees, Teams and Worksites.
+- HR/Executive dashboards show actual counts for Departments, Positions, Employees, Teams, Worksites, Shift Templates and scheduled Shifts.
+- HR/Admin manage Shift Templates and per-employee roster assignments (MS worksite required; Mobile worksite-free and planned shift >= 8 hours); overnight shifts, UTC window snapshots, overlap rejection, cancellation/restoration history and limited read-only Executive views.
 - Each role gets a separate dashboard endpoint, with other role routes returning HTTP 403.
 - Original Metrotech logo/favicon referenced from the owned EMS design system; local CSS, no browser UI CDN.
 - Automated auth/role unit and feature tests via GitHub Actions.
@@ -68,6 +69,7 @@ The Compose service is intentionally bound to `127.0.0.1:18091`; publish it thro
 - [Modular architecture](docs/ARCHITECTURE.md)
 - [Metrotech UI direction](docs/DESIGN_SYSTEM.md)
 - [Phased implementation](docs/IMPLEMENTATION_PLAN.md)
+- [Scheduling & roster flow](docs/SCHEDULING.md)
 
 ## Security and sensitive data
 Never commit real employee photos, GPS coordinates, salaries, backups or credentials. POC has not passed a security audit. Shift/night-shift logic, evidence retention and role-specific payroll access are planned but not delivered.
