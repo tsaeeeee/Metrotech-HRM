@@ -30,6 +30,10 @@
        @if(request()->routeIs('shift-templates.*')) aria-current="page" @endif>
         @include('partials.icon', ['name' => 'clock']) <span>Shift Templates</span>
     </a>
+    <a href="{{ route('roster-planner.index') }}" class="nav-link {{ request()->routeIs('roster-planner.*') ? 'current' : '' }}"
+       @if(request()->routeIs('roster-planner.*')) aria-current="page" @endif>
+        @include('partials.icon', ['name' => 'calendar']) <span>Monthly Planner</span>
+    </a>
     <a href="{{ route('shift-assignments.index') }}" class="nav-link {{ request()->routeIs('shift-assignments.*') ? 'current' : '' }}"
        @if(request()->routeIs('shift-assignments.*')) aria-current="page" @endif>
         @include('partials.icon', ['name' => 'calendar']) <span>Shift Roster</span>

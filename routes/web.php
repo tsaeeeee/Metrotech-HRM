@@ -11,6 +11,7 @@ use App\Http\Controllers\PositionController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\ShiftTemplateController;
 use App\Http\Controllers\ShiftAssignmentController;
+use App\Http\Controllers\RosterPlannerController;
 use App\Http\Controllers\WorksiteController;
 use Illuminate\Support\Facades\Route;
 
@@ -56,6 +57,7 @@ Route::middleware(['auth', 'active.account'])->group(function (): void {
         Route::get('/management/teams', [TeamController::class, 'index'])->name('teams.index');
         Route::get('/scheduling/shift-templates', [ShiftTemplateController::class, 'index'])->name('shift-templates.index');
         Route::get('/scheduling/roster', [ShiftAssignmentController::class, 'index'])->name('shift-assignments.index');
+        Route::get('/scheduling/planner', [RosterPlannerController::class, 'index'])->name('roster-planner.index');
     });
 
     Route::middleware('role:hr_admin')->group(function (): void {
@@ -89,6 +91,10 @@ Route::middleware(['auth', 'active.account'])->group(function (): void {
         Route::get('/scheduling/shift-templates/{shiftTemplate}/edit', [ShiftTemplateController::class, 'edit'])->name('shift-templates.edit');
         Route::patch('/scheduling/shift-templates/{shiftTemplate}', [ShiftTemplateController::class, 'update'])->name('shift-templates.update');
 
+        Route::post('/scheduling/planner/day', [RosterPlannerController::class, 'save'])
+            ->middleware('throttle:120,1')->name('roster-planner.save');
+        Route::post('/scheduling/planner/range', [RosterPlannerController::class, 'fillRange'])
+            ->middleware('throttle:30,1')->name('roster-planner.range');
         Route::get('/scheduling/roster/create', [ShiftAssignmentController::class, 'create'])->name('shift-assignments.create');
         Route::post('/scheduling/roster', [ShiftAssignmentController::class, 'store'])->name('shift-assignments.store');
         Route::get('/scheduling/roster/{shiftAssignment}/edit', [ShiftAssignmentController::class, 'edit'])->name('shift-assignments.edit');
