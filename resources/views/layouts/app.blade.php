@@ -3,75 +3,75 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#0b3768">
+    <meta name="theme-color" content="#0c2854">
     <meta name="color-scheme" content="light">
     <title>{{ $title ?? 'Dashboard' }} · {{ config('app.name') }}</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('assets/metrotech-favicon.svg') }}">
-    <link rel="stylesheet" href="{{ asset('assets/hrm.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/hrm.css') }}?v=2">
 </head>
 <body class="hrm-app">
     <a href="#main-content" class="skip-link">Skip to content</a>
     @php $role = auth()->user()->role; @endphp
-    <header class="topbar">
-        <div class="topbar-inner">
-            <a href="{{ route('dashboard') }}" class="brand" aria-label="Metrotech HRM Dashboard">
-                <img src="{{ asset('assets/metrotech-logo.png') }}" alt="Metrotech" class="brand-logo">
-                <span class="brand-divider" aria-hidden="true"></span>
-                <span class="brand-product">HRM</span>
-            </a>
-            <div class="topbar-right">
-                <div class="account" title="{{ auth()->user()->email }}">
-                    <span class="account-name">{{ auth()->user()->name }}</span>
-                    <span class="account-role">{{ \App\Support\Roles::label($role) }}</span>
-                </div>
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit" class="button button-outline">Sign out</button>
-                </form>
-            </div>
-        </div>
-    </header>
-
-    <div class="app-body">
+    <div class="app-shell">
         <aside class="sidebar" aria-label="Main navigation">
-            <nav class="sidebar-nav">
-                <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard.*') ? 'current' : '' }}"
-                   @if(request()->routeIs('dashboard.*')) aria-current="page" @endif>
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect>
-                        <rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect>
-                    </svg>
-                    Dashboard
+            <div class="sidebar-head">
+                <a href="{{ route('dashboard') }}" class="brand" aria-label="Metrotech HRM Dashboard">
+                    <img src="{{ asset('assets/metrotech-logo.png') }}" alt="Metrotech" class="brand-logo">
+                    <span class="brand-product">HRM</span>
                 </a>
-                @if(in_array($role, [\App\Support\Roles::HR_ADMIN, \App\Support\Roles::EXECUTIVE], true))
-                    <div class="nav-label">Organization</div>
-                    <a href="{{ route('departments.index') }}" class="nav-link {{ request()->routeIs('departments.*') ? 'current' : '' }}"
-                       @if(request()->routeIs('departments.*')) aria-current="page" @endif>Departments</a>
-                    <a href="{{ route('positions.index') }}" class="nav-link {{ request()->routeIs('positions.*') ? 'current' : '' }}"
-                       @if(request()->routeIs('positions.*')) aria-current="page" @endif>Positions</a>
-                    <a href="{{ route('employees.index') }}" class="nav-link {{ request()->routeIs('employees.*') ? 'current' : '' }}"
-                       @if(request()->routeIs('employees.*')) aria-current="page" @endif>Employees</a>
-                @endif
-                @if(in_array($role, [\App\Support\Roles::HR_ADMIN, \App\Support\Roles::EXECUTIVE], true))
-                    <div class="nav-label">Operations</div>
-                    <a href="{{ route('teams.index') }}" class="nav-link {{ request()->routeIs('teams.*') ? 'current' : '' }}"
-                       @if(request()->routeIs('teams.*')) aria-current="page" @endif>Teams</a>
-                    <a href="{{ route('worksites.index') }}" class="nav-link {{ request()->routeIs('worksites.*') ? 'current' : '' }}"
-                       @if(request()->routeIs('worksites.*')) aria-current="page" @endif>Worksites</a>
-                    <div class="nav-label">Scheduling</div>
-                    <a href="{{ route('shift-templates.index') }}" class="nav-link {{ request()->routeIs('shift-templates.*') ? 'current' : '' }}"
-                       @if(request()->routeIs('shift-templates.*')) aria-current="page" @endif>Shift Templates</a>
-                    <a href="{{ route('shift-assignments.index') }}" class="nav-link {{ request()->routeIs('shift-assignments.*') ? 'current' : '' }}"
-                       @if(request()->routeIs('shift-assignments.*')) aria-current="page" @endif>Shift Roster</a>
-                @endif
+                <span class="brand-caption">People & Operations</span>
+            </div>
+            <nav class="sidebar-nav">
+                @include('partials.navigation', ['role' => $role])
             </nav>
             <div class="sidebar-bottom">
-                <span class="environment">Development · v1</span>
+                <span class="sidebar-indicator" aria-hidden="true"></span>
+                <span>Metrotech Internal</span>
             </div>
         </aside>
-        <main id="main-content" class="main">
-            @yield('content')
-        </main>
+
+        <div class="workspace">
+            <header class="topbar">
+                <div class="topbar-inner">
+                    <div class="topbar-heading">
+                        <div class="topbar-eyebrow">METROTECH / HUMAN RESOURCES</div>
+                        <strong>{{ $title ?? 'Dashboard' }}</strong>
+                    </div>
+                    <div class="topbar-right">
+                        @if(in_array($role, [\App\Support\Roles::HR_ADMIN, \App\Support\Roles::EXECUTIVE], true))
+                            <form action="{{ route('employees.index') }}" method="GET" class="top-search" role="search">
+                                @include('partials.icon', ['name' => 'search'])
+                                <label for="employee-search" class="visually-hidden">Search employees</label>
+                                <input type="search" id="employee-search" name="q" placeholder="Search employees..." value="{{ request()->routeIs('employees.index') ? request()->query('q', '') : '' }}" maxlength="120">
+                            </form>
+                        @endif
+                        <div class="topbar-account" title="{{ auth()->user()->email }}">
+                            <span class="account-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr(auth()->user()->name ?: 'U', 0, 1)) }}</span>
+                            <div class="account">
+                                <span class="account-name">{{ auth()->user()->name }}</span>
+                                <span class="account-role">{{ \App\Support\Roles::label($role) }}</span>
+                            </div>
+                        </div>
+                        <form method="POST" action="{{ route('logout') }}" class="logout-form">
+                            @csrf
+                            <button type="submit" class="button button-ghost signout-button" title="Sign out" aria-label="Sign out">
+                                @include('partials.icon', ['name' => 'log-out'])
+                                <span>Sign out</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                <details class="mobile-menu">
+                    <summary>@include('partials.icon', ['name' => 'menu']) <span>Menu & navigation</span></summary>
+                    <nav aria-label="Mobile navigation">
+                        @include('partials.navigation', ['role' => $role])
+                    </nav>
+                </details>
+            </header>
+            <main id="main-content" class="main">
+                @yield('content')
+            </main>
+        </div>
     </div>
 </body>
 </html>

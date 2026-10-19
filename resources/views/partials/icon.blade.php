@@ -1,0 +1,55 @@
+{{-- Consistent local SVG icon set. Names are internal static UI values, never user HTML. --}}
+<svg class="ui-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+@switch($name ?? 'grid')
+@case('grid')
+<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+@break
+@case('users')
+<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+@break
+@case('layers')
+<path d="m12 2 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 17l9 5 9-5"/>
+@break
+@case('briefcase')
+<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/>
+@break
+@case('map-pin')
+<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>
+@break
+@case('calendar')
+<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 15h2M14 15h2"/>
+@break
+@case('clock')
+<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+@break
+@case('search')
+<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>
+@break
+@case('arrow-right')
+<path d="M5 12h14m-6-6 6 6-6 6"/>
+@break
+@case('activity')
+<path d="M3 12h4l3-7 4 14 3-7h4"/>
+@break
+@case('shield')
+<path d="m12 22 1.5-.7C19 18.7 21 15 21 9V5l-9-3-9 3v4c0 6 2 9.7 7.5 12.3L12 22Z"/><path d="m9 12 2 2 4-4"/>
+@break
+@case('menu')
+<path d="M4 6h16M4 12h16M4 18h16"/>
+@break
+@case('plus')
+<path d="M12 5v14M5 12h14"/>
+@break
+@case('log-out')
+<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>
+@break
+@case('sun')
+<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>
+@break
+@case('moon')
+<path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>
+@break
+@default
+<circle cx="12" cy="12" r="9"/>
+@endswitch
+</svg>
