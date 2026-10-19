@@ -42,7 +42,7 @@
                             <form action="{{ route('employees.index') }}" method="GET" class="top-search" role="search">
                                 @include('partials.icon', ['name' => 'search'])
                                 <label for="employee-search" class="visually-hidden">Search employees</label>
-                                <input type="search" id="employee-search" name="q" placeholder="Search employees..." value="{{ request()->routeIs('employees.index') ? request()->query('q', '') : '' }}" maxlength="120">
+                                <input type="search" id="employee-search" name="q" placeholder="Search employees..." value="{{ request()->routeIs('employees.index') && is_string(request()->query('q')) ? request()->query('q') : '' }}" maxlength="120">
                             </form>
                         @endif
                         <div class="topbar-account" title="{{ auth()->user()->email }}">

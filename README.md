@@ -111,3 +111,8 @@ The attendance data model and pure policy validation are now being developed. Th
 - **Do not use the public HTTP POC to collect or send actual employee photos, locations, passwords reused elsewhere, or salary data.** Before enabling punch routes: HTTPS, private storage access controls, evidence retention and a production-appropriate web runtime are required.
 
 No database migration is required on the VM until the next tested/deployable batch is announced.
+
+
+## UI v2
+
+The Metrotech blue-gradient redesign for HR/Executive dashboards, navigation, and management forms is implemented. See [UI v2 notes](docs/UI_V2.md). Displays real counts and metadata rather than dummy engagement/attendance figures.
