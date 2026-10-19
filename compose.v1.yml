@@ -1,0 +1,33 @@
+name: metrotech-hrm-v1
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.v1
+    image: metrotech-hrm-v1:dev
+    container_name: metrotech-hrm-v1
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "false"
+      DB_CONNECTION: sqlite
+      DB_DATABASE: /app/database/database.sqlite
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
+    ports:
+      - "127.0.0.1:18091:8000"
+    volumes:
+      - ./database/database.sqlite:/app/database/database.sqlite
+      - ./storage:/app/storage
+    mem_limit: 384m
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/up') === false ? 1 : 0);"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
