@@ -22,6 +22,15 @@ Each issue contains implementation checkboxes and tests. Close an issue only aft
 | TLS/domain | HTTPS route reported reachable | Domain `hrm.metrotech.tech` has existing Nginx and Certbot cert; verify reverse-proxy target, secure cookies and loopback port before collecting private attendance data. |
 | Attendance model | Backend foundation only | Migration `2026_10_19_000005_create_attendance_records` + models and `AttendanceRules` in source. No public punch endpoints, camera upload or live map yet. Do not mistake passing schema tests for attendance readiness. |
 
+## Current progress — 19 October 2026, Batch 1 code complete / VM validation pending
+
+- **Source:** `85506b6b` (Batch 1 implementation on development branch).
+- **CI:** [Run 39258855409](https://github.com/tsaeeeee/Metrotech-HRM/actions/runs/39258855409) — **54 tests / 401 assertions pass**, Docker build passes.
+- **Implemented:** one-time hashed, expiring employee activation; no default passwords; user↔employee linking; HR User Access UI; disabled-account session checks; explicit Team Lead→Team assignments; employee profile and scoped My Schedule; scoped Team Schedule; regression tests.
+- **Still required:** VM SQLite backup + `000005`/`000006` migrations + secure HTTPS activation flow in real browser + cross-team/role browser QA. Link delivery is manual by HR; automated email invitation and reset workflow are not implemented.
+- **Deployment caution:** `hrm.metrotech.tech` runs an internal PHP development server behind host Nginx. Use **dummy employees only**, and do not collect real selfie/GPS evidence before production runtime, secret handling and retention hardening.
+- **Gate:** Do **not** close GitHub Issue #1 until HR can provision dummy Employee, share activation link securely, verify login, see My Schedule and Team Lead cannot see other teams.
+
 ## Batch 1 — Employee Accounts [OUTSTANDING]
 
 **Outcome:** actual Employee users can activate accounts securely, authenticate and see ONLY their own schedules; scoped HR, Team Lead, Executive permissions are enforceable.
