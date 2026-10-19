@@ -48,6 +48,7 @@ jobs:
 
       - name: Validate isolated HTTPS proxy configuration
         run: |
+          bash -n deploy/https/preflight.sh deploy/https/activate.sh
           cp .env.example .env
           touch database/database.sqlite
           docker compose -f compose.v1.yml -f compose.https.yml config --quiet
