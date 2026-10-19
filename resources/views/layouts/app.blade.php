@@ -7,7 +7,7 @@
     <meta name="color-scheme" content="light">
     <title>{{ $title ?? 'Dashboard' }} · {{ config('app.name') }}</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('assets/metrotech-favicon.svg') }}">
-    <link rel="stylesheet" href="{{ asset('assets/hrm.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('assets/hrm.css') }}?v=3">
 </head>
 <body class="hrm-app">
     <a href="#main-content" class="skip-link">Skip to content</a>

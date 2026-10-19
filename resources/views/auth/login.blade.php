@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#0c2854">
     <title>Sign in · {{ config('app.name') }}</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('assets/metrotech-favicon.svg') }}">
-    <link rel="stylesheet" href="{{ asset('assets/hrm.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('assets/hrm.css') }}?v=3">
 </head>
 <body class="login-body">
     <main class="login-main">
