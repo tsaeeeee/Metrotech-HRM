@@ -58,6 +58,11 @@
                        @if(request()->routeIs('teams.*')) aria-current="page" @endif>Teams</a>
                     <a href="{{ route('worksites.index') }}" class="nav-link {{ request()->routeIs('worksites.*') ? 'current' : '' }}"
                        @if(request()->routeIs('worksites.*')) aria-current="page" @endif>Worksites</a>
+                    <div class="nav-label">Scheduling</div>
+                    <a href="{{ route('shift-templates.index') }}" class="nav-link {{ request()->routeIs('shift-templates.*') ? 'current' : '' }}"
+                       @if(request()->routeIs('shift-templates.*')) aria-current="page" @endif>Shift Templates</a>
+                    <a href="{{ route('shift-assignments.index') }}" class="nav-link {{ request()->routeIs('shift-assignments.*') ? 'current' : '' }}"
+                       @if(request()->routeIs('shift-assignments.*')) aria-current="page" @endif>Shift Roster</a>
                 @endif
             </nav>
             <div class="sidebar-bottom">

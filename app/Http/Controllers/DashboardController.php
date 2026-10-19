@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\Team;
+use App\Models\ShiftAssignment;
+use App\Models\ShiftTemplate;
 use App\Models\Position;
 use App\Models\Worksite;
 use App\Support\Roles;
@@ -47,6 +49,8 @@ class DashboardController extends Controller
             ['title' => 'Employees', 'count' => Employee::query()->count(), 'url' => route('employees.index')],
             ['title' => 'Teams', 'count' => Team::query()->count(), 'url' => route('teams.index')],
             ['title' => 'Worksites', 'count' => Worksite::query()->count(), 'url' => route('worksites.index')],
+            ['title' => 'Shift Templates', 'count' => ShiftTemplate::query()->count(), 'url' => route('shift-templates.index')],
+            ['title' => 'Scheduled Shifts', 'count' => ShiftAssignment::query()->where('status', 'scheduled')->count(), 'url' => route('shift-assignments.index')],
         ] : [];
 
         return view('dashboard', compact('role', 'title', 'overview'));

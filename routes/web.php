@@ -6,6 +6,8 @@ use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\PositionController;
 use App\Http\Controllers\TeamController;
+use App\Http\Controllers\ShiftTemplateController;
+use App\Http\Controllers\ShiftAssignmentController;
 use App\Http\Controllers\WorksiteController;
 use Illuminate\Support\Facades\Route;
 
@@ -36,6 +38,8 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/management/worksites', [WorksiteController::class, 'index'])->name('worksites.index');
         Route::get('/management/employees', [EmployeeController::class, 'index'])->name('employees.index');
         Route::get('/management/teams', [TeamController::class, 'index'])->name('teams.index');
+        Route::get('/scheduling/shift-templates', [ShiftTemplateController::class, 'index'])->name('shift-templates.index');
+        Route::get('/scheduling/roster', [ShiftAssignmentController::class, 'index'])->name('shift-assignments.index');
     });
 
     Route::middleware('role:hr_admin')->group(function (): void {
@@ -58,6 +62,18 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/management/employees', [EmployeeController::class, 'store'])->name('employees.store');
         Route::get('/management/employees/{employee}/edit', [EmployeeController::class, 'edit'])->name('employees.edit');
         Route::patch('/management/employees/{employee}', [EmployeeController::class, 'update'])->name('employees.update');
+
+        Route::get('/scheduling/shift-templates/create', [ShiftTemplateController::class, 'create'])->name('shift-templates.create');
+        Route::post('/scheduling/shift-templates', [ShiftTemplateController::class, 'store'])->name('shift-templates.store');
+        Route::get('/scheduling/shift-templates/{shiftTemplate}/edit', [ShiftTemplateController::class, 'edit'])->name('shift-templates.edit');
+        Route::patch('/scheduling/shift-templates/{shiftTemplate}', [ShiftTemplateController::class, 'update'])->name('shift-templates.update');
+
+        Route::get('/scheduling/roster/create', [ShiftAssignmentController::class, 'create'])->name('shift-assignments.create');
+        Route::post('/scheduling/roster', [ShiftAssignmentController::class, 'store'])->name('shift-assignments.store');
+        Route::get('/scheduling/roster/{shiftAssignment}/edit', [ShiftAssignmentController::class, 'edit'])->name('shift-assignments.edit');
+        Route::patch('/scheduling/roster/{shiftAssignment}', [ShiftAssignmentController::class, 'update'])->name('shift-assignments.update');
+        Route::get('/scheduling/roster/{shiftAssignment}/cancel', [ShiftAssignmentController::class, 'confirmCancel'])->name('shift-assignments.confirm-cancel');
+        Route::post('/scheduling/roster/{shiftAssignment}/cancel', [ShiftAssignmentController::class, 'cancel'])->name('shift-assignments.cancel');
 
         Route::get('/management/teams/create', [TeamController::class, 'create'])->name('teams.create');
         Route::post('/management/teams', [TeamController::class, 'store'])->name('teams.store');
