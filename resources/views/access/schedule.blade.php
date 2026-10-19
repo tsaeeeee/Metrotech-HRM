@@ -1,0 +1,46 @@
+@extends('layouts.app')
+
+@section('content')
+<header class="page-header page-header-actions">
+    <h1>{{ $title }}</h1>
+    @if($type === 'team')
+        <a href="{{ route('my.schedule') }}" class="button button-outline">My Schedule</a>
+    @elseif(auth()->user()->hasRole(\App\Support\Roles::TEAM_LEAD))
+        <a href="{{ route('team.schedule') }}" class="button button-outline">Team Schedule</a>
+    @endif
+</header>
+@if(!$linked)
+    <div class="message warning">Your login is not yet linked to an employee profile. Contact HR.</div>
+@endif
+<div class="roster-top">
+    <nav class="week-switch" aria-label="Schedule week">
+        <a class="button button-outline" href="{{ route($type === 'team' ? 'team.schedule' : 'my.schedule', ['week' => $weekStart->subWeek()->format('Y-m-d')]) }}">← Previous</a>
+        <strong>{{ $weekStart->format('d M') }} – {{ $weekStart->addDays(6)->format('d M Y') }}</strong>
+        <a class="button button-outline" href="{{ route($type === 'team' ? 'team.schedule' : 'my.schedule', ['week' => $weekStart->addWeek()->format('Y-m-d')]) }}">Next →</a>
+    </nav>
+</div>
+<section class="panel">
+    <div class="table-scroll">
+        <table class="module-table management-table roster-table">
+            <thead><tr><th>Work Date</th>@if($type === 'team')<th>Employee</th>@endif<th>Team</th><th>Shift</th><th>Time</th><th>Worksite</th><th>Status</th></tr></thead>
+            <tbody>
+                @forelse($shifts as $shift)
+                    <tr>
+                        <td>{{ $shift->work_date->format('D, d M Y') }}</td>
+                        @if($type === 'team')<td><strong>{{ $shift->employee?->full_name ?? '—' }}</strong></td>@endif
+                        <td>{{ $shift->team?->name ?? '—' }}</td>
+                        <td><strong>{{ $shift->shiftTemplate?->name ?? '—' }}</strong></td>
+                        <td class="mono">{{ $shift->starts_at_utc->setTimezone($shift->timezone)->format('H:i') }} – {{ $shift->ends_at_utc->setTimezone($shift->timezone)->format('H:i') }}
+                            @if($shift->ends_at_utc->setTimezone($shift->timezone)->toDateString() !== $shift->work_date->toDateString())<span class="row-secondary">(+1 day)</span>@endif
+                        </td>
+                        <td>{{ $shift->worksite?->name ?? 'Flexible location' }}</td>
+                        <td><span class="status {{ $shift->status === 'scheduled' ? 'status-ok' : '' }}">{{ ucfirst($shift->status) }}</span></td>
+                    </tr>
+                @empty
+                    <tr><td colspan="{{ $type === 'team' ? 7 : 6 }}" class="table-empty">No shifts scheduled for this week.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</section>
+@endsection
