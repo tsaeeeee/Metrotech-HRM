@@ -1,23 +1,37 @@
 # Metrotech HRM
 
-Internal HR Management POC for Metrotech, based on [Horilla HRMS](https://github.com/horilla/horilla-hr) 2.0.
+Internal HR management platform for **PT Metro Tech Global**.
 
-> **Project status:** development scaffold; do not use for real attendance, live payroll, or real employee evidence until security and workflow acceptance tests pass.
+## Current status
+**v1 clean-room foundation — documentation and workflow design only. Not deployed, and not ready for real employee data.**
 
-Development is kept on `metrotech-dev`. The `main` branch is intentionally kept as a safe landing page while the Horilla source is collected and customized on the development VM.
+This project is being rebuilt as a small, modular Laravel application with code authored specifically for Metrotech. The existing [Attendly](https://github.com/yogaarisp/attendly) installation on the Metrotech development VM is used only as a **functional reference and evaluation POC**, not as imported source. Upstream licensing is not sufficiently established for us to rely on copying its code.
 
-## Planned modules
-- Employee HR dashboard: simple role-oriented UI
-- Clock In/Out PWA: mandatory live selfie + GPS, assigned 100–150m zones
-- Weekly timesheet approval by owner; event-level corrections and audit
-- Private compressed evidence, configurable 30-day post-approval retention with holds
-- Leave requests and shift schedules
-- Payroll reports and password-protected PDF payslips
-- SMTP: Metrotech HRM <noreply@metrotech.id>, only after manually verified payment
-- No bank disbursement for v1
+### Branches
+- `main`: minimal landing branch; preserve existing historical commits.
+- `metrotech-dev`: **legacy Horilla** source and CI. **Do not deploy or merge it into v1**.
+- `feature/hrm-v1-foundation`: independent Metrotech v1 architecture and product documentation. Source scaffolding will follow review.
 
-## Development
-See [metrotech/README.md](metrotech/README.md) on the `metrotech-dev` branch for the source import, isolation, and test procedures.
+Legacy GitHub Actions in `.github/workflows/build-hrm-dev.yml` target only the historical `metrotech-dev` branch and are **not** the build pipeline for v1.
 
-## Open source
-The intended Horilla upstream is LGPL-2.1 licensed. On source import, preserve Horilla's license, notices and attribution; review any separate dependencies' licenses. This repo is private to limit access to HR code and configuration, **not** a place for employee data, salary exports, secrets, PDFs, or photos.
+### Agreed operational policies
+- Organization: Department → Position → Employee; Teams and permissions are separate.
+- Executive dashboard for authorized corporate oversight; payroll access is separately restricted.
+- MS Team: assigned shift and worksite required; GPS geofence applies to Clock In and Clock Out.
+- Mobile Team: location-flexible, but selfie and GPS mandatory for both punches; **minimum eight elapsed hours including breaks**.
+- Early Clock Out is recorded and flagged, not blocked; overnight shifts supported.
+- Weekly timesheet review and approval, then leave, payroll reports and payslips.
+- Clean, consistent EMS/WMS-like Metrotech UI; no generic Attendly assets or source code.
+
+### Documentation
+- [Product specification](docs/PRODUCT_SPEC.md)
+- [Architecture and schema](docs/ARCHITECTURE.md)
+- [UI direction](docs/DESIGN_SYSTEM.md)
+- [Implementation milestones and acceptance tests](docs/IMPLEMENTATION_PLAN.md)
+
+## Safety and licensing
+Never commit environment secrets, real employee selfies, GPS traces, salary data, payslips, SQLite data files, or backups.
+
+Existing Attendly POC uses HTTP IP:port and PHP built-in server for evaluation only. It is **not** suitable for HR production. Use HTTPS, backed-up persistent storage, access controls, proper PHP serving, and privacy safeguards before any real use.
+
+Software, libraries, icons and Metrotech brand assets must be imported with appropriate licenses/permissions. The user-owned application's licensing will be decided independently of upstream projects.
