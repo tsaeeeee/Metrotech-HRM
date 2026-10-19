@@ -49,9 +49,13 @@
                        @if(request()->routeIs('departments.*')) aria-current="page" @endif>Departments</a>
                     <a href="{{ route('positions.index') }}" class="nav-link {{ request()->routeIs('positions.*') ? 'current' : '' }}"
                        @if(request()->routeIs('positions.*')) aria-current="page" @endif>Positions</a>
+                    <a href="{{ route('employees.index') }}" class="nav-link {{ request()->routeIs('employees.*') ? 'current' : '' }}"
+                       @if(request()->routeIs('employees.*')) aria-current="page" @endif>Employees</a>
                 @endif
                 @if(in_array($role, [\App\Support\Roles::HR_ADMIN, \App\Support\Roles::EXECUTIVE], true))
                     <div class="nav-label">Operations</div>
+                    <a href="{{ route('teams.index') }}" class="nav-link {{ request()->routeIs('teams.*') ? 'current' : '' }}"
+                       @if(request()->routeIs('teams.*')) aria-current="page" @endif>Teams</a>
                     <a href="{{ route('worksites.index') }}" class="nav-link {{ request()->routeIs('worksites.*') ? 'current' : '' }}"
                        @if(request()->routeIs('worksites.*')) aria-current="page" @endif>Worksites</a>
                 @endif

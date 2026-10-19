@@ -2,7 +2,7 @@
 
 Internal HR management platform for PT Metro Tech Global.
 
-**Status:** independent Laravel 13 development POC. Authentication, four role dashboards, Organization master data, Worksite registry, and a consistent Metrotech UI are implemented. Employee onboarding, GPS attendance, shift assignments, timesheets and payroll are **not implemented yet**.
+**Status:** independent Laravel 13 development POC. Authentication, four role dashboards, Organization master data, Worksite registry, Employee Directory, Team policies/membership history, and a consistent Metrotech UI are implemented. Employee account provisioning, GPS attendance, shift assignments, timesheets and payroll are **not implemented yet**.
 
 ## Branch policy
 - `main`: safe repository landing branch, historical scaffolding.
@@ -17,8 +17,11 @@ The separate Attendly instance deployed on the dev VM is a reference POC only. N
 - `hrm:admin` interactive bootstrap, minimum 12-character password.
 - Four server-side role scopes: `executive`, `hr_admin`, `team_lead`, `employee`.
 - HR/Admin create/edit/activate/archive Department, Position (linked to Department), and Worksite (coordinates, GPS radius/accuracy, timezone); Executive read-only.
-- Master data edit actions are audit-logged. Team Lead and Employee cannot read the unscoped company master registry.
-- HR/Executive dashboards show actual counts for master records.
+- Master data edits are audit-logged. Team Lead and Employee cannot read the unscoped company master registry.
+- HR/Admin manage Employee profiles (employee number, full name, work email, position/department, active status), create Teams with immutable MS/Mobile policies after first assignment, and transfer employees between teams with effective-dated membership history.
+- Executive read-only; team and department **never automatically grant system privileges**.
+- Employee creation does **not** provision a login account, send an invitation, or assign an application role. Only dummy profiles are safe until HTTPS and onboarding are implemented.
+- HR/Executive dashboards show actual counts for Departments, Positions, Employees, Teams and Worksites.
 - Each role gets a separate dashboard endpoint, with other role routes returning HTTP 403.
 - Original Metrotech logo/favicon referenced from the owned EMS design system; local CSS, no browser UI CDN.
 - Automated auth/role unit and feature tests via GitHub Actions.

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Department;
+use App\Models\Employee;
+use App\Models\Team;
 use App\Models\Position;
 use App\Models\Worksite;
 use App\Support\Roles;
@@ -42,6 +44,8 @@ class DashboardController extends Controller
         $overview = in_array($role, [Roles::HR_ADMIN, Roles::EXECUTIVE], true) ? [
             ['title' => 'Departments', 'count' => Department::query()->count(), 'url' => route('departments.index')],
             ['title' => 'Positions', 'count' => Position::query()->count(), 'url' => route('positions.index')],
+            ['title' => 'Employees', 'count' => Employee::query()->count(), 'url' => route('employees.index')],
+            ['title' => 'Teams', 'count' => Team::query()->count(), 'url' => route('teams.index')],
             ['title' => 'Worksites', 'count' => Worksite::query()->count(), 'url' => route('worksites.index')],
         ] : [];
 

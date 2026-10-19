@@ -15,10 +15,6 @@
             </a>
         @endforeach
     </div>
-    <section class="panel next-panel">
-        <div class="panel-heading"><h2>Next modules</h2></div>
-        <div class="next-panel-inner">Employee directory, shift assignments, and timesheet processing are in development.</div>
-    </section>
 @elseif ($role === \App\Support\Roles::TEAM_LEAD)
     <section class="panel next-panel">
         <div class="panel-heading"><h2>Team operations</h2></div>

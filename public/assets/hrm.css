@@ -153,3 +153,18 @@ dd { margin: 0; overflow-wrap: anywhere; font-weight: 550; }
     .form-actions { align-items: stretch; }
     .form-actions .button { flex: 1; }
 }
+
+/* People management */
+.filter-bar { display:flex; flex-wrap:wrap; gap:10px; align-items:end; margin-bottom:16px; }
+.filter-bar .field { min-width:220px; }
+.filter-bar .field:first-child { flex:1; max-width:430px; }
+.filter-bar .field select { min-width:220px; }
+.filter-bar .button { min-height:41px; }
+.field-hint { display:block; color:var(--muted); font-size:11px; line-height:1.55; margin-top:6px; }
+.hint-section { padding-top:14px; margin-bottom:0; }
+@media (max-width:620px) {
+  .filter-bar { display:grid; grid-template-columns:1fr 1fr; }
+  .filter-bar .field, .filter-bar .field:first-child { min-width:0; max-width:none; grid-column:1/-1; }
+  .filter-bar .field select { min-width:0; }
+  .filter-bar .button { width:100%; }
+}
