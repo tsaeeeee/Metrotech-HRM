@@ -222,6 +222,35 @@ class SchedulingTest extends TestCase
         $this->assertSame('22:00', $template->fresh()->start_time);
     }
 
+
+    public function test_mobile_plan_shorter_than_eight_hours_is_rejected(): void
+    {
+        [$employee] = $this->person('mobile');
+        $shortShift = $this->shift('09:00', '16:00');
+        $this->actingAs($this->hr());
+
+        $this->post(route('shift-assignments.store'), $this->payload($employee, $shortShift, null))
+            ->assertSessionHasErrors('shift_template_id');
+
+        $this->assertDatabaseCount('shift_assignments', 0);
+    }
+
+    public function test_ms_worksite_timezone_is_snapshotted_as_utc(): void
+    {
+        [$employee] = $this->person('ms');
+        $template = $this->shift('09:00', '17:00');
+        $site = $this->site('Asia/Makassar');
+        $this->actingAs($this->hr());
+
+        $this->post(route('shift-assignments.store'), $this->payload($employee, $template, $site))
+            ->assertRedirect(route('shift-assignments.index'));
+
+        $assignment = ShiftAssignment::query()->firstOrFail();
+        $this->assertSame('Asia/Makassar', $assignment->timezone);
+        $this->assertSame('09:00', $assignment->starts_at_utc->setTimezone('Asia/Makassar')->format('H:i'));
+        $this->assertSame('01:00', $assignment->starts_at_utc->format('H:i'));
+    }
+
     public function test_role_access_and_forms_roster_views(): void
     {
         [$employee] = $this->person('ms');
