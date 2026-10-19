@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class AttendanceSession extends Model
+{
+    public const OPEN = 'open';
+    public const VALID = 'valid';
+    public const INSUFFICIENT_HOURS = 'insufficient_hours';
+    public const NEEDS_REVIEW = 'needs_review';
+
+    protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return [
+            'work_date' => 'date:Y-m-d',
+            'clock_in_at_utc' => 'immutable_datetime',
+            'clock_out_at_utc' => 'immutable_datetime',
+            'elapsed_minutes' => 'integer',
+        ];
+    }
+
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
+    }
+
+    public function assignment(): BelongsTo
+    {
+        return $this->belongsTo(ShiftAssignment::class, 'shift_assignment_id');
+    }
+
+    public function punches(): HasMany
+    {
+        return $this->hasMany(AttendancePunch::class);
+    }
+}
