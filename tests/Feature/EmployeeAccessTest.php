@@ -235,4 +235,90 @@ class EmployeeAccessTest extends TestCase
         ])->assertSessionHasErrors('email');
         $this->actingAs($user)->get(route('my.schedule'))->assertForbidden();
     }
+
+    public function test_team_lead_only_sees_shifts_of_explicitly_managed_teams(): void
+    {
+        $teamA = $this->team('ALPHA');
+        $teamB = $this->team('BRAVO');
+        $lead = User::factory()->create(['role' => 'team_lead', 'is_active' => true]);
+        $lead->leadTeams()->sync([$teamA->id]);
+        $workerA = $this->employee(15);
+        $workerB = $this->employee(16);
+
+        $template = ShiftTemplate::query()->create([
+            'code' => 'DAYSHIFT', 'name' => 'Morning Shift',
+            'start_time' => '09:00', 'end_time' => '17:00',
+            'duration_minutes' => 480, 'is_active' => true,
+        ]);
+        $date = CarbonImmutable::today('Asia/Jakarta')->startOfWeek();
+
+        foreach ([[$workerA, $teamA], [$workerB, $teamB]] as [$worker, $team]) {
+            ShiftAssignment::query()->create([
+                'employee_id' => $worker->id,
+                'team_id' => $team->id,
+                'shift_template_id' => $template->id,
+                'work_date' => $date->toDateString(),
+                'timezone' => 'Asia/Jakarta',
+                'policy_type' => 'mobile',
+                'starts_at_utc' => $date->setTime(9, 0)->utc()->format('Y-m-d H:i:s'),
+                'ends_at_utc' => $date->setTime(17, 0)->utc()->format('Y-m-d H:i:s'),
+                'status' => 'scheduled',
+            ]);
+        }
+
+        $this->actingAs($lead)
+            ->get(route('team.schedule', ['week' => $date->toDateString()]))
+            ->assertOk()
+            ->assertSeeText('Worker 15')
+            ->assertDontSeeText('Worker 16');
+
+        $lead->leadTeams()->sync([$teamB->id]);
+
+        $this->get(route('team.schedule', ['week' => $date->toDateString()]))
+            ->assertOk()
+            ->assertSeeText('Worker 16')
+            ->assertDontSeeText('Worker 15');
+    }
+
+    public function test_employee_my_schedule_does_not_expose_other_workers_shifts(): void
+    {
+        $me = $this->employee(20);
+        $other = $this->employee(21);
+        $user = User::factory()->create([
+            'name' => $me->full_name, 'email' => $me->work_email,
+            'role' => 'employee', 'is_active' => true,
+        ]);
+        $me->update(['user_id' => $user->id]);
+        $team = $this->team('PRIVATE');
+        $template = ShiftTemplate::query()->create([
+            'code' => 'DAY', 'name' => 'Day shift',
+            'start_time' => '09:00', 'end_time' => '17:00',
+            'duration_minutes' => 480,
+        ]);
+        $date = CarbonImmutable::today('Asia/Jakarta')->startOfWeek();
+
+        foreach ([$me, $other] as $employee) {
+            ShiftAssignment::query()->create([
+                'employee_id' => $employee->id,
+                'team_id' => $team->id,
+                'shift_template_id' => $template->id,
+                'work_date' => $date->toDateString(),
+                'timezone' => 'Asia/Jakarta',
+                'policy_type' => 'mobile',
+                'starts_at_utc' => $date->setTime(9, 0)->utc()->format('Y-m-d H:i:s'),
+                'ends_at_utc' => $date->setTime(17, 0)->utc()->format('Y-m-d H:i:s'),
+                'status' => 'scheduled',
+            ]);
+        }
+
+        // Filter is always employee_id from the session, not a query parameter.
+        $this->actingAs($user)->get(route('my.schedule', [
+            'week' => $date->toDateString(), 'employee' => $other->id,
+        ]))->assertOk()->assertSeeText('Day shift');
+        $this->get(route('team.schedule'))->assertForbidden();
+
+        $this->get(route('my.profile', ['employee' => $other->id]))
+            ->assertOk()->assertDontSeeText($other->full_name);
+    }
+
 }
