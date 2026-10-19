@@ -1,0 +1,176 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Employee;
+use App\Models\Position;
+use App\Models\Team;
+use App\Models\TeamMembership;
+use App\Support\MasterAudit;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+class EmployeeController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $search = trim((string) $request->query('q', ''));
+        $teamFilter = $request->integer('team');
+
+        $query = Employee::query()->with(['position.department', 'currentMembership.team']);
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search): void {
+                $q->where('full_name', 'like', '%'.$search.'%')
+                  ->orWhere('employee_number', 'like', '%'.$search.'%')
+                  ->orWhere('work_email', 'like', '%'.$search.'%');
+            });
+        }
+
+        if ($teamFilter > 0) {
+            $query->whereHas('currentMembership', fn ($q) => $q->where('team_id', $teamFilter));
+        }
+
+        return view('people.employees.index', [
+            'title' => 'Employees',
+            'employees' => $query->orderBy('full_name')->paginate(20)->withQueryString(),
+            'teams' => Team::query()->orderBy('name')->get(),
+            'search' => $search,
+            'teamFilter' => $teamFilter,
+        ]);
+    }
+
+    public function create(): View
+    {
+        return $this->formView(new Employee(['is_active' => true]), 'Add Employee');
+    }
+
+    public function edit(Employee $employee): View
+    {
+        return $this->formView($employee->load('currentMembership'), 'Edit Employee');
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->validated($request);
+        $teamId = $data['team_id'] ?? null;
+        unset($data['team_id']);
+
+        DB::transaction(function () use ($data, $teamId): void {
+            $employee = Employee::query()->create($data);
+            MasterAudit::record($employee, 'created');
+            $this->setTeam($employee, $teamId);
+        });
+
+        return redirect()->route('employees.index')->with('success', 'Employee profile added. Login access has not been provisioned.');
+    }
+
+    public function update(Request $request, Employee $employee): RedirectResponse
+    {
+        $data = $this->validated($request, $employee);
+        $teamId = $data['team_id'] ?? null;
+        unset($data['team_id']);
+
+        DB::transaction(function () use ($employee, $data, $teamId): void {
+            $locked = Employee::query()->lockForUpdate()->findOrFail($employee->id);
+            $before = $locked->getAttributes();
+            $locked->update($data);
+            MasterAudit::record($locked, 'updated', $before);
+            $this->setTeam($locked, $teamId);
+        });
+
+        return redirect()->route('employees.index')->with('success', 'Employee profile updated.');
+    }
+
+    private function formView(Employee $employee, string $title): View
+    {
+        return view('people.employees.form', [
+            'title' => $title,
+            'employee' => $employee,
+            'positions' => Position::query()
+                ->with('department')->where('is_active', true)
+                ->whereHas('department', fn ($q) => $q->where('is_active', true))
+                ->when($employee->position_id, fn ($q) => $q->orWhere('id', $employee->position_id))
+                ->get()->sortBy(fn ($p) => $p->department->name.' '.$p->name),
+            'teams' => Team::query()
+                ->where('is_active', true)
+                ->when($employee->exists, function ($q) use ($employee): void {
+                    $existingId = $employee->currentMembership?->team_id;
+                    if ($existingId) {
+                        $q->orWhere('id', $existingId);
+                    }
+                })->orderBy('name')->get(),
+        ]);
+    }
+
+    private function validated(Request $request, ?Employee $employee = null): array
+    {
+        $request->merge([
+            'employee_number' => strtoupper(trim((string) $request->input('employee_number'))),
+            'work_email' => strtolower(trim((string) $request->input('work_email'))),
+        ]);
+
+        $data = $request->validate([
+            'employee_number' => [
+                'required', 'string', 'max:32', 'regex:/^[A-Z0-9_-]+$/',
+                Rule::unique('employees', 'employee_number')->ignore($employee?->id),
+            ],
+            'full_name' => ['required', 'string', 'min:2', 'max:120'],
+            'work_email' => [
+                'required', 'email', 'max:255',
+                Rule::unique('employees', 'work_email')->ignore($employee?->id),
+            ],
+            'position_id' => ['required', 'integer', Rule::exists('positions', 'id')],
+            'team_id' => ['nullable', 'integer', Rule::exists('teams', 'id')],
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $position = Position::query()->with('department')->findOrFail($data['position_id']);
+        $samePosition = $employee && (int) $employee->position_id === (int) $position->id;
+
+        if ((!$position->is_active || !$position->department?->is_active) && !$samePosition) {
+            throw ValidationException::withMessages([
+                'position_id' => 'Select an active position under an active department.',
+            ]);
+        }
+
+        if (isset($data['team_id'])) {
+            $team = Team::query()->findOrFail($data['team_id']);
+            $sameTeam = $employee && (int) $employee->currentMembership?->team_id === (int) $team->id;
+            if (!$team->is_active && !$sameTeam) {
+                throw ValidationException::withMessages(['team_id' => 'Select an active team.']);
+            }
+        }
+
+        return $data;
+    }
+
+    private function setTeam(Employee $employee, ?int $teamId): void
+    {
+        $current = $employee->currentMembership()->first();
+
+        if ((int) ($current?->team_id ?? 0) === (int) ($teamId ?? 0)) {
+            return;
+        }
+
+        $now = now();
+        if ($current) {
+            $before = $current->getAttributes();
+            $current->update(['ended_at' => $now]);
+            MasterAudit::record($current, 'updated', $before);
+        }
+
+        if ($teamId !== null) {
+            $newMembership = TeamMembership::query()->create([
+                'employee_id' => $employee->id,
+                'team_id' => $teamId,
+                'started_at' => $now,
+            ]);
+            MasterAudit::record($newMembership, 'created');
+        }
+    }
+}
