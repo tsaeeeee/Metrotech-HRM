@@ -3,10 +3,13 @@
 @section('content')
 <header class="page-header page-header-actions">
     <div>
-        <h1>Monthly Roster Planner</h1>
-        <p class="roster-subtitle">Click a day to assign a shift. Every change uses the existing scheduling validation.</p>
+        <h1>Schedule</h1>
+        <p class="roster-subtitle">Click a day to edit. Drag across cells to select dates or use Multi-select on mobile.</p>
     </div>
-    <a class="button button-outline" href="{{ route('shift-templates.index') }}">Manage Shift Codes</a>
+    <div class="roster-header-actions">
+        <a class="button button-outline" href="{{ route('shift-assignments.index') }}">Schedule Details</a>
+        <a class="button button-outline" href="{{ route('shift-templates.index') }}">Shift Templates</a>
+    </div>
 </header>
 
 @if(session('success'))<div class="message success" role="status">{{ session('success') }}</div>@endif
@@ -40,12 +43,25 @@
 <section class="panel planner-panel" aria-label="Monthly shift matrix">
     <div class="planner-panel-top">
         <div>
-            <h2>{{ $currentTeam?->name ?? 'Select a team' }}</h2>
+            <h2>{{ $currentTeam?->name ?? 'Select a team' }} — {{ $start->format('F Y') }}</h2>
             <span>{{ $employees->count() }} employee(s) · {{ $start->daysInMonth }} days · {{ $currentTeam?->policyLabel() ?? 'No team selected' }}</span>
         </div>
-        <div class="planner-hint">Scroll horizontally to view the full month <span aria-hidden="true">↔</span></div>
+        <div class="planner-hint">Click or drag to select · Scroll horizontally ↔</div>
     </div>
-    <div class="planner-scroll" tabindex="0" aria-label="Scroll the monthly roster horizontally">
+    @if($canManage && $employees->isNotEmpty())
+    <div class="planner-selection-toolbar" aria-label="Calendar edit tools">
+        <div class="planner-toolbar-left">
+            <span class="planner-select-icon" aria-hidden="true">▦</span>
+            <span id="planner-selected-label">Click a cell to schedule · Drag to select multiple</span>
+        </div>
+        <div class="planner-toolbar-actions">
+            <button type="button" class="button button-outline" id="planner-select-mode" aria-pressed="false">Multi-select</button>
+            <button type="button" class="button button-outline" id="planner-clear-selection" hidden>Clear selection</button>
+            <button type="button" class="button button-primary" id="planner-edit-selection" disabled>Edit selected</button>
+        </div>
+    </div>
+    @endif
+    <div class="planner-scroll" tabindex="0" aria-label="Scroll the monthly schedule horizontally">
         <table class="planner-table">
             <thead>
                 <tr>
@@ -59,7 +75,7 @@
                     @endforeach
                     <th class="planner-total-col" scope="col">Shifts</th>
                     <th class="planner-total-col" scope="col">Hours</th>
-                    @if($canManage)<th class="planner-action-col" scope="col">Bulk</th>@endif
+
                 </tr>
             </thead>
             <tbody>
@@ -92,6 +108,9 @@
                                         data-employee="{{ $employee->id }}"
                                         data-name="{{ $employee->full_name }}"
                                         data-date="{{ $date }}"
+                                        data-row="{{ $loop->parent->index }}"
+                                        data-col="{{ $day - 1 }}"
+                                        aria-pressed="false"
                                         data-code="{{ $selectValue }}"
                                         data-worksite="{{ $scheduled ? $assignment->worksite_id : '' }}"
                                         title="{{ $employee->full_name }} · {{ $date }} · {{ $code }}"
@@ -105,15 +124,10 @@
                         @endforeach
                         <td class="planner-result">{{ $totals[$employee->id]['shifts'] ?? 0 }}</td>
                         <td class="planner-result">{{ number_format(($totals[$employee->id]['minutes'] ?? 0) / 60, ($totals[$employee->id]['minutes'] ?? 0) % 60 ? 1 : 0) }}</td>
-                        @if($canManage)
-                            <td class="planner-action-cell">
-                                <button type="button" class="button button-outline planner-fill" data-bulk-fill
-                                    data-employee="{{ $employee->id }}" data-name="{{ $employee->full_name }}">Fill range</button>
-                            </td>
-                        @endif
+
                     </tr>
                 @empty
-                    <tr><td colspan="{{ $start->daysInMonth + ($canManage ? 4 : 3) }}" class="table-empty">
+                    <tr><td colspan="{{ $start->daysInMonth + 3 }}" class="table-empty">
                         No active employees in this team. Assign a team in Employees or choose another team.
                     </td></tr>
                 @endforelse
@@ -127,7 +141,7 @@
                     @endforeach
                     <td class="planner-result">{{ array_sum(array_column($totals, 'shifts')) }}</td>
                     <td class="planner-result">{{ number_format(array_sum(array_column($totals, 'minutes')) / 60, 1) }}</td>
-                    @if($canManage)<td></td>@endif
+
                 </tr>
             </tfoot>
         </table>
@@ -152,39 +166,28 @@
         <span class="planner-legend-item"><span class="planner-legend-code tone-off">OFF</span> Day off · 0h</span>
         <span class="planner-legend-item"><span class="planner-legend-code tone-oncall">ONCALL</span> On-call label · 0h</span>
     </div>
-    <p class="roster-subtitle">ONCALL and OFF are roster labels, not attendance punches. Existing assignment cancellations and changes remain in the audit trail. Past dates and days with attendance evidence are protected.</p>
+    <p class="roster-subtitle">ONCALL and OFF are labels, not attendance punches. Set Clear to remove a shift from the calendar (the assignment remains cancelled in history). Past dates and shifts with attendance evidence cannot be changed.</p>
 </section>
 
 @if($canManage)
 <dialog id="roster-dialog" class="planner-dialog" aria-labelledby="roster-dialog-title">
-    <form method="POST" action="{{ route('roster-planner.save') }}" id="roster-form">
+    <form method="POST" action="{{ route('roster-planner.cells') }}" id="roster-form">
         @csrf
-        <input type="hidden" name="employee_id" id="roster-employee-id">
-        <input type="hidden" name="work_date" id="roster-work-date">
+        <div id="planner-cells-inputs"></div>
         <input type="hidden" name="month" value="{{ $month }}">
         <input type="hidden" name="team" value="{{ $teamId }}">
         <div class="planner-dialog-heading">
             <div>
-                <h2 id="roster-dialog-title">Set shift</h2>
-                <p id="roster-person-label"></p>
+                <h2 id="roster-dialog-title">Edit Schedule</h2>
+                <p id="roster-person-label" aria-live="polite"></p>
             </div>
             <button type="button" class="planner-dialog-close" id="roster-dialog-close" aria-label="Close">×</button>
         </div>
-        <div id="roster-range-fields" class="planner-range-fields" hidden>
-            <div class="field">
-                <label for="roster-date-from">From date</label>
-                <input type="date" id="roster-date-from" name="date_from" min="{{ $start->toDateString() }}" max="{{ $end->toDateString() }}" disabled>
-            </div>
-            <div class="field">
-                <label for="roster-date-to">To date</label>
-                <input type="date" id="roster-date-to" name="date_to" min="{{ $start->toDateString() }}" max="{{ $end->toDateString() }}" disabled>
-            </div>
-        </div>
         <div class="field">
-            <label for="roster-code">Shift code</label>
+            <label for="roster-code">Assign shift code</label>
             <div class="select-wrap">
                 <select id="roster-code" name="code" required>
-                    <option value="CLEAR">— Clear / No shift —</option>
+                    <option value="CLEAR">Clear — remove shift / day mark</option>
                     @foreach($templates as $template)
                         <option value="SHIFT_{{ $template->id }}">{{ $template->code }} · {{ $template->name }} ({{ substr($template->start_time,0,5) }}–{{ substr($template->end_time,0,5) }})</option>
                     @endforeach
@@ -206,73 +209,180 @@
             </div>
         </div>
         @endif
-        <p class="roster-subtitle">Saving immediately updates the roster, validates overnight overlaps and writes an audit record.</p>
+        <p class="roster-subtitle" id="planner-save-hint">Edits update selected calendar cells only. The server checks conflicts, worksite rules, and attendance locks before saving all changes together.</p>
         <div class="form-actions">
             <button class="button button-outline" type="button" id="roster-dialog-cancel">Cancel</button>
-            <button class="button button-primary" type="submit">Save Roster</button>
+            <button class="button button-primary" type="submit" id="roster-submit">Save schedule</button>
         </div>
     </form>
 </dialog>
 <script>
 (() => {
+    'use strict';
     const dialog = document.getElementById('roster-dialog');
     const form = document.getElementById('roster-form');
     const code = document.getElementById('roster-code');
-    const employee = document.getElementById('roster-employee-id');
-    const workDate = document.getElementById('roster-work-date');
-    const person = document.getElementById('roster-person-label');
     const site = document.getElementById('roster-site');
     const siteField = document.getElementById('roster-site-field');
-    const rangeFields = document.getElementById('roster-range-fields');
-    const from = document.getElementById('roster-date-from');
-    const to = document.getElementById('roster-date-to');
+    const cellInputBox = document.getElementById('planner-cells-inputs');
+    const label = document.getElementById('roster-person-label');
+    const selectMode = document.getElementById('planner-select-mode');
+    const clearSelectionButton = document.getElementById('planner-clear-selection');
+    const editSelectedButton = document.getElementById('planner-edit-selection');
+    const selectedLabel = document.getElementById('planner-selected-label');
+    const slots = Array.from(document.querySelectorAll('[data-roster-cell]'));
+    const byKey = new Map(slots.map(slot => [slot.dataset.employee + '|' + slot.dataset.date, slot]));
+    const selected = new Set();
     const ms = @json($currentTeam?->policy_type === 'ms');
-    const dayUrl = @json(route('roster-planner.save'));
-    const rangeUrl = @json(route('roster-planner.range'));
-    const earliestDate = @json(max(now('Asia/Jakarta')->toDateString(), $start->toDateString()));
+    let selectMultiple = false;
+    let drag = null;
+    let lastAnchor = null;
+    let mouseMoved = false;
 
+    function key(cell) {
+        return cell.dataset.employee + '|' + cell.dataset.date;
+    }
+    function selectedCells() {
+        return [...selected].map(k => byKey.get(k)).filter(Boolean);
+    }
+    function paintSelection() {
+        slots.forEach(cell => {
+            const on = selected.has(key(cell));
+            cell.classList.toggle('planner-selected', on);
+            cell.setAttribute('aria-pressed', String(on));
+        });
+        const n = selected.size;
+        selectedLabel.textContent = n
+            ? n + (n === 1 ? ' cell selected' : ' cells selected') + ' · Choose Edit selected'
+            : 'Click a cell to schedule · Drag to select multiple';
+        editSelectedButton.disabled = n === 0;
+        clearSelectionButton.hidden = n === 0;
+    }
+    function selectOne(cell) {
+        selected.clear();
+        selected.add(key(cell));
+        lastAnchor = cell;
+        paintSelection();
+    }
+    function rectangle(a, b) {
+        selected.clear();
+        const loRow = Math.min(+a.dataset.row, +b.dataset.row);
+        const hiRow = Math.max(+a.dataset.row, +b.dataset.row);
+        const loCol = Math.min(+a.dataset.col, +b.dataset.col);
+        const hiCol = Math.max(+a.dataset.col, +b.dataset.col);
+        slots.forEach(cell => {
+            const row = +cell.dataset.row;
+            const col = +cell.dataset.col;
+            if (row >= loRow && row <= hiRow && col >= loCol && col <= hiCol) {
+                selected.add(key(cell));
+            }
+        });
+        paintSelection();
+    }
+    function toggleCell(cell) {
+        const id = key(cell);
+        if (selected.has(id)) selected.delete(id); else selected.add(id);
+        lastAnchor = cell;
+        paintSelection();
+    }
     function updateSite() {
         if (!site) return;
-        const shift = code.value.startsWith('SHIFT_');
-        site.required = ms && shift;
-        site.disabled = !shift;
-        siteField.hidden = !shift;
+        const isShift = code.value.startsWith('SHIFT_');
+        site.disabled = !isShift;
+        site.required = ms && isShift;
+        siteField.hidden = !isShift;
     }
-    function show(employeeId, name, date, currentCode, worksiteId, bulk) {
-        employee.value = employeeId;
-        person.textContent = name + (bulk ? ' · Fill date range' : ' · ' + date);
-        const knownCode = [...code.options].some(option => option.value === currentCode);
-        code.value = knownCode ? currentCode : 'CLEAR';
-        if (site) site.value = worksiteId || '';
-        form.action = bulk ? rangeUrl : dayUrl;
-        rangeFields.hidden = !bulk;
-        from.disabled = !bulk;
-        to.disabled = !bulk;
-        workDate.disabled = bulk;
-        if (bulk) {
-            from.min = earliestDate;
-            to.min = earliestDate;
-            from.value = earliestDate <= @json($end->toDateString()) ? earliestDate : @json($end->toDateString());
-            to.value = from.value;
-            workDate.value = '';
+    function makeHidden(fieldName, value) {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = fieldName;
+        input.value = value;
+        cellInputBox.appendChild(input);
+    }
+    function showEditor(preferredCode) {
+        const cells = selectedCells();
+        if (!cells.length) return;
+        cellInputBox.replaceChildren();
+        cells.forEach((cell, i) => {
+            makeHidden('cells[' + i + '][employee_id]', cell.dataset.employee);
+            makeHidden('cells[' + i + '][work_date]', cell.dataset.date);
+        });
+        if (cells.length === 1) {
+            label.textContent = cells[0].dataset.name + ' · ' + cells[0].dataset.date;
         } else {
-            workDate.value = date;
+            const names = new Set(cells.map(cell => cell.dataset.name));
+            label.textContent = cells.length + ' dates/cells · ' + names.size + ' employee(s)';
+        }
+        const initialCode = preferredCode || (cells.length === 1 ? cells[0].dataset.code : 'CLEAR');
+        code.value = [...code.options].some(o => o.value === initialCode) ? initialCode : 'CLEAR';
+        if (site) {
+            const sites = new Set(cells.map(cell => cell.dataset.worksite).filter(Boolean));
+            site.value = sites.size === 1 ? [...sites][0] : '';
         }
         updateSite();
         dialog.showModal();
         code.focus();
     }
-    document.querySelectorAll('[data-roster-cell]').forEach(cell => {
-        cell.addEventListener('click', () => show(
-            cell.dataset.employee, cell.dataset.name, cell.dataset.date,
-            cell.dataset.code, cell.dataset.worksite, false
-        ));
+
+    slots.forEach(cell => {
+        cell.addEventListener('pointerdown', e => {
+            if (e.button !== 0) return;
+            if (e.shiftKey && lastAnchor) {
+                rectangle(lastAnchor, cell);
+                drag = { onlySelect:true };
+                return;
+            }
+            if (e.ctrlKey || e.metaKey || selectMultiple) {
+                toggleCell(cell);
+                drag = { onlySelect:true };
+                return;
+            }
+            selectOne(cell);
+            drag = { anchor:cell, onlySelect:false };
+            mouseMoved = false;
+            // Prevent native text selection during desktop drag, not touch scrolling.
+            if (e.pointerType === 'mouse') e.preventDefault();
+        });
+        cell.addEventListener('pointerenter', e => {
+            if (!drag || drag.onlySelect || !drag.anchor || !(e.buttons & 1)) return;
+            mouseMoved = true;
+            rectangle(drag.anchor, cell);
+        });
+        cell.addEventListener('keydown', e => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
+            if (e.shiftKey && lastAnchor) {
+                rectangle(lastAnchor, cell);
+                return;
+            }
+            if (selectMultiple || e.ctrlKey || e.metaKey) {
+                toggleCell(cell);
+                return;
+            }
+            selectOne(cell);
+            showEditor();
+        });
     });
-    document.querySelectorAll('[data-bulk-fill]').forEach(button => {
-        button.addEventListener('click', () => show(
-            button.dataset.employee, button.dataset.name, '', 'CLEAR', '', true
-        ));
+    document.addEventListener('pointerup', () => {
+        if (!drag) return;
+        const wasOnlySelecting = drag.onlySelect;
+        drag = null;
+        if (!wasOnlySelecting && !selectMultiple && selected.size) showEditor();
     });
+    document.addEventListener('pointercancel', () => { drag = null; });
+    selectMode.addEventListener('click', () => {
+        selectMultiple = !selectMultiple;
+        selectMode.setAttribute('aria-pressed', String(selectMultiple));
+        selectMode.textContent = selectMultiple ? 'Multi-select ON' : 'Multi-select';
+        selectMode.classList.toggle('planner-select-active', selectMultiple);
+        paintSelection();
+    });
+    clearSelectionButton.addEventListener('click', () => {
+        selected.clear();
+        lastAnchor = null;
+        paintSelection();
+    });
+    editSelectedButton.addEventListener('click', () => showEditor());
     code.addEventListener('change', updateSite);
     document.getElementById('roster-dialog-close').addEventListener('click', () => dialog.close());
     document.getElementById('roster-dialog-cancel').addEventListener('click', () => dialog.close());
