@@ -25,6 +25,10 @@
        @if(request()->routeIs('worksites.*')) aria-current="page" @endif>
         @include('partials.icon', ['name' => 'map-pin']) <span>Worksites</span>
     </a>
+    <a href="{{ route('attendance.review') }}" class="nav-link {{ request()->routeIs('attendance.review') ? 'current' : '' }}"
+       @if(request()->routeIs('attendance.review')) aria-current="page" @endif>
+        @include('partials.icon', ['name' => 'activity']) <span>Attendance Records</span>
+    </a>
     <div class="nav-label">Scheduling</div>
     <a href="{{ route('shift-templates.index') }}" class="nav-link {{ request()->routeIs('shift-templates.*') ? 'current' : '' }}"
        @if(request()->routeIs('shift-templates.*')) aria-current="page" @endif>
@@ -49,11 +53,19 @@
        @if(request()->routeIs('my.profile')) aria-current="page" @endif>
         @include('partials.icon', ['name' => 'users']) <span>My Profile</span>
     </a>
+    <a href="{{ route('attendance.index') }}" class="nav-link {{ request()->routeIs('attendance.index') ? 'current' : '' }}"
+       @if(request()->routeIs('attendance.index')) aria-current="page" @endif>
+        @include('partials.icon', ['name' => 'clock']) <span>My Attendance</span>
+    </a>
     <a href="{{ route('my.schedule') }}" class="nav-link {{ request()->routeIs('my.schedule') ? 'current' : '' }}"
        @if(request()->routeIs('my.schedule')) aria-current="page" @endif>
         @include('partials.icon', ['name' => 'calendar']) <span>My Schedule</span>
     </a>
     @if($role === \App\Support\Roles::TEAM_LEAD)
+        <a href="{{ route('attendance.review') }}" class="nav-link {{ request()->routeIs('attendance.review') ? 'current' : '' }}"
+           @if(request()->routeIs('attendance.review')) aria-current="page" @endif>
+            @include('partials.icon', ['name' => 'activity']) <span>Team Attendance</span>
+        </a>
         <a href="{{ route('team.schedule') }}" class="nav-link {{ request()->routeIs('team.schedule') ? 'current' : '' }}"
            @if(request()->routeIs('team.schedule')) aria-current="page" @endif>
             @include('partials.icon', ['name' => 'layers']) <span>Team Schedule</span>

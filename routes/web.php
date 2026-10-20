@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AccessController;
 use App\Http\Controllers\ActivationController;
 use App\Http\Controllers\MyScheduleController;
@@ -39,6 +40,14 @@ Route::middleware(['auth', 'active.account'])->group(function (): void {
     Route::get('/team/schedule', [MyScheduleController::class, 'team'])
         ->middleware('role:team_lead')->name('team.schedule');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/my/attendance', [AttendanceController::class, 'index'])
+        ->middleware('role:employee,team_lead')->name('attendance.index');
+    Route::post('/my/attendance/punch', [AttendanceController::class, 'punch'])
+        ->middleware(['role:employee,team_lead','throttle:8,1'])->name('attendance.punch');
+    Route::get('/attendance/evidence/{punch}', [AttendanceController::class, 'evidence'])
+        ->name('attendance.evidence');
+    Route::get('/attendance/records', [AttendanceController::class, 'review'])
+        ->middleware('role:hr_admin,executive,team_lead')->name('attendance.review');
 
     Route::get('/executive', [DashboardController::class, 'executive'])
         ->middleware('role:executive')->name('dashboard.executive');

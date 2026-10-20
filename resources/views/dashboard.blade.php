@@ -114,7 +114,8 @@
             <div class="role-panel-content">
                 <span class="status">In development</span>
                 <h2>Your team's schedule is available</h2>
-                <p>View shifts for teams assigned to you by HR. Attendance and weekly reviews are being built next.</p>
+                <p>View assigned team shifts and recorded attendance. Weekly approvals are coming next.</p>
+                <a class="button button-outline" href="{{ route('attendance.index') }}">@include('partials.icon', ['name' => 'clock']) My Attendance</a>
                 <a class="button button-primary" href="{{ route('team.schedule') }}">@include('partials.icon', ['name' => 'calendar']) Open Team Schedule</a>
             </div>
         </section>
@@ -123,9 +124,10 @@
             <div class="panel-heading"><h2>@include('partials.icon', ['name' => 'clock']) Employee Workspace</h2></div>
             <div class="role-panel-content">
                 <span class="status">In development</span>
-                <h2>Your weekly schedule is ready</h2>
-                <p>See shifts assigned to your employee profile. Clock In/Out will be added in Batch 2.</p>
-                <a class="button button-primary" href="{{ route('my.schedule') }}">@include('partials.icon', ['name' => 'calendar']) View My Schedule</a>
+                <h2>Clock In & Clock Out</h2>
+                <p>Open your attendance screen to capture a selfie and GPS position on a scheduled shift. This feature is in controlled testing.</p>
+                <a class="button button-primary" href="{{ route('attendance.index') }}">@include('partials.icon', ['name' => 'clock']) Open My Attendance</a>
+                <a class="button button-outline" href="{{ route('my.schedule') }}">@include('partials.icon', ['name' => 'calendar']) My Schedule</a>
             </div>
         </section>
     @endif
