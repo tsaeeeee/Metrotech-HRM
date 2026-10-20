@@ -9,6 +9,7 @@ use App\Models\AttendanceSession;
 use App\Models\ShiftAssignment;
 use App\Support\Roles;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -82,7 +83,7 @@ class AttendanceController extends Controller
         ]);
     }
 
-    public function punch(Request $request, AttendanceRecorder $recorder, AttendanceEvidence $evidence): RedirectResponse
+    public function punch(Request $request, AttendanceRecorder $recorder, AttendanceEvidence $evidence): RedirectResponse|JsonResponse
     {
         abort_unless($this->pilotAllowed($request), 403, 'Attendance is enabled for approved dummy pilot accounts only.');
         $data = $request->validate([
@@ -104,11 +105,20 @@ class AttendanceController extends Controller
             $employee, $shift, $data['type'], $data, $data['selfie'], $evidence
         );
 
-        return redirect()->route('attendance.index')->with(
-            'success', $data['type'] === 'in'
-                ? 'Clock In recorded at server time '. $session->clock_in_at_utc->timezone('Asia/Jakarta')->format('H:i').' WIB.'
-                : 'Clock Out recorded. Status: '.str_replace('_', ' ', $session->status).'.'
-        );
+        $message = $data['type'] === 'in'
+            ? 'Clock In recorded at server time '.$session->clock_in_at_utc->timezone('Asia/Jakarta')->format('H:i').' WIB.'
+            : 'Clock Out recorded. Status: '.str_replace('_', ' ', $session->status).'.';
+
+        if ($request->expectsJson()) {
+            $request->session()->flash('success', $message);
+            return response()->json([
+                'ok' => true,
+                'redirect' => route('attendance.index'),
+                'status' => $session->status,
+            ]);
+        }
+
+        return redirect()->route('attendance.index')->with('success', $message);
     }
 
     public function review(Request $request): View

@@ -342,7 +342,11 @@ async function punch() {
             window.location.assign(dest.pathname.startsWith('/login') ? dest.href : cfg.returnUrl);
             return;
         }
-        if(response.ok) {window.location.assign(cfg.returnUrl);return;}
+        if (response.ok) {
+            const result = await response.json();
+            window.location.assign(result.redirect || cfg.returnUrl);
+            return;
+        }
         let message = 'Server rejected attendance. Check your shift and try again.';
         try {
             const body = await response.json();

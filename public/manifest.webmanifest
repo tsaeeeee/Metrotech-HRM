@@ -1,0 +1,20 @@
+{
+  "name": "Metrotech HRM",
+  "short_name": "Metrotech HRM",
+  "description": "Metrotech employee operations and shift attendance",
+  "id": "/my/attendance",
+  "start_url": "/my/attendance",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#071b36",
+  "theme_color": "#071b36",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/assets/metrotech-favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
