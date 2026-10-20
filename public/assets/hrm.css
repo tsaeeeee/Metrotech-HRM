@@ -760,3 +760,9 @@ button.planner-slot:focus-visible { outline:3px solid #1e64d0; outline-offset:1p
     .attendance-dialog-head{padding:16px;}
     .attendance-map{height:205px;}
 }
+
+.attendance-review-content { padding:18px 22px 24px; display:grid;gap:13px; }
+.attendance-review-map-button {font-size:10px;min-height:30px;padding:5px 8px;margin-bottom:6px;}
+.attendance-review-points {display:grid;gap:8px;}
+.attendance-review-point-line {background:#f0f6fc;border-radius:8px;padding:10px 12px;font-size:11px;
+    color:#466484;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
