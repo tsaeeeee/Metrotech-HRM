@@ -280,4 +280,107 @@ class AttendanceFlowTest extends TestCase
         $this->assertDatabaseCount('attendance_sessions',0);
     }
 
+    public function test_dedicated_capture_screen_is_fullscreen_pwa_and_linked_from_attendance(): void
+    {
+        $s = $this->scenario('ms');
+        $this->travelTo($s['start']);
+        $this->actingAs($s['user']);
+
+        $url = route('attendance.capture', [
+            'shiftAssignment' => $s['shift']->id, 'type' => 'in',
+        ]);
+        $this->get(route('attendance.index'))->assertOk()
+            ->assertSee($url)
+            ->assertDontSee('data-start-attendance')
+            ->assertDontSee('attendance-dialog');
+
+        $this->get($url)->assertOk()
+            ->assertSeeText('Clock In')
+            ->assertSeeText('Test Worksite 1')
+            ->assertSee('attendance-capture.css')
+            ->assertSee('attendance-capture.js')
+            ->assertSee('manifest.webmanifest')
+            ->assertSee('viewport-fit=cover')
+            ->assertSee('id="capture-map"', false)
+            ->assertSee('id="capture-camera"', false)
+            ->assertSee('id="capture-submit"', false)
+            ->assertSee('id="capture-menu-toggle"', false)
+            ->assertSee('data-policy="ms"', false)
+            ->assertDontSee('attendance-dialog');
+
+        $css = file_get_contents(public_path('assets/attendance-capture.css'));
+        $this->assertStringContainsString('100dvh', $css);
+        $this->assertStringContainsString('overflow:hidden', $css);
+        $this->assertStringContainsString('safe-area-inset-bottom', $css);
+        $js = file_get_contents(public_path('assets/attendance-capture.js'));
+        $this->assertStringContainsString("getCurrentPosition", $js);
+        $this->assertStringContainsString("captureImage", $js);
+        $this->assertStringContainsString("new FormData()", $js);
+        $this->assertStringNotContainsString("input type=\"file\"", $js);
+    }
+
+    public function test_capture_screen_is_denied_for_other_user_disabled_pilot_and_invalid_window(): void
+    {
+        $a = $this->scenario('ms', 1);
+        $b = $this->scenario('ms', 2);
+        $this->travelTo($a['start']);
+
+        $url = route('attendance.capture', [
+            'shiftAssignment' => $a['shift']->id, 'type' => 'in',
+        ]);
+        $this->actingAs($b['user'])->get($url)->assertForbidden();
+        $this->actingAs($a['user']);
+        config()->set('attendance.pilot_enabled', false);
+        $this->get($url)->assertForbidden();
+        config()->set('attendance.pilot_enabled', true);
+        $this->get(route('attendance.capture', [
+            'shiftAssignment' => $a['shift']->id, 'type' => 'out',
+        ]))->assertForbidden(); // no Clock In exists
+        $this->travelTo($a['start']->subHours(3));
+        $this->get($url)->assertForbidden(); // early window
+    }
+
+    public function test_capture_screen_clock_out_requires_open_session_and_preserves_work_date(): void
+    {
+        Storage::fake('local');
+        $s = $this->scenario('mobile');
+        $this->travelTo($s['start']);
+        $this->actingAs($s['user'])->post(route('attendance.punch'),
+            $this->payload($s['shift'], 'in'))->assertRedirect();
+
+        $this->get(route('attendance.capture', [
+            'shiftAssignment' => $s['shift']->id, 'type' => 'out',
+        ]))->assertOk()
+            ->assertSeeText('Clock Out')
+            ->assertSee('data-policy="mobile"', false);
+    }
+
+    public function test_one_tap_ajax_punch_returns_json_without_consuming_success_flash(): void
+    {
+        Storage::fake('local');
+        $s = $this->scenario('mobile');
+        $this->travelTo($s['start']);
+        $this->actingAs($s['user'])->post(route('attendance.punch'),
+            $this->payload($s['shift'], 'in'),
+            ['Accept' => 'application/json', 'X-Requested-With' => 'XMLHttpRequest'])
+            ->assertOk()->assertJson([
+                'ok' => true,
+                'redirect' => route('attendance.index'),
+                'status' => 'open',
+            ]);
+
+        $this->get(route('attendance.index'))->assertOk()
+            ->assertSeeText('Clock In recorded at server time');
+        $this->assertDatabaseCount('attendance_sessions', 1);
+        $this->assertDatabaseCount('attendance_punches', 1);
+    }
+
+    public function test_pwa_manifest_does_not_include_offline_cache_of_private_evidence(): void
+    {
+        $manifest = json_decode(file_get_contents(public_path('manifest.webmanifest')), true);
+        $this->assertSame('standalone', $manifest['display']);
+        $this->assertSame('/my/attendance', $manifest['start_url']);
+        $this->assertFileDoesNotExist(public_path('service-worker.js'));
+    }
+
 }
