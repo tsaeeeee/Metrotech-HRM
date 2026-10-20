@@ -107,12 +107,16 @@ class AttendanceController extends Controller
         abort_if($path === 'expired' || !str_starts_with($path, 'attendance/')
             || !Storage::disk('local')->exists($path), 404);
 
-        return response()->file(Storage::disk('local')->path($path), [
+        $response = response()->file(Storage::disk('local')->path($path), [
             'Content-Type' => 'image/jpeg',
-            'Cache-Control' => 'private, no-store, max-age=0',
             'Referrer-Policy' => 'no-referrer',
             'X-Content-Type-Options' => 'nosniff',
             'Content-Disposition' => 'inline; filename="attendance-evidence.jpg"',
         ]);
+        // Symfony BinaryFileResponse defaults to public caches unless explicitly overridden.
+        $response->setPrivate();
+        $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
+
+        return $response;
     }
 }
