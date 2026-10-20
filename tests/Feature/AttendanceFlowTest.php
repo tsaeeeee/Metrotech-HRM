@@ -116,7 +116,7 @@ class AttendanceFlowTest extends TestCase
         $this->travelTo($s['start']);
         $this->actingAs($s['user']);
         $this->get(route('attendance.index'))->assertOk()->assertSeeText('My Attendance')
-            ->assertSeeText('Clock In')->assertSee('attendance-map');
+            ->assertSeeText('Clock In')->assertSee('my/attendance/capture/');
         $this->post(route('attendance.punch'), $this->payload($s['shift'],'in'))
             ->assertRedirect(route('attendance.index'));
         $session = AttendanceSession::query()->sole();
