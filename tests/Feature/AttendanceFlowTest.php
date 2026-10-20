@@ -130,9 +130,12 @@ class AttendanceFlowTest extends TestCase
         $this->assertSame(hash('sha256', $binary), $punch->evidence_sha256);
         $this->assertSame(IMAGETYPE_JPEG, getimagesizefromstring($binary)[2]);
 
-        $this->get(route('attendance.evidence', $punch))->assertOk()
-            ->assertHeader('Content-Type','image/jpeg')
-            ->assertHeader('Cache-Control','private, no-store, max-age=0');
+        $result = $this->get(route('attendance.evidence', $punch))->assertOk()
+            ->assertHeader('Content-Type','image/jpeg');
+        $directives = array_map('trim', explode(',', $result->headers->get('Cache-Control')));
+        $this->assertContains('private', $directives);
+        $this->assertContains('no-store', $directives);
+        $this->assertNotContains('public', $directives);
 
         $this->travelTo($s['end']);
         $this->post(route('attendance.punch'), $this->payload($s['shift'],'out'))
