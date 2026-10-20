@@ -300,6 +300,7 @@ function captureImage() {
 async function punch() {
     if (submitting || !cameraReady || !gpsResult.valid) return;
     submitting=true;
+    let completed = false;
     submitLabel.textContent='Refreshing GPS & camera…';
     submit.disabled=true;
     showError('');
@@ -339,11 +340,15 @@ async function punch() {
         });
         if (response.redirected && response.ok) {
             const dest = new URL(response.url,location.href);
+            completed = true;
+            submitLabel.textContent = 'Saved — returning…';
             window.location.assign(dest.pathname.startsWith('/login') ? dest.href : cfg.returnUrl);
             return;
         }
         if (response.ok) {
             const result = await response.json();
+            completed = true;
+            submitLabel.textContent = 'Saved — returning…';
             window.location.assign(result.redirect || cfg.returnUrl);
             return;
         }
@@ -356,10 +361,12 @@ async function punch() {
         }
         throw new Error(message);
     } catch(error) {
-        const message = error?.message || 'Unable to confirm attendance. Check My Attendance before retrying.';
+        const message = error instanceof TypeError
+            ? 'Network response is uncertain. Check My Attendance before trying again.'
+            : error?.message || 'Unable to confirm attendance. Check My Attendance before retrying.';
         showError(message);
     } finally {
-        submitting=false;
+        if (!completed) submitting=false;
         refreshReadiness();
     }
 }
