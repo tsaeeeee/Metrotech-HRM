@@ -2,6 +2,7 @@
 
 namespace App\Domain\Scheduling;
 
+use App\Models\AttendanceSession;
 use App\Models\Employee;
 use App\Models\ShiftAssignment;
 use App\Models\ShiftTemplate;
@@ -50,6 +51,11 @@ final class ScheduleManager
             $date = $data['work_date'];
             if ($date < CarbonImmutable::today('Asia/Jakarta')->format('Y-m-d')) {
                 $this->reject('work_date', 'Scheduling in the past is not supported in this POC.');
+            }
+
+            if ($existing && AttendanceSession::query()
+                ->where('shift_assignment_id', $existing->id)->exists()) {
+                $this->reject('work_date', 'Attendance has already been recorded. This shift cannot be modified.');
             }
 
             if ($existing && (int) $existing->employee_id !== (int) $employee->id) {
@@ -114,6 +120,11 @@ final class ScheduleManager
     {
         DB::transaction(function () use ($assignment, $actorId): void {
             $locked = ShiftAssignment::query()->lockForUpdate()->findOrFail($assignment->id);
+
+            if (AttendanceSession::query()
+                ->where('shift_assignment_id', $locked->id)->exists()) {
+                $this->reject('work_date', 'Attendance has already been recorded. This shift cannot be cancelled.');
+            }
 
             if ($locked->status !== ShiftAssignment::SCHEDULED) {
                 $this->reject('status', 'Assignment is already cancelled.');

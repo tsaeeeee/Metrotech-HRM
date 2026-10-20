@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Domain\Scheduling\ShiftClock;
+use App\Models\AttendanceSession;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\Position;
@@ -287,4 +288,33 @@ class SchedulingTest extends TestCase
                 ->assertForbidden();
         }
     }
+    public function test_legacy_assignment_edit_and_cancel_cannot_bypass_attendance_lock(): void
+    {
+        [$employee, $team] = $this->person('ms');
+        $template = $this->shift();
+        $site = $this->site();
+        $this->actingAs($this->hr());
+        $payload = $this->payload($employee, $template, $site);
+        $this->post(route('shift-assignments.store'), $payload)->assertRedirect();
+        $assignment = ShiftAssignment::query()->sole();
+
+        AttendanceSession::query()->create([
+            'employee_id' => $employee->id,
+            'shift_assignment_id' => $assignment->id,
+            'team_id' => $team->id,
+            'policy_type' => 'ms',
+            'work_date' => $this->date(),
+            'timezone' => 'Asia/Jakarta',
+            'status' => 'open',
+            'clock_in_at_utc' => now('UTC'),
+        ]);
+
+        $this->patch(route('shift-assignments.update', $assignment), $payload)
+            ->assertSessionHasErrors('work_date');
+        $this->post(route('shift-assignments.cancel', $assignment))
+            ->assertSessionHasErrors('work_date');
+        $this->assertSame(ShiftAssignment::SCHEDULED, $assignment->fresh()->status);
+        $this->assertDatabaseCount('shift_assignments', 1);
+    }
+
 }
