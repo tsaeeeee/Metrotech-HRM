@@ -35,7 +35,7 @@ class ShiftAssignmentController extends Controller
             ->orderBy('work_date')->orderBy('starts_at_utc')->orderBy('employee_id');
 
         return view('scheduling.roster.index', [
-            'title' => 'Shift Roster',
+            'title' => 'Schedule Details',
             'assignments' => $query->paginate(50)->withQueryString(),
             'teams' => Team::query()->orderBy('name')->get(),
             'teamFilter' => $teamId,

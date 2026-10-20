@@ -3,9 +3,9 @@
 @section('content')
 @php $canManage = auth()->user()->hasRole(\App\Support\Roles::HR_ADMIN); @endphp
 <header class="page-header page-header-actions">
-    <h1>Shift Roster</h1>
+    <h1>Schedule Details</h1>
     <div class="roster-header-actions">
-        <a href="{{ route('roster-planner.index') }}" class="button button-outline">Monthly Planner</a>
+        <a href="{{ route('roster-planner.index') }}" class="button button-outline">← Schedule</a>
         @if($canManage) <a href="{{ route('shift-assignments.create') }}" class="button button-primary">Assign Shift</a> @endif
     </div>
 </header>

@@ -91,6 +91,8 @@ Route::middleware(['auth', 'active.account'])->group(function (): void {
         Route::get('/scheduling/shift-templates/{shiftTemplate}/edit', [ShiftTemplateController::class, 'edit'])->name('shift-templates.edit');
         Route::patch('/scheduling/shift-templates/{shiftTemplate}', [ShiftTemplateController::class, 'update'])->name('shift-templates.update');
 
+        Route::post('/scheduling/planner/cells', [RosterPlannerController::class, 'saveCells'])
+            ->middleware('throttle:45,1')->name('roster-planner.cells');
         Route::post('/scheduling/planner/day', [RosterPlannerController::class, 'save'])
             ->middleware('throttle:120,1')->name('roster-planner.save');
         Route::post('/scheduling/planner/range', [RosterPlannerController::class, 'fillRange'])

@@ -74,7 +74,7 @@ class RosterPlannerController extends Controller
         }
 
         return view('scheduling.planner.index', [
-            'title' => 'Roster Planner', 'start' => $start, 'end' => $end,
+            'title' => 'Schedule', 'start' => $start, 'end' => $end,
             'month' => $month, 'days' => range(1, $start->daysInMonth),
             'teams' => $teams, 'teamId' => $teamId,
             'currentTeam' => $teams->firstWhere('id', $teamId),
@@ -92,6 +92,54 @@ class RosterPlannerController extends Controller
         DB::transaction(fn () => $this->applyDay($data, $request->user()->id, $manager));
 
         return $this->backToMonth($data, 'Roster cell updated.');
+    }
+
+
+    /**
+     * Atomic editing of selected calendar cells. No implicit rectangular writes:
+     * the server changes exactly the employee+date pairs submitted by the user.
+     */
+    public function saveCells(Request $request, ScheduleManager $manager): RedirectResponse
+    {
+        $data = $request->validate([
+            'team' => ['required', 'integer', Rule::exists('teams', 'id')],
+            'month' => ['required', 'date_format:Y-m'],
+            'code' => ['required', 'string', 'max:40'],
+            'worksite_id' => ['nullable', 'integer', Rule::exists('worksites', 'id')],
+            'cells' => ['required', 'array', 'min:1', 'max:400'],
+            'cells.*.employee_id' => ['required', 'integer', Rule::exists('employees', 'id')],
+            'cells.*.work_date' => ['required', 'date_format:Y-m-d'],
+        ]);
+
+        if (!in_array($data['code'], ['OFF', 'ONCALL', 'CLEAR'], true)
+            && !preg_match('/^SHIFT_[1-9][0-9]*$/D', $data['code'])) {
+            throw ValidationException::withMessages(['code' => 'Choose an available shift code.']);
+        }
+
+        $seen = [];
+        foreach ($data['cells'] as $cell) {
+            $key = $cell['employee_id'].'|'.$cell['work_date'];
+            if (isset($seen[$key])) {
+                throw ValidationException::withMessages(['cells' => 'The selection contains duplicate calendar cells.']);
+            }
+            $seen[$key] = true;
+
+            if (substr($cell['work_date'], 0, 7) !== $data['month']) {
+                throw ValidationException::withMessages(['cells' => 'All selected dates must be within the displayed month.']);
+            }
+        }
+
+        DB::transaction(function () use ($data, $request, $manager): void {
+            foreach ($data['cells'] as $cell) {
+                $this->applyDay([
+                    ...$data, 'employee_id' => $cell['employee_id'],
+                    'work_date' => $cell['work_date'],
+                ], (int) $request->user()->id, $manager);
+            }
+        });
+
+        $count = count($data['cells']);
+        return $this->backToMonth($data, $count.' calendar '.($count === 1 ? 'cell' : 'cells').' updated.');
     }
 
     public function fillRange(Request $request, ScheduleManager $manager): RedirectResponse
