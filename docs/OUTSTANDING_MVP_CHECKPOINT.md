@@ -31,6 +31,15 @@ Each issue contains implementation checkboxes and tests. Close an issue only aft
 - No schema migration for this schedule UX change. CI green is required before VM deployment; browser UAT of drag, touch, multi-employee selection, CLEAR and conflict rollback remains outstanding.
 - **NOT implemented:** visual drag-preview with realtime unsaved changes, undo/redo, keyboard copy-paste from Excel, public holidays and payroll; do not claim them in release notes.
 
+## Batch 2 — Controlled attendance pilot implementation (DEV ONLY)
+
+- Backend GPS and private selfie punches + 30d prune command, employee screen with live MapLibre/OpenFreeMap, role-scoped records and GPS review were implemented.
+- **Default feature gate is OFF**. Only explicitly allowlisted dummy emails may punch when pilot is enabled. No real staff evidence should be collected until security/runtime and privacy sign-off.
+- New review and pilot tests are in CI. For detailed acceptance gates and scheduler setup see [Batch 2 checkpoint](BATCH2_ATTENDANCE_CHECKPOINT.md).
+- In the Docker dev runtime, maps and camera must be tested on mobile before signoff; browser-only anti-spoof is NOT sufficient for production.
+- No schema migration is required for this increment; attendance migration 000005 is already present.
+- Batch 2 remains outstanding until the phone UX, private evidence retention runner, real runtime hardening and liveness/threat model pass.
+
 ## Existing foundation (not outstanding)
 
 | Area | Baseline status | Notes |
