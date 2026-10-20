@@ -61,13 +61,13 @@ class DashboardController extends Controller
 
             $overview = [
                 ['title' => 'Total Employees', 'count' => Employee::query()->count(), 'url' => route('employees.index'), 'icon' => 'users', 'note' => 'Registered profiles'],
-                ['title' => 'Scheduled Today', 'count' => $todayShiftCount, 'url' => route('shift-assignments.index'), 'icon' => 'calendar', 'note' => 'Current work date'],
+                ['title' => 'Scheduled Today', 'count' => $todayShiftCount, 'url' => route('roster-planner.index'), 'icon' => 'calendar', 'note' => 'Current work date'],
                 ['title' => 'Teams', 'count' => Team::query()->count(), 'url' => route('teams.index'), 'icon' => 'users', 'note' => 'MS and Mobile teams'],
                 ['title' => 'Worksites', 'count' => Worksite::query()->count(), 'url' => route('worksites.index'), 'icon' => 'map-pin', 'note' => 'Configured locations'],
                 ['title' => 'Departments', 'count' => Department::query()->count(), 'url' => route('departments.index'), 'icon' => 'layers', 'note' => 'Organization units'],
                 ['title' => 'Positions', 'count' => Position::query()->count(), 'url' => route('positions.index'), 'icon' => 'briefcase', 'note' => 'Job positions'],
                 ['title' => 'Shift Templates', 'count' => ShiftTemplate::query()->count(), 'url' => route('shift-templates.index'), 'icon' => 'clock', 'note' => 'Reusable shift hours'],
-                ['title' => 'Scheduled Shifts', 'count' => ShiftAssignment::query()->where('status', 'scheduled')->count(), 'url' => route('shift-assignments.index'), 'icon' => 'calendar', 'note' => 'All scheduled records'],
+                ['title' => 'Scheduled Shifts', 'count' => ShiftAssignment::query()->where('status', 'scheduled')->count(), 'url' => route('roster-planner.index'), 'icon' => 'calendar', 'note' => 'All scheduled records'],
             ];
 
             // Show metadata only. Audit "details" can contain employee personal data.

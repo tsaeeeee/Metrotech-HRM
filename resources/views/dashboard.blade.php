@@ -72,7 +72,7 @@
             <section class="panel upcoming-panel" aria-labelledby="upcoming-title">
                 <div class="panel-heading">
                     <h2 id="upcoming-title">@include('partials.icon', ['name' => 'calendar']) Upcoming Shifts</h2>
-                    <a class="text-link" href="{{ route('shift-assignments.index') }}">View roster →</a>
+                    <a class="text-link" href="{{ route('roster-planner.index') }}">View schedule →</a>
                 </div>
                 @forelse($upcomingShifts as $shift)
                     <div class="upcoming-row">
@@ -104,7 +104,7 @@
                 <div class="quick-actions">
                     <span>Quick actions</span>
                     <a class="button button-primary" href="{{ route('employees.create') }}">@include('partials.icon', ['name' => 'plus']) Add Employee</a>
-                    <a class="button button-outline" href="{{ route('shift-assignments.create') }}">@include('partials.icon', ['name' => 'calendar']) Assign Shift</a>
+                    <a class="button button-outline" href="{{ route('roster-planner.index') }}">@include('partials.icon', ['name' => 'calendar']) Open Schedule</a>
                 </div>
             @endif
         </section>
