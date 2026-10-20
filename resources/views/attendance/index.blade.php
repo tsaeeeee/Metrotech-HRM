@@ -135,8 +135,9 @@
 </dialog>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.15.0/dist/maplibre-gl.css">
 <script type="module">
-import * as maplibregl from 'https://unpkg.com/maplibre-gl@6.15.0/dist/maplibre-gl.mjs';
-
+// Load the optional map library only when user opens attendance. A tile/CDN
+// outage must NEVER prevent camera, GPS capture or a server-validated punch.
+let maplibregl = null;
 const dialog = document.getElementById('attendance-dialog');
 const form = document.getElementById('attendance-form');
 const video = document.getElementById('attendance-video');
@@ -152,6 +153,7 @@ let stream = null;
 let watchId = null;
 let map = null;
 let marker = null;
+let siteMarker = null;
 let position = null;
 let currentShift = null;
 let currentType = null;
@@ -175,7 +177,14 @@ function circlePolygon(lat, lon, radius) {
 }
 function updateReady() {
     const fresh = position && Date.now()-position.timestamp < 75000;
-    submit.disabled = !captured || !fresh;
+    const adequate = position && currentShift &&
+        position.coords.accuracy <= Number(currentShift.dataset.accuracy || 100);
+    const hasSite = currentShift && currentShift.dataset.policy === 'ms';
+    const inside = !hasSite || (position &&
+        distanceMeters(position.coords.latitude,position.coords.longitude,
+            Number(currentShift.dataset.latitude),Number(currentShift.dataset.longitude))
+        <= Number(currentShift.dataset.radius));
+    submit.disabled = !captured || !fresh || !adequate || !inside;
     if (!fresh && captured) gpsText.textContent = 'GPS is stale. Tap Refresh GPS.';
 }
 function paintMap() {
@@ -191,13 +200,17 @@ function paintMap() {
     const siteLat = Number(currentShift?.dataset.latitude), siteLon = Number(currentShift?.dataset.longitude);
     const hasSite = currentShift?.dataset.policy === 'ms' && Number.isFinite(siteLat) && Number.isFinite(siteLon);
     if (hasSite) {
+        if (!siteMarker) siteMarker = new maplibregl.Marker({color:'#0d9995'}).setLngLat([siteLon,siteLat]).addTo(map);
+        else siteMarker.setLngLat([siteLon,siteLat]);
         const source = map.getSource('worksite-zone');
         if (source) source.setData(circlePolygon(siteLat,siteLon,Number(currentShift.dataset.radius)));
     }
 }
-function createMap() {
+async function createMap() {
     if (map) return;
     try {
+        if (!maplibregl) maplibregl = await import('https://unpkg.com/maplibre-gl@6.15.0/dist/maplibre-gl.mjs');
+        if (!dialog.open) return;
         map = new maplibregl.Map({
             container:mapContainer,
             style:'https://tiles.openfreemap.org/styles/positron',
@@ -221,6 +234,7 @@ function createMap() {
             mapContainer.setAttribute('aria-label','Map tiles unavailable. GPS details below are still available.');
         });
     } catch (_) {
+        mapContainer.textContent = 'Map temporarily unavailable — GPS validation still works.';
         gpsNote.textContent = 'Map unavailable. Device coordinates and accuracy remain visible.';
     }
 }
@@ -284,7 +298,8 @@ function shutdown() {
     photo.removeAttribute('src');
     position = null; captured = false; capture.disabled = true;
     submit.disabled = true; fileInput.value = '';
-    if (map) { map.remove(); map = null; marker = null; mapReady = false; }
+    if (map) { map.remove(); map = null; marker = null; siteMarker = null; mapReady = false; }
+    mapContainer.replaceChildren();
 }
 function closeDialog() {
     if (dialog.open) dialog.close();
@@ -310,6 +325,13 @@ document.querySelectorAll('[data-start-attendance]').forEach(button => {
 });
 capture.addEventListener('click',async () => {
     if (!stream || !video.videoWidth || !video.videoHeight) return;
+    if (captured) {
+        if (photo.src.startsWith('blob:')) URL.revokeObjectURL(photo.src);
+        photo.removeAttribute('src'); photo.hidden = true; video.hidden = false;
+        fileInput.value = ''; captured = false;
+        capture.textContent = 'Capture live selfie'; updateReady();
+        return;
+    }
     const canvas = document.createElement('canvas');
     const scale = Math.min(1,960/Math.max(video.videoWidth,video.videoHeight));
     canvas.width = Math.round(video.videoWidth*scale);
