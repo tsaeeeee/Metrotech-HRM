@@ -169,7 +169,7 @@
     <p class="roster-subtitle">ONCALL and OFF are labels, not attendance punches. Set Clear to remove a shift from the calendar (the assignment remains cancelled in history). Past dates and shifts with attendance evidence cannot be changed.</p>
 </section>
 
-@if($canManage)
+@if($canManage && $employees->isNotEmpty())
 <dialog id="roster-dialog" class="planner-dialog" aria-labelledby="roster-dialog-title">
     <form method="POST" action="{{ route('roster-planner.cells') }}" id="roster-form">
         @csrf
