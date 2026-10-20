@@ -1,0 +1,249 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Domain\Scheduling\ShiftClock;
+use App\Models\AttendancePunch;
+use App\Models\AttendanceSession;
+use App\Models\Department;
+use App\Models\Employee;
+use App\Models\Position;
+use App\Models\ShiftAssignment;
+use App\Models\ShiftTemplate;
+use App\Models\Team;
+use App\Models\User;
+use App\Models\Worksite;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class AttendanceFlowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function tearDown(): void
+    {
+        $this->travelBack();
+        parent::tearDown();
+    }
+
+    private function scenario(string $policy = 'ms', int $suffix = 1): array
+    {
+        $department = Department::query()->firstOrCreate(['code' => 'OPS'], ['name' => 'Ops']);
+        $position = Position::query()->firstOrCreate(
+            ['department_id' => $department->id, 'name' => 'Engineer']
+        );
+        $user = User::factory()->create([
+            'name' => 'Engineer '.$suffix, 'email' => 'tester'.$suffix.'@example.invalid',
+            'role' => 'employee', 'is_active' => true,
+        ]);
+        $employee = Employee::query()->create([
+            'employee_number' => 'AT000'.$suffix,
+            'full_name' => 'Engineer '.$suffix,
+            'work_email' => $user->email, 'position_id' => $position->id,
+            'is_active' => true,
+        ]);
+        $employee->user_id = $user->id;
+        $employee->save();
+
+        $team = Team::query()->create([
+            'code' => 'T'.$suffix, 'name' => 'Team '.$suffix, 'policy_type' => $policy,
+            'is_active' => true,
+        ]);
+        $employee->memberships()->create([
+            'team_id' => $team->id,
+            'started_at' => now('Asia/Jakarta')->subDays(2),
+        ]);
+        $template = ShiftTemplate::query()->create([
+            'code' => 'SHIFT'.$suffix, 'name' => 'Day Shift',
+            'start_time' => '08:00', 'end_time' => '16:00',
+            'duration_minutes' => 480, 'is_active' => true,
+        ]);
+        $site = Worksite::query()->create([
+            'code' => 'SITE'.$suffix, 'name' => 'Test Worksite '.$suffix,
+            'latitude' => -6.21462, 'longitude' => 106.84513,
+            'geofence_radius_m' => 150, 'max_accuracy_m' => 80,
+            'timezone' => 'Asia/Jakarta', 'is_active' => true,
+        ]);
+
+        $day = CarbonImmutable::now('Asia/Jakarta')->addDays(3)->startOfDay();
+        [$start, $end] = ShiftClock::window(
+            $day->format('Y-m-d'), '08:00', '16:00', 'Asia/Jakarta'
+        );
+        $shift = ShiftAssignment::query()->create([
+            'employee_id' => $employee->id, 'team_id' => $team->id,
+            'shift_template_id' => $template->id,
+            'worksite_id' => $policy === 'ms' ? $site->id : null,
+            'work_date' => $day->toDateString(),
+            'timezone' => 'Asia/Jakarta', 'policy_type' => $policy,
+            'starts_at_utc' => $start, 'ends_at_utc' => $end,
+            'status' => 'scheduled',
+        ]);
+        return compact('user','employee','team','template','site','shift','start','end');
+    }
+
+    private function payload(ShiftAssignment $shift, string $type, float $lat = -6.21462,
+        float $lon = 106.84513, float $accuracy = 15): array
+    {
+        return [
+            'shift_assignment_id' => $shift->id,
+            'type' => $type,
+            'latitude' => $lat,
+            'longitude' => $lon,
+            'accuracy_m' => $accuracy,
+            'position_time_ms' => CarbonImmutable::now('UTC')->getTimestampMs(),
+            'selfie' => UploadedFile::fake()->image('camera.jpg', 420, 420),
+        ];
+    }
+
+    public function test_ms_in_out_writes_private_reencoded_photo_server_time_and_valid_hours(): void
+    {
+        Storage::fake('local');
+        $s = $this->scenario();
+        $this->travelTo($s['start']);
+        $this->actingAs($s['user']);
+        $this->get(route('attendance.index'))->assertOk()->assertSeeText('My Attendance')
+            ->assertSeeText('Clock In')->assertSee('attendance-map');
+        $this->post(route('attendance.punch'), $this->payload($s['shift'],'in'))
+            ->assertRedirect(route('attendance.index'));
+        $session = AttendanceSession::query()->sole();
+        $this->assertSame('open', $session->status);
+        $this->assertSame($s['start']->format('Y-m-d H:i:s'), $session->clock_in_at_utc->format('Y-m-d H:i:s'));
+        $punch = AttendancePunch::query()->sole();
+        $this->assertNotNull($punch->distance_m);
+        $this->assertSame(0, $punch->distance_m);
+        Storage::disk('local')->assertExists($punch->evidence_private_path);
+        $binary = Storage::disk('local')->get($punch->evidence_private_path);
+        $this->assertSame(hash('sha256', $binary), $punch->evidence_sha256);
+        $this->assertSame(IMAGETYPE_JPEG, getimagesizefromstring($binary)[2]);
+
+        $this->get(route('attendance.evidence', $punch))->assertOk()
+            ->assertHeader('Content-Type','image/jpeg')
+            ->assertHeader('Cache-Control','private, no-store, max-age=0');
+
+        $this->travelTo($s['end']);
+        $this->post(route('attendance.punch'), $this->payload($s['shift'],'out'))
+            ->assertRedirect();
+        $this->assertDatabaseCount('attendance_punches', 2);
+        $session->refresh();
+        $this->assertSame('valid', $session->status);
+        $this->assertSame(480, $session->elapsed_minutes);
+    }
+
+    public function test_mobile_early_checkout_is_saved_and_flagged_not_dropped(): void
+    {
+        Storage::fake('local');
+        $s = $this->scenario('mobile');
+        $this->travelTo($s['start']);
+        $this->actingAs($s['user'])->post(route('attendance.punch'),
+            $this->payload($s['shift'],'in',-6.9,107.6))->assertRedirect();
+        $this->travelTo($s['start']->addHours(3));
+        $this->post(route('attendance.punch'),
+            $this->payload($s['shift'],'out',-6.87,107.62))->assertRedirect();
+        $this->assertSame('insufficient_hours', AttendanceSession::query()->sole()->status);
+        $this->assertSame(180, AttendanceSession::query()->sole()->elapsed_minutes);
+        $this->assertDatabaseCount('attendance_punches', 2);
+    }
+
+    public function test_ms_rejects_outside_geofence_and_poor_accuracy_before_creating_session(): void
+    {
+        Storage::fake('local');
+        $s = $this->scenario();
+        $this->travelTo($s['start']);
+        $this->actingAs($s['user']);
+        $this->post(route('attendance.punch'),
+            $this->payload($s['shift'],'in',-6.24,106.84513))
+            ->assertSessionHasErrors('latitude');
+        $this->post(route('attendance.punch'),
+            $this->payload($s['shift'],'in',-6.21462,106.84513,200))
+            ->assertSessionHasErrors('latitude');
+        $this->assertDatabaseCount('attendance_sessions', 0);
+        $this->assertDatabaseCount('attendance_punches', 0);
+        $this->assertCount(0, Storage::disk('local')->allFiles('attendance'));
+    }
+
+    public function test_duplicate_in_out_without_in_and_outside_window_are_rejected(): void
+    {
+        Storage::fake('local');
+        $s = $this->scenario();
+        $this->travelTo($s['start']->subHours(3));
+        $this->actingAs($s['user']);
+        $this->post(route('attendance.punch'),$this->payload($s['shift'],'in'))
+            ->assertSessionHasErrors('shift');
+        $this->travelTo($s['start']);
+        $this->post(route('attendance.punch'),$this->payload($s['shift'],'out'))
+            ->assertSessionHasErrors('shift');
+        $this->post(route('attendance.punch'),$this->payload($s['shift'],'in'))->assertRedirect();
+        $this->post(route('attendance.punch'),$this->payload($s['shift'],'in'))
+            ->assertSessionHasErrors('shift');
+        $this->assertDatabaseCount('attendance_sessions', 1);
+        $this->assertDatabaseCount('attendance_punches', 1);
+    }
+
+    public function test_unauthorized_cross_employee_and_invalid_photo_are_denied(): void
+    {
+        Storage::fake('local');
+        $a = $this->scenario('ms',1);
+        $b = $this->scenario('ms',2);
+        $this->travelTo($a['start']);
+        $this->actingAs($a['user']);
+        $this->post(route('attendance.punch'),$this->payload($b['shift'],'in'))
+            ->assertForbidden();
+        $payload = $this->payload($a['shift'],'in');
+        unset($payload['selfie']);
+        $this->post(route('attendance.punch'),$payload)->assertSessionHasErrors('selfie');
+
+        $payload = $this->payload($a['shift'],'in');
+        $payload['position_time_ms'] = CarbonImmutable::now('UTC')->subMinutes(5)->getTimestampMs();
+        $this->post(route('attendance.punch'),$payload)->assertSessionHasErrors('position_time_ms');
+        $this->assertDatabaseCount('attendance_sessions',0);
+    }
+
+    public function test_evidence_and_records_follow_employee_team_and_management_scopes(): void
+    {
+        Storage::fake('local');
+        $a = $this->scenario('ms',1);
+        $b = $this->scenario('ms',2);
+        $this->travelTo($a['start']);
+        $this->actingAs($a['user'])->post(route('attendance.punch'),$this->payload($a['shift'],'in'))->assertRedirect();
+        $this->actingAs($b['user'])->post(route('attendance.punch'),$this->payload($b['shift'],'in'))->assertRedirect();
+        $proofA = AttendanceSession::query()->where('employee_id',$a['employee']->id)->firstOrFail()->punches()->firstOrFail();
+
+        $this->actingAs($b['user'])->get(route('attendance.evidence',$proofA))->assertForbidden();
+        $this->get(route('attendance.review'))->assertForbidden();
+
+        $lead = User::factory()->create(['role'=>'team_lead','is_active'=>true]);
+        $lead->leadTeams()->sync([$a['team']->id]);
+        $this->actingAs($lead)->get(route('attendance.review'))
+            ->assertOk()->assertSeeText('Engineer 1')->assertDontSeeText('Engineer 2');
+        $this->get(route('attendance.evidence',$proofA))->assertOk();
+
+        $hr = User::factory()->create(['role'=>'hr_admin','is_active'=>true]);
+        $this->actingAs($hr)->get(route('attendance.review'))->assertOk()
+            ->assertSeeText('Engineer 1')->assertSeeText('Engineer 2');
+        $this->get(route('attendance.evidence',$proofA))->assertOk();
+    }
+
+    public function test_pruning_deletes_private_photos_after_30_days_but_retains_punch_metadata(): void
+    {
+        Storage::fake('local');
+        $s = $this->scenario('mobile');
+        $this->travelTo($s['start']);
+        $this->actingAs($s['user'])->post(route('attendance.punch'),
+            $this->payload($s['shift'],'in'))->assertRedirect();
+        $proof = AttendancePunch::query()->sole();
+        $path = $proof->evidence_private_path;
+        Storage::disk('local')->assertExists($path);
+
+        $this->travelTo($s['start']->addDays(31));
+        $this->artisan('hrm:prune-attendance-evidence', ['--dry-run'=>true])->assertSuccessful();
+        Storage::disk('local')->assertExists($path);
+        $this->artisan('hrm:prune-attendance-evidence')->assertSuccessful();
+        Storage::disk('local')->assertMissing($path);
+        $this->assertSame('expired',$proof->fresh()->evidence_private_path);
+        $this->assertNotEmpty($proof->fresh()->evidence_sha256);
+        $this->get(route('attendance.evidence',$proof))->assertNotFound();
+    }
+}
