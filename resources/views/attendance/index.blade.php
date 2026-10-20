@@ -17,6 +17,12 @@
         </div>
     @endif
 
+    @if(!$pilotAllowed)
+        <div class="message warning" role="status">
+            Attendance pilot is disabled for this account. HR must explicitly allowlist a dummy account before Clock In/Out testing.
+            No selfie or GPS data is collected in this state.
+        </div>
+    @endif
     @if(!$employee)
         <div class="panel" style="padding:25px">Your user account is not linked to an Employee profile yet. Contact HR.</div>
     @else
@@ -37,7 +43,7 @@
                             && $now->lessThanOrEqualTo($shift->ends_at_utc->addMinutes(120));
                         $canOut = $session && $session->status === 'open'
                             && $now->lessThanOrEqualTo($shift->ends_at_utc->addHours(4));
-                        $eligible = $canIn || $canOut;
+                        $eligible = $pilotAllowed && ($canIn || $canOut);
                     @endphp
                     <div class="attendance-shift-item">
                         <div class="attendance-shift-date">{{ $shift->work_date->format('d M') }}</div>
@@ -88,7 +94,7 @@
     @endif
 </div>
 
-@if($employee)
+@if($employee && $pilotAllowed)
 <dialog id="attendance-dialog" class="attendance-dialog" aria-labelledby="attendance-dialog-heading">
     <div class="attendance-dialog-head">
         <div><span class="attendance-eyebrow">VERIFIED LOCATION & SELFIE</span>

@@ -23,6 +23,15 @@ class AttendanceFlowTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config()->set('attendance.pilot_enabled', true);
+        config()->set('attendance.pilot_emails', [
+            'tester1@example.invalid', 'tester2@example.invalid',
+        ]);
+    }
+
     protected function tearDown(): void
     {
         $this->travelBack();
@@ -248,4 +257,24 @@ class AttendanceFlowTest extends TestCase
         $this->assertNotEmpty($proof->fresh()->evidence_sha256);
         $this->get(route('attendance.evidence',$proof))->assertNotFound();
     }
+    public function test_pilot_defaults_deny_non_allowlisted_employees_before_writing_anything(): void
+    {
+        Storage::fake('local');
+        $s = $this->scenario();
+        $this->travelTo($s['start']);
+        config()->set('attendance.pilot_enabled', false);
+        $this->actingAs($s['user'])->post(route('attendance.punch'),
+            $this->payload($s['shift'], 'in'))->assertForbidden();
+        $this->assertDatabaseCount('attendance_sessions',0);
+        $this->assertCount(0,Storage::disk('local')->allFiles('attendance'));
+
+        config()->set('attendance.pilot_enabled', true);
+        config()->set('attendance.pilot_emails', []);
+        $this->post(route('attendance.punch'),
+            $this->payload($s['shift'], 'in'))->assertForbidden();
+        $this->get(route('attendance.index'))->assertOk()
+            ->assertSeeText('Attendance pilot is disabled for this account.');
+        $this->assertDatabaseCount('attendance_sessions',0);
+    }
+
 }

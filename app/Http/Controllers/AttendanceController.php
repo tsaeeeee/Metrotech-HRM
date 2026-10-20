@@ -31,6 +31,7 @@ class AttendanceController extends Controller
                 ->where('ends_at_utc', '>=', $now->subDays(1))
                 ->orderBy('starts_at_utc')->limit(8)->get()
             : collect();
+        $pilotAllowed = $this->pilotAllowed($request);
         $sessions = $employee
             ? AttendanceSession::query()->with(['punches', 'assignment.shiftTemplate'])
                 ->where('employee_id', $employee->id)
@@ -38,12 +39,13 @@ class AttendanceController extends Controller
             : collect();
         $sessionByShift = $sessions->keyBy('shift_assignment_id');
 
-        return view('attendance.index', compact('employee','shifts','sessions','sessionByShift','now'))
+        return view('attendance.index', compact('employee','shifts','sessions','sessionByShift','now','pilotAllowed'))
             ->with('title', 'My Attendance');
     }
 
     public function punch(Request $request, AttendanceRecorder $recorder, AttendanceEvidence $evidence): RedirectResponse
     {
+        abort_unless($this->pilotAllowed($request), 403, 'Attendance is enabled for approved dummy pilot accounts only.');
         $data = $request->validate([
             'shift_assignment_id' => ['required', 'integer', Rule::exists('shift_assignments', 'id')],
             'type' => ['required', Rule::in(['in', 'out'])],
@@ -89,6 +91,12 @@ class AttendanceController extends Controller
             'title' => 'Attendance Records',
             'sessions' => $query->paginate(20),
         ]);
+    }
+
+    private function pilotAllowed(Request $request): bool
+    {
+        return config('attendance.pilot_enabled') === true
+            && in_array($request->user()->email, config('attendance.pilot_emails', []), true);
     }
 
     public function evidence(Request $request, AttendancePunch $punch): BinaryFileResponse
