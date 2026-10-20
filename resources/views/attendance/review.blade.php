@@ -19,16 +19,19 @@
                             <div class="row-secondary">{{ $session->elapsed_minutes === null ? '—' : $session->elapsed_minutes.' min' }}</div></td>
                         <td>
                             @if($session->punches->isNotEmpty())
+                                @php
+                                    $gpsPoints = $session->punches->map(fn ($punch) => [
+                                        'type' => strtoupper($punch->punch_type),
+                                        'latitude' => (float) $punch->latitude,
+                                        'longitude' => (float) $punch->longitude,
+                                        'accuracy_m' => $punch->accuracy_m,
+                                        'time' => $punch->recorded_at_utc->timezone($session->timezone)->format('d M H:i'),
+                                    ])->values()->all();
+                                @endphp
                                 <button type="button" class="button button-outline attendance-review-map-button"
                                     data-view-gps
                                     data-employee="{{ $session->employee?->full_name ?? 'Employee' }}"
-                                    data-points='@json($session->punches->map(fn ($punch) => [
-                                        "type" => strtoupper($punch->punch_type),
-                                        "latitude" => (float) $punch->latitude,
-                                        "longitude" => (float) $punch->longitude,
-                                        "accuracy_m" => $punch->accuracy_m,
-                                        "time" => $punch->recorded_at_utc->timezone($session->timezone)->format("d M H:i")
-                                    ])->values()->all())'>View GPS</button>
+                                    data-points='@json($gpsPoints)'>View GPS</button>
                             @endif
                             @foreach($session->punches as $punch)
                                 <div class="attendance-proof-row"><strong>{{ strtoupper($punch->punch_type) }}</strong>
