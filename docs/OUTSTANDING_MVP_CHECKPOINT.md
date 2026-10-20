@@ -20,6 +20,17 @@ Each issue contains implementation checkboxes and tests. Close an issue only aft
 - **UI scope deliberately postponed:** drag-to-select cells, public holiday coloring, automated generation, per-month backup team and month notes are not built in this initial grid. Range-fill for a single employee is supported instead.
 - **Acceptance still needed:** reissue an unused link for the previously failed dummy activation (the old link may really be used/expired), test activation both inside and outside HR session, test grid MS worksite and OFF/ONCALL in browser, check Employee schedule reflects planner. Do not close Batch 1 or Issue #4 before browser verification.
 
+## UAT & Schedule UX update — 2026-10-20
+
+**User-reported browser checks:** remaining ST-06/07/08/09/10/14/15 PASS, RP-01/02/03 PASS; together with the earlier smoke test this means all **18/18 Batch 1 smoke checks passed** on the tested version, including activation, isolated Team Lead schedule, deactivation and initial Monthly Planner cell/range edits. Treat as user-reported UAT evidence, not an independently replayed browser run. Batch 1 remains open if full password recovery/admin restore beyond inactive invitation renewal is a required release gate.
+
+**New design decision (implemented in dev; NOT yet deployed/tested in browser):**
+- Sidebar Scheduling shows only **Shift Templates** (code/hour master) and **Schedule** (the monthly grid). The previous weekly Shift Roster survives as the **Schedule Details** view linked from Schedule, preserving manual detail edit/history views; database tables and assignment APIs remain intact.
+- Calendar editor supports single-cell click, mouse drag rectangular selection, Shift+click rectangle, Ctrl/Cmd+click toggle, and touch-friendly **Multi-select** mode. A single editor can set an active code, OFF, ONCALL, or CLEAR for up to 400 explicitly selected cells. For MS, select the assigned worksite. No separate Fill Range button in primary grid.
+- Exactly selected cells change, not inferred ranges. Validation is server-side; all changes are atomic and audited. Past shifts and shifts with attendance evidence are protected, including the legacy Schedule Details mutation endpoints.
+- No schema migration for this schedule UX change. CI green is required before VM deployment; browser UAT of drag, touch, multi-employee selection, CLEAR and conflict rollback remains outstanding.
+- **NOT implemented:** visual drag-preview with realtime unsaved changes, undo/redo, keyboard copy-paste from Excel, public holidays and payroll; do not claim them in release notes.
+
 ## Existing foundation (not outstanding)
 
 | Area | Baseline status | Notes |
