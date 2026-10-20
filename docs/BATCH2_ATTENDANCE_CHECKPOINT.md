@@ -41,6 +41,30 @@ docker compose -f compose.v1.yml up -d --force-recreate --no-deps app
 
 If a dummy employee has no valid current shift in Schedule, button will be hidden as 'Outside punch window'. Create an upcoming shift before testing, and use the browser at its shift time; **do not change host clock or real schedule to simulate time**. For deterministic time acceptance use CI tests.
 
+
+## Attendance Capture v2 — immersive mobile PWA UI (2026-10-21)
+
+**Implemented in development, pending physical-phone UAT.** The previous small Clock In/Out modal has been replaced with a dedicated route: `GET /my/attendance/capture/{shiftAssignment}?type=in|out`.
+
+- **One screen only:** standalone document, fixed `100dvh` viewport, `overflow:hidden` on HTML/body/root only for capture UI. No page scroll or horizontal overflow; MapLibre map is full-bleed and still supports map gestures. Layout accounts for dynamic address bar, notch and home indicator using safe-area insets, with shorter-screen adjustments.
+- **Visual layers:** full-screen OpenFreeMap Positron map, subtle navy tint, translucent header, live GPS status chips, small live front-camera tile, user/worksite markers and MS geofence/accuracy circles, compact anchored bottom sheet, one dominant Clock In/Out CTA, and a right-side hamburger drawer back to Dashboard/Attendance/Schedule/Profile.
+- **One-tap behavior:** camera and GPS preview initialize when user opens the capture screen. No separate camera capture button. When the user taps Clock In/Out, the browser requests a fresh high-accuracy GPS fix (`maximumAge:0`), revalidates client-side geofence/accuracy, immediately captures **one** camera frame as JPEG, and sends both in one multipart POST to the existing protected `attendance.punch` endpoint. The server continues to own timestamps, enforce worksite/team/shift/role/pilot authorization, and privately store cleaned JPEG.
+- **Default CTA disabled** if GPS is missing/stale/inaccurate, camera unavailable, or an MS user outside the assigned worksite radius. An MS engineer outside the geofence can still **preview** map and camera to verify UI, but cannot submit the punch.
+- **Privacy:** no microphone, no video recording, no periodic upload, no global background location. Page visibility hide stops the GPS watch and camera tracks; they restart on return. The map uses third-party public tile services and should be documented in staff privacy notice. The photo+GPS are stored **only on successful POST**.
+- **AJAX POST:** JSON response with server-side session flash when successful; validation errors stay inline without forcing a reload or losing camera. Original non-AJAX POST/redirect continues working; same backend constraints.
+- **Navigation/PWA:** `manifest.webmanifest` declares standalone launch at `/my/attendance`; the rest of HRM keeps normal scroll. There is intentionally no service worker/offline cache for personal attendance or photo evidence. iOS Safari browser chrome remains visible in a normal browser tab; adding to Home Screen is needed for standalone experience.
+- **Still outstanding:** camera and fresh GPS tests on iPhone/Android; short/tall screen tests, installed PWA behavior, map unavailable fallback, MS outside/inside geofence, mobile location policy, permission denials, and success/error UX. Browser-camera data/GPS alone does not prove liveness or authentic location.
+
+**UAT screenshot gates**
+1. Open My Attendance as the previously allowlisted pilot Employee with a shift inside its punch window.
+2. Tap Clock In; verify a **dedicated full-screen map** rather than a dialog.
+3. Verify top controls (Back, title, hamburger drawer) and small live camera preview above map.
+4. Verify one screen without scroll, with bottom CTA always visible; test Safari browser tab and installed Home Screen (if available).
+5. If MS location is outside the worksite, confirm distance and **CTA disabled**; DO NOT change geofence to bypass security.
+6. Test live GPS refresh and camera permissions; do not submit real personal photo/GPS while still on dev runtime.
+7. Review CTA once in valid worksite conditions: on one tap it captures the final GPS and selfie, and returns server status; review evidence access permissions.
+8. Test denied camera/location and network failure; make sure no false-success message.
+
 ## UAT checklist (dummy data)
 
 - [ ] Employee dummy login; MY Attendance screen shows correct assigned shift, code, team, worksite and logical work date.
