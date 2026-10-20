@@ -42,6 +42,8 @@ Route::middleware(['auth', 'active.account'])->group(function (): void {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/my/attendance', [AttendanceController::class, 'index'])
         ->middleware('role:employee,team_lead')->name('attendance.index');
+    Route::get('/my/attendance/capture/{shiftAssignment}', [AttendanceController::class, 'capture'])
+        ->middleware('role:employee,team_lead')->name('attendance.capture');
     Route::post('/my/attendance/punch', [AttendanceController::class, 'punch'])
         ->middleware(['role:employee,team_lead','throttle:8,1'])->name('attendance.punch');
     Route::get('/attendance/evidence/{punch}', [AttendanceController::class, 'evidence'])

@@ -43,6 +43,45 @@ class AttendanceController extends Controller
             ->with('title', 'My Attendance');
     }
 
+    /**
+     * Dedicated full-viewport punch screen, restricted to the signed-in Employee.
+     */
+    public function capture(Request $request, ShiftAssignment $shiftAssignment): View
+    {
+        abort_unless($this->pilotAllowed($request), 403, 'Attendance pilot is not enabled for this account.');
+        $data = $request->validate(['type' => ['required', Rule::in(['in', 'out'])]]);
+        $employee = $request->user()->employee()->firstOrFail();
+        abort_unless($employee->is_active
+            && (int) $shiftAssignment->employee_id === (int) $employee->id
+            && $shiftAssignment->status === ShiftAssignment::SCHEDULED, 403);
+
+        $memberTeam = $employee->currentMembership()->with('team')->first()?->team;
+        abort_unless($memberTeam && $memberTeam->is_active
+            && (int) $memberTeam->id === (int) $shiftAssignment->team_id
+            && $memberTeam->policy_type === $shiftAssignment->policy_type, 403);
+
+        $shiftAssignment->load(['shiftTemplate', 'worksite', 'team']);
+        $session = AttendanceSession::query()
+            ->where('shift_assignment_id', $shiftAssignment->id)->first();
+        $now = CarbonImmutable::now('UTC');
+
+        $canIn = $data['type'] === 'in'
+            && !$session
+            && $now->greaterThanOrEqualTo($shiftAssignment->starts_at_utc->subHour())
+            && $now->lessThanOrEqualTo($shiftAssignment->ends_at_utc->addMinutes(120));
+        $canOut = $data['type'] === 'out'
+            && $session?->status === AttendanceSession::OPEN
+            && $now->lessThanOrEqualTo($shiftAssignment->ends_at_utc->addHours(4));
+        abort_unless($canIn || $canOut, 403, 'No active punch window is available for this shift.');
+
+        return view('attendance.capture', [
+            'shift' => $shiftAssignment,
+            'punchType' => $data['type'],
+            'employee' => $employee,
+            'title' => $data['type'] === 'in' ? 'Clock In' : 'Clock Out',
+        ]);
+    }
+
     public function punch(Request $request, AttendanceRecorder $recorder, AttendanceEvidence $evidence): RedirectResponse
     {
         abort_unless($this->pilotAllowed($request), 403, 'Attendance is enabled for approved dummy pilot accounts only.');
