@@ -72,6 +72,8 @@ class AttendanceFlowTest extends TestCase
         [$start, $end] = ShiftClock::window(
             $day->format('Y-m-d'), '08:00', '16:00', 'Asia/Jakarta'
         );
+        $start = CarbonImmutable::parse($start, 'UTC');
+        $end = CarbonImmutable::parse($end, 'UTC');
         $shift = ShiftAssignment::query()->create([
             'employee_id' => $employee->id, 'team_id' => $team->id,
             'shift_template_id' => $template->id,
