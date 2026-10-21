@@ -74,7 +74,7 @@
                     </div>
                     @php
                         $totalChart = array_sum($chartTotals);
-                        $highest = max(1, ...array_map(fn ($row) => array_sum(array_intersect_key($row, $chartTotals)), $chartRows));
+                        $highest = max([1, ...array_map(fn ($row) => array_sum(array_intersect_key($row, $chartTotals)), $chartRows)]);
                     @endphp
                     @if(!$totalChart)
                         <div class="panel-empty">No scheduled shifts in this period.</div>
