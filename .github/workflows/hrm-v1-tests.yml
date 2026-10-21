@@ -30,8 +30,10 @@ jobs:
           cp .env.example .env
           php artisan key:generate --no-interaction
 
-      - name: Validate standalone capture JavaScript syntax
-        run: node --check public/assets/attendance-capture.js
+      - name: Validate frontend JavaScript syntax
+        run: |
+          node --check public/assets/attendance-capture.js
+          node --check public/assets/metrotech-select.js
 
       - name: Run Laravel feature tests
         run: php artisan test

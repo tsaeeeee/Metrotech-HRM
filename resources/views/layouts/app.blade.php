@@ -10,7 +10,7 @@
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
     <title>{{ $title ?? 'Dashboard' }} · {{ config('app.name') }}</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('assets/metrotech-favicon.svg') }}">
-    <link rel="stylesheet" href="{{ asset('assets/hrm.css') }}?v=7">
+    <link rel="stylesheet" href="{{ asset('assets/hrm.css') }}?v=8">
 </head>
 <body class="hrm-app">
     <a href="#main-content" class="skip-link">Skip to content</a>
@@ -76,5 +76,6 @@
             </main>
         </div>
     </div>
+    <script defer src="{{ asset('assets/metrotech-select.js') }}?v=1"></script>
 </body>
 </html>

@@ -1044,3 +1044,121 @@ button.planner-slot:focus-visible { outline:3px solid #1e64d0; outline-offset:1p
 .hrm-app .access-help-collapsible[open] summary::after {transform:rotate(180deg);}
 .hrm-app .access-help-collapsible .access-help-body {display:grid;gap:10px;padding:14px 2px 3px;}
 .hrm-app .access-help-collapsible .access-help-body p {font-size:11px;line-height:1.55;}
+
+
+/* Batch UI: Metrotech dropdown, compact evidence, attendance stats and notes calendar */
+.hrm-app select.mt-select-native {position:absolute!important;width:1px!important;height:1px!important;
+    min-height:0!important;opacity:0!important;pointer-events:none!important;padding:0!important;
+    margin:0!important;clip-path:inset(50%);overflow:hidden;}
+.hrm-app .select-wrap:has(.mt-select-anchor)::after {display:none;}
+.hrm-app .mt-select-anchor {min-width:0;display:block;width:100%;position:relative;}
+.hrm-app .mt-select-button {width:100%;min-height:38px;height:38px;min-width:0;display:flex;gap:8px;
+    align-items:center;justify-content:space-between;border:1px solid #d6e2f2;border-radius:9px;
+    padding:7px 11px;background:#fff;color:#253d59;text-align:left;font-weight:580;font-size:12px;
+    line-height:1.3;box-shadow:0 1px 2px rgba(16,52,94,.03);cursor:pointer;}
+.hrm-app .mt-select-button:hover {border-color:#a7c7ed;background:#fbfdff;}
+.hrm-app .mt-select-button[aria-expanded=true],.hrm-app .mt-select-button:focus-visible {
+    border-color:#4087d9;box-shadow:0 0 0 3px rgba(64,135,217,.13);outline:0;}
+.hrm-app .mt-select-button:disabled {opacity:.6;cursor:not-allowed;background:#f5f8fc;}
+.hrm-app .mt-select-button .mt-select-value {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.hrm-app .mt-select-button .mt-select-chevron {font-size:18px;flex-shrink:0;font-weight:500;color:#6f91b9;transition:transform .14s;}
+.hrm-app .mt-select-button[aria-expanded=true] .mt-select-chevron {transform:rotate(180deg);}
+.mt-select-menu {position:fixed;z-index:99999;display:flex;flex-direction:column;overflow-y:auto;
+    overscroll-behavior:contain;scrollbar-width:thin;padding:5px;background:#fff;color:#243d5f;
+    border:1px solid #cddff3;box-shadow:0 17px 45px rgba(14,49,92,.2);border-radius:13px;}
+.mt-select-option {display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:37px;
+    flex-shrink:0;border:0;background:#fff;color:#283e59;text-align:left;border-radius:8px;
+    padding:9px 11px;font:600 12px/1.35 Inter,system-ui,sans-serif;cursor:pointer;}
+.mt-select-option .mt-select-option-text {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.mt-select-option .mt-select-check {font-weight:800;color:#1569c5;flex:0 0 16px;text-align:center;}
+.mt-select-option.active,.mt-select-option:hover {background:#edf5ff;color:#155aaf;}
+.mt-select-option.selected {background:#e3efff;color:#1453a2;}
+.mt-select-option:focus-visible {outline:2px solid #176ac5;outline-offset:-2px;}
+/* Special case toolbar dropdowns: preserve compact aligned dimensions. */
+.hrm-app .roster-planner-filter .mt-select-button,.hrm-app .roster-filters .mt-select-button {
+    min-height:36px;height:36px;}
+.hrm-app .roster-planner-filter .mt-select-anchor {width:100%;min-width:0;}
+.hrm-app .attendance-period-filter {display:flex;align-items:center;gap:6px;}
+.hrm-app .attendance-period-filter select {min-height:34px;height:34px;}
+.hrm-app .attendance-period-filter .mt-select-button {min-height:34px;height:34px;width:140px;font-size:11px;}
+/* One-line evidence actions paired with IN/OUT label — no stacked loose links. */
+.hrm-app .attendance-evidence-stack {display:grid;gap:6px;width:max-content;}
+.hrm-app .attendance-evidence-line {display:flex;align-items:center;gap:6px;white-space:nowrap;min-height:29px;}
+.hrm-app .attendance-evidence-type {display:inline-flex;align-items:center;justify-content:center;
+    width:32px;height:24px;border-radius:6px;font-size:10px;font-weight:850;letter-spacing:.02em;background:#edf4fd;color:#2f69b0;}
+.hrm-app .attendance-evidence-type.out {background:#e6f7f3;color:#118878;}
+.hrm-app .attendance-evidence-action {display:inline-flex;align-items:center;justify-content:center;gap:5px;
+    min-height:27px;border:1px solid #d8e5f4;background:#f8fbff;color:#2d5c92;
+    padding:4px 7px;border-radius:7px;font-size:10px;font-weight:720;line-height:1.2;text-decoration:none;cursor:pointer;}
+.hrm-app .attendance-evidence-action:hover {background:#eaf4ff;border-color:#b4d2f1;color:#175ca8;}
+.hrm-app .attendance-evidence-action .ui-icon {height:13px;width:13px;flex:0 0 13px;}
+.hrm-app .attendance-evidence-accuracy {font-variant-numeric:tabular-nums;color:#7892ae;font-size:10px;font-weight:600;}
+.hrm-app .attendance-evidence-expired {font-size:10px;color:#91a2b5;padding:4px 6px;}
+/* Dashboard: compact horizontal stacked bars with explanatory legend. */
+.hrm-app .dashboard-insights {grid-template-columns:minmax(0,1.35fr) minmax(320px,.9fr);align-items:start;}
+.hrm-app .attendance-team-panel,.hrm-app .dashboard-calendar-panel {min-width:0;overflow:visible;}
+.hrm-app .attendance-chart-wrap {padding:14px 16px 16px;display:grid;gap:12px;}
+.hrm-app .attendance-chart-legend {display:flex;align-items:center;flex-wrap:wrap;gap:8px 13px;}
+.hrm-app .attendance-chart-legend span {display:flex;align-items:center;gap:5px;white-space:nowrap;
+    font-size:10px;font-weight:600;color:#7389a6;}
+.hrm-app .att-color {width:9px;height:9px;display:inline-block;border-radius:3px;flex:none;}
+.hrm-app .att-color.completed,.hrm-app .att-bar-segment.completed {background:#1e71c7;}
+.hrm-app .att-color.open,.hrm-app .att-bar-segment.open {background:#45b5cb;}
+.hrm-app .att-color.review,.hrm-app .att-bar-segment.review {background:#efaa4d;}
+.hrm-app .att-color.missing,.hrm-app .att-bar-segment.missing {background:#de7a87;}
+.hrm-app .att-color.awaiting,.hrm-app .att-bar-segment.awaiting {background:#b8c7db;}
+.hrm-app .att-team-chart {display:grid;gap:12px;max-height:340px;overflow-y:auto;overscroll-behavior:contain;}
+.hrm-app .att-chart-row {display:grid;grid-template-columns:minmax(100px,145px) minmax(80px,1fr) 25px;gap:10px;align-items:center;}
+.hrm-app .att-team-name {font-size:11px;font-weight:750;color:#32506e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.hrm-app .att-bar-track {height:17px;background:#eff3f8;border-radius:5px;overflow:hidden;}
+.hrm-app .att-bar-stack {display:flex;height:100%;border-radius:5px;overflow:hidden;min-width:0;}
+.hrm-app .att-bar-segment {display:block;height:100%;}
+.hrm-app .att-chart-total {font-size:11px;font-weight:800;color:#4b6682;text-align:right; font-variant-numeric:tabular-nums;}
+.hrm-app .att-chart-summary {font-size:11px;color:#7088a5;background:#f4f8fe;border-radius:8px;padding:10px 11px;}
+.hrm-app .att-chart-summary strong {color:#2b5686;}
+.hrm-app .att-chart-info {min-height:28px;}
+.hrm-app .att-chart-link {font-size:11px;justify-self:start;}
+/* Dashboard Operations Calendar: real scheduled coverage, tiny indicators and one note field. */
+.hrm-app .ops-calendar-switch {display:flex;align-items:center;gap:6px;white-space:nowrap;}
+.hrm-app .ops-calendar-switch strong {font-size:11px;min-width:65px;text-align:center;color:#3d5b7b;}
+.hrm-app .ops-calendar-switch a {width:28px;height:28px;border:1px solid #dce7f5;border-radius:7px;
+    display:grid;place-items:center;color:#2b64a7;text-decoration:none;font-size:20px;font-weight:500;}
+.hrm-app .ops-calendar-switch a:hover {background:#edf5ff;}
+.hrm-app .ops-calendar-body {padding:10px 15px 15px;}
+.hrm-app .ops-calendar-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}
+.hrm-app .ops-weekday {font-size:10px;font-weight:750;color:#8da0b6;text-align:center;padding:6px 0 7px;}
+.hrm-app .ops-empty-day {min-height:34px;}
+.hrm-app .ops-calendar-day {position:relative;min-width:0;height:36px;border:1px solid transparent;background:transparent;
+    color:#3b5774;border-radius:8px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;
+    font-size:11px;font-weight:720;line-height:1;cursor:pointer;}
+.hrm-app .ops-calendar-day:hover {background:#eef5fe;}
+.hrm-app .ops-calendar-day.today {border-color:#b1d0f4;}
+.hrm-app .ops-calendar-day.selected {color:#fff;background:#1767bf;border-color:#1767bf;box-shadow:0 3px 9px rgba(29,112,202,.21);}
+.hrm-app .ops-calendar-day:focus-visible {outline:2px solid #1e71c7;outline-offset:2px;}
+.hrm-app .ops-date-dots {display:flex;align-items:center;gap:2px;}
+.hrm-app .ops-date-dots i,.hrm-app .ops-calendar-key i {height:4px;width:4px;border-radius:50%;background:#a5bacf;}
+.hrm-app .ops-date-dots i.scheduled,.hrm-app .ops-calendar-key i.scheduled {background:#287acb;}
+.hrm-app .ops-date-dots i.issue,.hrm-app .ops-calendar-key i.issue {background:#e79a53;}
+.hrm-app .ops-date-dots i.note,.hrm-app .ops-calendar-key i.note {background:#24ad93;}
+.hrm-app .ops-calendar-day.selected .ops-date-dots i {background:#cde8ff;}
+.hrm-app .ops-calendar-detail {border-top:1px solid #e8eef6;margin-top:11px;padding-top:11px;}
+.hrm-app .ops-selected-heading {display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.hrm-app .ops-selected-heading strong {font-size:12px;color:#294d78;white-space:nowrap;}
+.hrm-app .ops-selected-heading span {font-size:10px;color:#7f96ae;}
+.hrm-app .ops-note-form {display:flex;gap:7px;margin-top:10px;align-items:center;}
+.hrm-app .ops-note-form input {flex:1;min-width:0;height:36px;border:1px solid #d7e3f1;
+    border-radius:8px;padding:8px 11px;color:#314d6b;font-size:11px;}
+.hrm-app .ops-note-form .button {height:36px;min-height:36px;}
+.hrm-app .ops-note-readonly {margin:10px 0 0;color:#718aa5;font-size:11px;}
+.hrm-app .ops-calendar-key {display:flex;align-items:center;gap:12px;margin-top:10px;}
+.hrm-app .ops-calendar-key span {display:flex;align-items:center;gap:4px;font-size:9px;color:#8b9fb4;}
+@media(max-width:1150px) {
+    .hrm-app .dashboard-insights {grid-template-columns:minmax(0,1fr);}
+}
+@media(max-width:600px) {
+    .hrm-app .attendance-team-panel .panel-heading {align-items:center;gap:7px;}
+    .hrm-app .attendance-period-filter .mt-select-button {width:115px;font-size:10px;}
+    .hrm-app .att-chart-row {grid-template-columns:minmax(75px,102px) minmax(70px,1fr) 21px;gap:6px;}
+    .hrm-app .attendance-chart-wrap {padding:12px;}
+    .hrm-app .ops-calendar-body {padding:10px 12px 13px;}
+}
