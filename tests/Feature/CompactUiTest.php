@@ -44,7 +44,7 @@ class CompactUiTest extends TestCase
             ->assertSeeText('Pilot Test User')
             ->assertSeeText('Scheduled shifts')
             ->assertSeeText('Recent attendance')
-            ->assertSee('Attendance & privacy')
+            ->assertSeeText('Attendance & privacy')
             ->assertDontSee('attendance-gradient')
             ->assertDontSee('Clock In and Clock Out using a live selfie');
     }
