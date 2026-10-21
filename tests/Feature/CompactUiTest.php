@@ -1,0 +1,93 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Department;
+use App\Models\Employee;
+use App\Models\Position;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class CompactUiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_employee_attendance_shows_compact_identity_instead_of_verbose_hero(): void
+    {
+        $user = User::factory()->create([
+            'name' => 'Pilot User', 'email' => 'pilot@example.invalid',
+            'role' => 'employee', 'is_active' => true,
+        ]);
+        $department = Department::query()->create([
+            'code' => 'OPS', 'name' => 'Operations',
+        ]);
+        $position = Position::query()->create([
+            'department_id' => $department->id, 'name' => 'Engineer',
+        ]);
+        $employee = Employee::query()->create([
+            'employee_number' => 'PILOT01',
+            'full_name' => 'Pilot Test User',
+            'work_email' => $user->email,
+            'position_id' => $position->id, 'is_active' => true,
+        ]);
+        $employee->user_id = $user->id;
+        $employee->save();
+        config()->set('attendance.pilot_enabled', true);
+        config()->set('attendance.pilot_emails', [$user->email]);
+
+        $this->actingAs($user)->get(route('attendance.index'))
+            ->assertOk()
+            ->assertSeeText('My Attendance')
+            ->assertSee('attendance-shell-compact')
+            ->assertSee('attendance-identity')
+            ->assertSeeText('Pilot Test User')
+            ->assertSeeText('Scheduled shifts')
+            ->assertSeeText('Recent attendance')
+            ->assertSee('Attendance & privacy')
+            ->assertDontSee('attendance-gradient')
+            ->assertDontSee('Clock In and Clock Out using a live selfie');
+    }
+
+    public function test_hr_schedule_provides_collapsible_guidance_without_top_explanatory_paragraph(): void
+    {
+        $hr = User::factory()->create([
+            'role' => 'hr_admin', 'is_active' => true,
+        ]);
+        $this->actingAs($hr)->get(route('roster-planner.index'))
+            ->assertOk()
+            ->assertSee('hrm-inline-help')
+            ->assertSeeText('How to edit')
+            ->assertSeeText('Scheduling rules')
+            ->assertSee('planner-scroll')
+            ->assertDontSee('Click a day to edit. Drag across cells');
+
+        $this->get(route('dashboard.hr'))->assertOk()
+            ->assertDontSeeText('Live records from your Metrotech HRM database');
+    }
+
+    public function test_shared_ui_styles_have_single_line_tables_without_globally_disabling_scroll(): void
+    {
+        $css = file_get_contents(public_path('assets/hrm.css'));
+        $this->assertStringContainsString('overflow-x:auto', $css);
+        $this->assertStringContainsString('.hrm-app .management-table td', $css);
+        $this->assertStringContainsString('white-space:nowrap;word-break:normal;overflow-wrap:normal;', $css);
+        $this->assertStringContainsString('.hrm-app .roster-planner-filter', $css);
+        $this->assertStringContainsString('.hrm-app .attendance-identity', $css);
+        $this->assertStringContainsString('.hrm-inline-help summary', $css);
+        $this->assertStringNotContainsString('body.hrm-app {overflow:hidden', $css);
+    }
+
+    public function test_mobile_navigation_keeps_semantic_summary_and_table_region_is_keyboard_accessible(): void
+    {
+        $hr = User::factory()->create([
+            'role' => 'hr_admin', 'is_active' => true,
+        ]);
+        $this->actingAs($hr)->get(route('employees.index'))
+            ->assertOk()
+            ->assertSee('class="mobile-menu"', false)
+            ->assertSeeText('Menu')
+            ->assertSee('tabindex="0" role="region" aria-label="Scrollable table"', false)
+            ->assertSee('assets/hrm.css?v=6');
+    }
+}
