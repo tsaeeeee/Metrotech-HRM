@@ -1,18 +1,21 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="attendance-shell">
-    <section class="attendance-intro">
-        <div><span class="attendance-eyebrow">EMPLOYEE SELF SERVICE</span>
+<div class="attendance-shell attendance-shell-compact">
+    <header class="attendance-intro">
+        <div>
             <h1>My Attendance</h1>
-            <p>Clock In and Clock Out using a live selfie and your phone's current GPS location.</p></div>
-        <a class="button button-outline" href="{{ route('my.schedule') }}">My Schedule →</a>
-    </section>
+        </div>
+        <a class="button button-outline" href="{{ route('my.schedule') }}">
+            @include('partials.icon', ['name' => 'calendar']) <span>My Schedule</span>
+        </a>
+    </header>
     @if(session('success'))
         <div class="message success" role="status">{{ session('success') }}</div>
     @endif
     @if($errors->any())
-        <div class="message error" role="alert"><strong>Attendance was NOT submitted.</strong>
+        <div class="message error" role="alert">
+            <strong>Attendance not recorded.</strong>
             <ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
         </div>
     @endif
@@ -23,19 +26,29 @@
             No selfie or GPS data is collected in this state.
         </div>
     @endif
+
     @if(!$employee)
-        <div class="panel" style="padding:25px">Your user account is not linked to an Employee profile yet. Contact HR.</div>
+        <div class="panel attendance-unlinked">Employee profile not linked. Contact HR.</div>
     @else
-        <section class="attendance-gradient">
-            <div><span class="attendance-eyebrow">TODAY'S ATTENDANCE</span>
-                <h2>{{ $employee->full_name }}</h2>
-                <p>{{ $employee->employee_number }} · {{ now('Asia/Jakarta')->format('l, d F Y') }}</p>
+        <section class="attendance-identity" aria-label="Employee information">
+            <span class="attendance-identity-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($employee->full_name, 0, 1)) }}</span>
+            <div class="attendance-identity-person">
+                <strong>{{ $employee->full_name }}</strong>
+                <span>{{ $employee->employee_number }} <span aria-hidden="true">·</span> {{ now('Asia/Jakarta')->format('D, d M Y') }}</span>
             </div>
-            <div class="attendance-gradient-chips"><span>Live GPS required</span><span>Camera selfie required</span></div>
+            @if($pilotAllowed)
+                <span class="attendance-identity-mode" title="GPS and a camera selfie are required when submitting attendance">
+                    @include('partials.icon', ['name' => 'shield']) <span>Verified punch</span>
+                </span>
+            @endif
         </section>
+
         <div class="attendance-workspace">
             <section class="panel attendance-shifts" aria-labelledby="att-shift-heading">
-                <div class="panel-heading"><h2 id="att-shift-heading">My scheduled shifts</h2></div>
+                <div class="panel-heading attendance-panel-heading">
+                    <h2 id="att-shift-heading">@include('partials.icon', ['name' => 'calendar']) Scheduled shifts</h2>
+                    <span class="attendance-panel-count">{{ $shifts->count() }} upcoming/recent</span>
+                </div>
                 @forelse($shifts as $shift)
                     @php
                         $session = $sessionByShift[$shift->id] ?? null;
@@ -44,46 +57,53 @@
                         $canOut = $session && $session->status === 'open'
                             && $now->lessThanOrEqualTo($shift->ends_at_utc->addHours(4));
                         $eligible = $pilotAllowed && ($canIn || $canOut);
+                        $starts = $shift->starts_at_utc->setTimezone($shift->timezone);
+                        $ends = $shift->ends_at_utc->setTimezone($shift->timezone);
                     @endphp
                     <div class="attendance-shift-item">
-                        <div class="attendance-shift-date">{{ $shift->work_date->format('d M') }}</div>
+                        <time class="attendance-shift-date" datetime="{{ $shift->work_date->format('Y-m-d') }}">{{ $shift->work_date->format('d M') }}</time>
                         <div class="attendance-shift-main">
-                            <strong>{{ $shift->shiftTemplate?->code ?? 'Shift' }} · {{ $shift->shiftTemplate?->name ?? 'Assigned Shift' }}</strong>
-                            <span>{{ $shift->starts_at_utc->setTimezone($shift->timezone)->format('D H:i') }} – {{ $shift->ends_at_utc->setTimezone($shift->timezone)->format('D H:i') }} WIB</span>
-                            <small>{{ $shift->team?->name }} · {{ $shift->worksite?->name ?? 'Mobile / flexible location' }}</small>
+                            <strong title="{{ $shift->shiftTemplate?->name ?? 'Shift' }}">{{ $shift->shiftTemplate?->code ?? 'Shift' }}</strong>
+                            <span class="attendance-shift-time">{{ $starts->format('H:i') }}–{{ $ends->format('H:i') }} · {{ $shift->timezone === 'Asia/Jakarta' ? 'WIB' : ($shift->timezone === 'Asia/Makassar' ? 'WITA' : 'WIT') }}</span>
+                            <small title="{{ $shift->team?->name }} · {{ $shift->worksite?->name ?? 'Flexible location' }}">{{ $shift->team?->name }} <span aria-hidden="true">·</span> {{ $shift->worksite?->name ?? 'Flexible location' }}</small>
                         </div>
                         <div class="attendance-shift-actions">
                             @if($session && $session->status !== 'open')
-                                <span class="status {{ $session->status === 'valid' ? 'status-ok' : '' }}">{{ str_replace('_',' ', ucfirst($session->status)) }}</span>
+                                <span class="status {{ $session->status === 'valid' ? 'status-ok' : '' }}">{{ str_replace('_', ' ', ucfirst($session->status)) }}</span>
                             @elseif($eligible)
                                 <a class="button button-primary" href="{{ route('attendance.capture', ['shiftAssignment' => $shift->id, 'type' => $canOut ? 'out' : 'in']) }}">
-                                    {{ $canOut ? 'Clock Out' : 'Clock In' }}
+                                    @include('partials.icon', ['name' => 'clock']) <span>{{ $canOut ? 'Clock Out' : 'Clock In' }}</span>
                                 </a>
                             @else
-                                <span class="status">{{ $session ? 'Recorded' : 'Outside punch window' }}</span>
+                                <span class="status" title="{{ $session ? 'Attendance already recorded' : 'Shift is outside its attendance window' }}">{{ $session ? 'Recorded' : 'Not available yet' }}</span>
                             @endif
                         </div>
                     </div>
                 @empty
-                    <div class="panel-empty">No shifts near the current date. Ask HR to assign a shift in Schedule.</div>
+                    <div class="panel-empty">No shifts near today. Check My Schedule or contact HR.</div>
                 @endforelse
             </section>
             <section class="panel attendance-history" aria-labelledby="att-history-heading">
-                <div class="panel-heading"><h2 id="att-history-heading">Recent attendance</h2></div>
+                <div class="panel-heading attendance-panel-heading">
+                    <h2 id="att-history-heading">@include('partials.icon', ['name' => 'activity']) Recent attendance</h2>
+                </div>
                 @forelse($sessions as $session)
                     <div class="attendance-history-item">
                         <div>
                             <strong>{{ $session->work_date->format('d M Y') }} · {{ $session->assignment?->shiftTemplate?->code ?? 'Shift' }}</strong>
-                            <span>In {{ $session->clock_in_at_utc->timezone($session->timezone)->format('H:i') }}{{ $session->clock_out_at_utc ? ' · Out '.$session->clock_out_at_utc->timezone($session->timezone)->format('H:i') : ' · Clock Out pending' }}</span>
+                            <span>In {{ $session->clock_in_at_utc->timezone($session->timezone)->format('H:i') }}{{ $session->clock_out_at_utc ? ' · Out '.$session->clock_out_at_utc->timezone($session->timezone)->format('H:i') : ' · Out pending' }}</span>
                         </div>
                         <span class="status {{ $session->status === 'valid' ? 'status-ok' : '' }}">{{ str_replace('_',' ',ucfirst($session->status)) }}</span>
                     </div>
                 @empty
-                    <div class="panel-empty">No attendance recorded yet.</div>
+                    <div class="panel-empty">No attendance yet.</div>
                 @endforelse
             </section>
         </div>
+        <details class="hrm-inline-help attendance-privacy-help">
+            <summary>@include('partials.icon', ['name' => 'info']) Attendance & privacy</summary>
+            <p>Camera selfie and GPS are requested only inside the capture screen. The server validates your shift and location; there is no continuous tracking. Photo evidence is private and subject to the 30-day retention policy.</p>
+        </details>
     @endif
 </div>
-
 @endsection
