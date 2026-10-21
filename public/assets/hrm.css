@@ -766,3 +766,270 @@ button.planner-slot:focus-visible { outline:3px solid #1e64d0; outline-offset:1p
 .attendance-review-points {display:grid;gap:8px;}
 .attendance-review-point-line {background:#f0f6fc;border-radius:8px;padding:10px 12px;font-size:11px;
     color:#466484;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+
+
+/* ================================================================
+   METROTECH HRM UI COMPACT PASS — 2026-10
+   Unified 8px rhythm, no arbitrary table word-breaks.
+   Operational explanations live in accessible <details>, not banners.
+   Capture-only 100dvh/overflow hidden is intentionally NOT global.
+   ================================================================ */
+:root {
+    --ui-space-1:4px; --ui-space-2:8px; --ui-space-3:12px;
+    --ui-space-4:16px; --ui-space-5:20px;
+    --ui-control-h:38px;
+}
+.hrm-app .ui-icon { display:inline-block; vertical-align:middle; width:17px; height:17px;
+    flex:0 0 17px; stroke-width:1.8; }
+.hrm-app .button { display:inline-flex; align-items:center; justify-content:center;
+    gap:7px; line-height:1.2; min-height:var(--ui-control-h);
+    border-radius:9px; padding:9px 13px; box-shadow:none; }
+.hrm-app .button .ui-icon {flex-basis:16px; width:16px; height:16px; align-self:center;}
+.hrm-app .nav-link {display:flex;align-items:center;gap:11px;line-height:1.3;}
+.hrm-app .nav-link .ui-icon {width:18px;height:18px;flex-basis:18px;}
+.hrm-app .topbar {min-height:70px;}
+.hrm-app .topbar-inner {min-height:68px;padding-top:12px;padding-bottom:12px;gap:12px;}
+.hrm-app .topbar-heading {min-width:0;}
+.hrm-app .topbar-heading strong {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.hrm-app .topbar-right {margin-left:auto;justify-content:flex-end;align-items:center;gap:12px;flex:0 1 auto;}
+.hrm-app .topbar-account {min-width:0;}
+.hrm-app .account {min-width:0;}
+.hrm-app .signout-button {gap:7px;min-height:36px;padding:7px 9px;}
+.hrm-app .top-search {height:38px;}
+.hrm-app .main {padding:22px clamp(18px,2.7vw,34px) 40px;max-width:1600px;}
+.hrm-app .page-header {margin:0 0 16px;display:flex;align-items:center;gap:12px;min-height:32px;}
+.hrm-app .page-header h1 {font-size:22px;line-height:1.25;}
+.hrm-app .page-header-actions {justify-content:space-between;}
+.hrm-app .page-header-actions .button {margin-left:0;}
+.hrm-app .page-header-actions > h1 {flex:1;min-width:0;}
+.hrm-app .roster-header-actions {margin-left:auto;flex-wrap:wrap;align-items:center;gap:8px;}
+.hrm-app .panel {border-radius:12px;}
+.hrm-app .panel-heading {padding:13px 17px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:49px;}
+.hrm-app .panel-heading h2 {line-height:1.3;margin:0;min-width:0;display:inline-flex;gap:7px;align-items:center;}
+.hrm-app .panel-heading h2 .ui-icon {width:17px;height:17px;}
+.hrm-app .panel-empty {padding:20px;font-size:12px;line-height:1.5;}
+.hrm-app .message {margin:0 0 13px;padding:10px 13px;line-height:1.5;}
+.hrm-app .message ul {margin-top:5px;}
+.hrm-app .form-panel {padding:21px;}
+.hrm-app .form-grid {gap:14px;}
+.hrm-app .field {min-width:0;gap:6px;}
+.hrm-app .field label {line-height:1.35;}
+.hrm-app .field input:not([type=checkbox]),
+.hrm-app .field select {min-height:var(--ui-control-h);height:var(--ui-control-h);}
+.hrm-app .select-wrap {min-width:0;}
+.hrm-app .select-wrap::after {top:13px;}
+.hrm-app .form-actions {align-items:center;flex-wrap:wrap;gap:8px;margin-top:18px;padding-top:15px;}
+.hrm-app .filter-bar {align-items:end;gap:10px;margin-bottom:14px;}
+.hrm-app .filter-bar .field {min-width:0;flex:1 1 180px;}
+.hrm-app .filter-bar .field:first-child {flex:1.5 1 260px;}
+.hrm-app .filter-bar .field select {min-width:0;}
+.hrm-app .filter-bar .button {align-self:end;}
+.hrm-app .table-scroll {overflow-x:auto;max-width:100%;scrollbar-color:#c0d0e5 #f5f8fd;}
+.hrm-app .table-scroll:focus-visible {outline:2px solid #1c68bd;outline-offset:-2px;}
+/* Keep dates, shift codes, numeric values and actions on one line.
+   Tables scroll horizontally instead of breaking "Digital Edge1" mid-word. */
+.hrm-app .management-table {width:100%;min-width:760px;table-layout:auto;}
+.hrm-app .management-table th,
+.hrm-app .management-table td {vertical-align:middle;padding:11px 15px;
+    line-height:1.4;white-space:nowrap;word-break:normal;overflow-wrap:normal;}
+.hrm-app .management-table th {font-size:10px;letter-spacing:.018em;}
+.hrm-app .management-table td:last-child {width:auto;}
+.hrm-app .management-table td strong {white-space:nowrap;}
+.hrm-app .management-table .col-action {min-width:82px;width:82px;text-align:right;white-space:nowrap;}
+.hrm-app .management-table .mono {white-space:nowrap;font-variant-numeric:tabular-nums;}
+.hrm-app .management-table .row-secondary {font-size:10px;margin-top:3px;max-width:none;white-space:nowrap;}
+.hrm-app .management-table .status {display:inline-flex;align-items:center;white-space:nowrap;}
+.hrm-app .management-table .table-empty {white-space:normal;}
+.hrm-app .roster-table {min-width:970px;}
+.hrm-app .pagination {margin-top:13px;}
+.hrm-app .status {line-height:1.25;}
+/* Compact help is opt-in but keyboard- and screen-reader accessible. */
+.hrm-inline-help {position:relative;min-width:0;max-width:100%;color:#7386a0;font-size:11px;line-height:1.5;}
+.hrm-inline-help summary {display:inline-flex;align-items:center;gap:6px;cursor:pointer;
+    list-style:none;white-space:nowrap;min-height:30px;border-radius:7px;
+    padding:4px 8px;color:#54749b;font-weight:650;}
+.hrm-inline-help summary::-webkit-details-marker {display:none;}
+.hrm-inline-help summary::after {content:'⌄';font-size:12px;margin-left:1px;}
+.hrm-inline-help[open] summary::after {transform:rotate(180deg);}
+.hrm-inline-help summary:hover {background:#eff5fd;color:#155ca8;}
+.hrm-inline-help summary:focus-visible {outline:2px solid #2168c0;outline-offset:2px;}
+.hrm-inline-help summary .ui-icon {width:14px;height:14px;flex-basis:14px;}
+.hrm-inline-help p {margin:5px 0 0;white-space:normal;overflow-wrap:break-word;}
+/* Scheduling toolbars: shared control baseline and stable grid dimensions. */
+.hrm-app .roster-planner-toolbar,
+.hrm-app .roster-top {padding:11px 14px;margin-bottom:13px;border-radius:11px;gap:12px;align-items:center;}
+.hrm-app .planner-period {gap:8px;flex-shrink:0;}
+.hrm-app .planner-period strong {font-size:14px;min-width:125px;}
+.hrm-app .planner-period .button {width:36px;min-height:36px;height:36px;padding:0;}
+.hrm-app .roster-planner-filter {display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:nowrap;min-width:0;}
+.hrm-app .roster-planner-filter label {font-size:11px;flex-shrink:0;}
+.hrm-app .roster-planner-filter input,
+.hrm-app .roster-planner-filter select {height:36px;min-height:36px;line-height:1.2;}
+.hrm-app .roster-planner-filter input[type=month] {width:160px;}
+.hrm-app .roster-planner-filter select {width:210px;min-width:150px;max-width:240px;}
+.hrm-app .roster-planner-filter .select-wrap {min-width:0;}
+.hrm-app .roster-planner-filter .select-wrap::after {top:11px;}
+.hrm-app .roster-planner-filter .button {height:36px;min-height:36px;padding:6px 15px;}
+.hrm-app .roster-top {display:flex;justify-content:space-between;flex-wrap:wrap;}
+.hrm-app .week-switch {display:flex;align-items:center;gap:8px;min-width:0;}
+.hrm-app .week-switch strong {white-space:nowrap;min-width:0;font-size:12px;}
+.hrm-app .roster-filters {display:flex;align-items:center;gap:8px;margin-left:auto;width:auto;}
+.hrm-app .roster-filters .select-wrap select {min-width:170px;height:36px;}
+.hrm-app .roster-filters .button {height:36px;min-height:36px;}
+.hrm-app .planner-panel-top {padding:12px 16px;gap:8px;}
+.hrm-app .planner-panel-top h2 {font-size:14px;line-height:1.35;white-space:nowrap;}
+.hrm-app .planner-panel-top > div:first-child {min-width:0;}
+.hrm-app .planner-panel-top > div:first-child > span {display:block;font-size:10px;margin-top:3px;}
+.hrm-app .planner-help {flex-shrink:0;}
+.hrm-app .planner-help[open] p {position:absolute;z-index:11;right:0;top:calc(100% + 3px);
+    width:min(320px,78vw);padding:11px 13px;border:1px solid #dce8f7;
+    background:white;box-shadow:0 14px 30px rgba(15,44,86,.12);border-radius:9px;}
+.hrm-app .planner-selection-toolbar {padding:9px 14px;gap:8px;flex-wrap:wrap;}
+.hrm-app .planner-toolbar-left {gap:8px;min-width:0;font-size:11px;}
+.hrm-app .planner-toolbar-left .ui-icon {color:#2c6fba;width:15px;height:15px;flex-basis:15px;}
+.hrm-app .planner-toolbar-actions {margin-left:auto;gap:7px;}
+.hrm-app .planner-toolbar-actions .button {padding:6px 10px;min-height:32px;font-size:11px;}
+.hrm-app .planner-person strong {white-space:nowrap;text-overflow:ellipsis;overflow:hidden;}
+.hrm-app .planner-legend {padding:13px 17px;margin-top:13px;}
+.hrm-app .planner-legend h2 {font-size:13px;margin-bottom:10px;}
+.hrm-app .planner-legend-items {gap:8px 14px;margin-bottom:0;}
+.hrm-app .planner-legend-item {white-space:nowrap;font-size:10px;}
+.hrm-app .planner-legend-code {height:24px;font-size:9px;min-width:47px;}
+.hrm-app .planner-policy {margin-top:5px;}
+.hrm-app .planner-dialog form {padding:19px;gap:13px;}
+.hrm-app .planner-dialog-heading {padding-bottom:12px;}
+.hrm-app .planner-dialog-heading h2 {font-size:17px;}
+.hrm-app .planner-dialog-help p {max-width:360px;}
+/* Dashboard: reduce decorative vertical height without removing real KPIs. */
+.hrm-app .dashboard-v2 {gap:18px;}
+.hrm-app .hero-card {min-height:152px;padding:23px 25px;}
+.hrm-app .hero-overline {margin-bottom:8px;}
+.hrm-app .hero-card h1 {font-size:clamp(23px,2.2vw,30px);}
+.hrm-app .hero-chips {margin-top:14px;}
+.hrm-app .section-heading {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;}
+.hrm-app .overview-grid {gap:12px;margin-bottom:0;}
+.hrm-app .overview-card {min-height:126px;padding:15px;}
+.hrm-app .dashboard-panels {gap:13px;}
+.hrm-app .workspace-panel .section-heading {margin-bottom:10px;}
+.hrm-app .workspace-link {padding:12px;min-width:0;}
+.hrm-app .workspace-link > span:not(.workspace-link-icon) {min-width:0;}
+.hrm-app .workspace-link strong {line-height:1.3;}
+.hrm-app .role-panel-content {display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:18px;}
+.hrm-app .role-panel-content h2 {width:100%;font-size:17px;margin-bottom:2px;}
+.hrm-app .role-panel-content .button {margin:0;}
+/* Employee Attendance: one compact identity strip, clear action + shift data. */
+.hrm-app .attendance-shell-compact {gap:13px;}
+.hrm-app .attendance-shell-compact .attendance-intro {gap:9px;min-height:36px;}
+.hrm-app .attendance-shell-compact .attendance-intro h1 {font-size:21px;margin:0;line-height:1.25;}
+.hrm-app .attendance-shell-compact .attendance-intro .button {min-height:34px;padding:7px 11px;}
+.hrm-app .attendance-identity {display:flex;align-items:center;gap:11px;padding:12px 14px;
+    min-width:0;border-radius:12px;
+    background:linear-gradient(110deg,#0b2c61,#1764af 80%,#1786c4);color:#fff;}
+.hrm-app .attendance-identity-avatar {height:39px;width:39px;flex:0 0 39px;
+    display:grid;place-items:center;border-radius:11px;background:rgba(255,255,255,.16);
+    border:1px solid rgba(255,255,255,.2);font-size:17px;font-weight:800;color:white;}
+.hrm-app .attendance-identity-person {min-width:0;flex:1;display:grid;gap:3px;}
+.hrm-app .attendance-identity-person strong {font-size:15px;line-height:1.25;font-weight:770;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.hrm-app .attendance-identity-person > span {font-size:11px;color:#c6def7;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.hrm-app .attendance-identity-mode {display:inline-flex;align-items:center;gap:6px;
+    padding:6px 9px;flex-shrink:0;color:#deefff;border-radius:8px;border:1px solid rgba(202,226,255,.28);
+    font-size:10px;font-weight:650;white-space:nowrap;}
+.hrm-app .attendance-identity-mode .ui-icon {height:15px;width:15px;flex-basis:15px;color:#b3e1ff;}
+.hrm-app .attendance-workspace {gap:13px;grid-template-columns:minmax(0,1.5fr) minmax(265px,.88fr);}
+.hrm-app .attendance-panel-heading {min-height:45px;padding:11px 14px;}
+.hrm-app .attendance-panel-count {font-size:10px;font-weight:600;color:#8193aa;white-space:nowrap;}
+.hrm-app .attendance-shift-item {display:grid;grid-template-columns:52px minmax(0,1fr) auto;
+    align-items:center;gap:10px;padding:13px 14px;flex-wrap:nowrap;}
+.hrm-app .attendance-shift-date {border-radius:8px;min-width:0;width:52px;padding:10px 6px;
+    font-size:11px;text-align:center;}
+.hrm-app .attendance-shift-main {min-width:0;display:grid;gap:3px;}
+.hrm-app .attendance-shift-main strong {font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hrm-app .attendance-shift-main .attendance-shift-time {font-size:11px;white-space:nowrap;}
+.hrm-app .attendance-shift-main small {font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hrm-app .attendance-shift-actions {margin-left:0;display:flex;justify-content:flex-end;align-items:center;min-width:0;}
+.hrm-app .attendance-shift-actions .button {min-width:105px;min-height:36px;padding:8px 10px;}
+.hrm-app .attendance-shift-actions .status {white-space:nowrap;font-size:10px;padding:6px 8px;}
+.hrm-app .attendance-history-item {padding:12px 14px;gap:9px;min-height:60px;}
+.hrm-app .attendance-history-item > div {min-width:0;gap:3px;}
+.hrm-app .attendance-history-item strong {font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hrm-app .attendance-history-item div span {white-space:nowrap;font-size:10px;}
+.hrm-app .attendance-history-item > .status {font-size:10px;flex-shrink:0;padding:6px 9px;}
+.hrm-app .attendance-privacy-help {margin-top:-3px;}
+.hrm-app .attendance-privacy-help p {max-width:700px;}
+.hrm-app .attendance-unlinked {padding:16px;}
+.hrm-app .attendance-review-help {margin:-8px 0 11px;}
+.hrm-app .attendance-review-help p {max-width:600px;}
+.hrm-app .attendance-review-map-button {min-height:29px;padding:6px 9px;font-size:10px;}
+.hrm-app .attendance-proof-row {white-space:nowrap;gap:7px;}
+.hrm-app .access-help h2 {display:flex;align-items:center;gap:8px;}
+.hrm-app .access-help h2 .ui-icon {width:17px;height:17px;flex-basis:17px;color:#276ab3;}
+.hrm-app .access-person {margin-bottom:18px;padding-bottom:15px;}
+.hrm-app .access-help {gap:12px;padding:18px;}
+@media (max-width:1240px) {
+    .hrm-app .roster-planner-toolbar {align-items:flex-start;}
+    .hrm-app .roster-planner-filter {flex-wrap:wrap;}
+    .hrm-app .roster-planner-filter select {width:190px;}
+}
+@media (max-width:1050px) {
+    .hrm-app .attendance-workspace {grid-template-columns:minmax(0,1fr);}
+    .hrm-app .roster-planner-filter {margin-left:0;}
+    .hrm-app .roster-planner-toolbar {flex-wrap:wrap;}
+}
+@media (max-width:760px) {
+    .hrm-app .topbar {min-height:0;}
+    .hrm-app .topbar-inner {min-height:61px;padding:9px 14px;}
+    .hrm-app .main {padding:15px 14px 35px;}
+    .hrm-app .page-header {margin-bottom:13px;}
+    .hrm-app .page-header h1 {font-size:19px;}
+    .hrm-app .panel-heading {padding:12px 14px;min-height:44px;}
+    .hrm-app .mobile-menu summary {padding:8px 14px;font-size:12px;min-height:37px;}
+    .hrm-app .management-table {min-width:760px;}
+    .hrm-app .form-panel {padding:15px;}
+    .hrm-app .form-grid {gap:11px;}
+    .hrm-app .roster-planner-toolbar {padding:11px;}
+    .hrm-app .roster-planner-filter {display:grid;grid-template-columns:1fr 1fr auto;align-items:center;width:100%;gap:6px;}
+    .hrm-app .roster-planner-filter label {display:none;}
+    .hrm-app .roster-planner-filter input[type=month] {width:100%;min-width:0;}
+    .hrm-app .roster-planner-filter .select-wrap {grid-column:auto;}
+    .hrm-app .roster-planner-filter select {min-width:0;width:100%;max-width:100%;padding-left:9px;}
+    .hrm-app .roster-planner-filter .button {grid-column:auto;}
+    .hrm-app .roster-planner-filter .select-wrap::after {right:12px;}
+    .hrm-app .planner-panel-top {padding:11px 13px;}
+    .hrm-app .planner-panel-top h2 {white-space:normal;font-size:13px;}
+    .hrm-app .planner-help {display:none;}
+    .hrm-app .planner-selection-toolbar {padding:9px 11px;gap:6px;}
+    .hrm-app .planner-toolbar-left {width:auto;flex:1;}
+    .hrm-app .planner-toolbar-actions {width:auto;display:flex;flex-wrap:wrap;}
+    .hrm-app .planner-toolbar-actions .button {flex:0 0 auto;}
+    .hrm-app .planner-legend {padding:12px 13px;}
+    .hrm-app .attendance-shell-compact .attendance-intro h1 {font-size:20px;}
+    .hrm-app .attendance-identity {padding:10px 12px;}
+    .hrm-app .attendance-identity-person strong {font-size:14px;}
+    .hrm-app .attendance-shift-item {padding:12px;}
+    .hrm-app .attendance-history-item {padding:11px 12px;}
+    .hrm-app .dashboard-v2 {gap:15px;}
+    .hrm-app .hero-card {min-height:145px;padding:18px 20px;}
+}
+@media (max-width:490px) {
+    .hrm-app .attendance-identity-mode {width:32px;height:32px;min-width:32px;padding:0;justify-content:center;}
+    .hrm-app .attendance-identity-mode span {display:none;}
+    .hrm-app .attendance-shift-item {grid-template-columns:47px minmax(0,1fr) 100px;gap:8px;padding:11px 10px;}
+    .hrm-app .attendance-shift-date {width:47px;font-size:10px;}
+    .hrm-app .attendance-shift-actions .button {min-width:0;width:100%;padding:8px 6px;font-size:11px;}
+    .hrm-app .attendance-shift-actions .button .ui-icon {width:14px;height:14px;flex-basis:14px;}
+    .hrm-app .attendance-shift-actions .status {white-space:normal;text-align:center;}
+    .hrm-app .attendance-shift-main strong {font-size:11px;}
+    .hrm-app .attendance-shift-main small {font-size:9px;}
+    .hrm-app .attendance-shift-main .attendance-shift-time {font-size:10px;}
+    .hrm-app .attendance-panel-count {font-size:9px;}
+    .hrm-app .planner-period strong {min-width:115px;font-size:13px;}
+    .hrm-app .roster-planner-filter {grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;}
+    .hrm-app .planner-selection-toolbar {display:grid;grid-template-columns:minmax(0,1fr);}
+    .hrm-app .planner-toolbar-left,.hrm-app .planner-toolbar-actions {width:100%;}
+    .hrm-app .planner-toolbar-actions .button {flex:1;}
+    .hrm-app .role-panel-content {padding:15px;}
+    .hrm-app .dashboard-v2 {gap:12px;}
+    .hrm-app .hero-card {min-height:135px;padding:17px;}
+}
