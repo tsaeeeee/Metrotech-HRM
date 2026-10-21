@@ -22,7 +22,7 @@
         <strong>{{ $start->format('F Y') }}</strong>
         <a class="button button-outline" aria-label="Next month" href="{{ route('roster-planner.index', ['month'=>$start->addMonthNoOverflow()->format('Y-m'), 'team'=>$teamId ?: null]) }}">@include('partials.icon', ['name' => 'arrow-right'])</a>
     </div>
-    <form method="GET" action="{{ route('roster-planner.index') }}" class="roster-planner-filter">
+    <form method="GET" action="{{ route('roster-planner.index') }}" class="roster-planner-filter" onchange="if (this.checkValidity()) this.requestSubmit()">
         <label for="planner-month">Month</label>
         <input id="planner-month" name="month" type="month" value="{{ $month }}" required>
         <label for="planner-team">Team</label>
@@ -34,7 +34,7 @@
                 @endforeach
             </select>
         </div>
-        <button class="button button-primary" type="submit">View</button>
+        <noscript><button class="button button-primary" type="submit">View</button></noscript>
     </form>
 </div>
 
