@@ -88,10 +88,66 @@ class DashboardAttendanceTest extends TestCase
         $this->assertSame(1,$result['calendarDaily']['2026-10-21']['issues']);
 
         $this->actingAs($this->user('hr_admin'))->get(route('dashboard.hr', ['range' => 'today']))
-            ->assertOk()->assertSeeText('Attendance by Team')
+            ->assertOk()->assertSeeText('Attendance Report')
             ->assertSeeText('Managed Services')->assertSeeText('No punch')
-            ->assertSeeText('Operations Calendar')->assertSee('att-chart-row');
+            ->assertSeeText('Calendar')->assertSee('attendance-trend-svg');
 
+        $this->travelBack();
+    }
+
+    public function test_daily_trend_aggregates_teams_preserves_empty_days_and_excludes_cancelled_shifts(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-10-21 18:00:00', 'Asia/Jakarta'));
+        foreach (['MS', 'Mobile'] as $index => $team) {
+            [$shift, $employee] = $this->shift($team, '2026-10-19', $index + 1);
+            // Overnight completion belongs to the roster's work_date, not checkout date.
+            $shift->update([
+                'starts_at_utc' => CarbonImmutable::parse('2026-10-19 22:00', 'Asia/Jakarta')->utc(),
+                'ends_at_utc' => CarbonImmutable::parse('2026-10-20 06:00', 'Asia/Jakarta')->utc(),
+            ]);
+            AttendanceSession::query()->create([
+                'employee_id' => $employee->id, 'shift_assignment_id' => $shift->id,
+                'team_id' => $shift->team_id, 'policy_type' => 'mobile',
+                'work_date' => '2026-10-19', 'timezone' => 'Asia/Jakarta',
+                'clock_in_at_utc' => $shift->starts_at_utc,
+                'clock_out_at_utc' => $shift->ends_at_utc,
+                'elapsed_minutes' => 480, 'status' => AttendanceSession::VALID,
+            ]);
+        }
+        [$cancelled] = $this->shift('Mobile', '2026-10-19', 3);
+        $cancelled->update(['status' => 'cancelled']);
+        $this->shift('Mobile', '2026-10-22', 4);
+        $today = CarbonImmutable::today('Asia/Jakarta');
+        $stats = app(AttendanceDashboard::class);
+        $week = collect($stats->forPeriod('week', $today, $today->startOfMonth())['attendanceTrend'])->keyBy('date');
+        $this->assertCount(7, $week);
+        $this->assertSame(2, $week['2026-10-19']['completed']);
+        $this->assertSame(2, $week['2026-10-19']['scheduled']);
+        $this->assertSame(0, $week['2026-10-20']['completed']);
+        $this->assertFalse($week->has('2026-10-22'));
+        $month = collect($stats->forPeriod('month', $today, $today->startOfMonth())['attendanceTrend'])->keyBy('date');
+        $this->assertCount(31, $month);
+        $this->assertNull($month['2026-10-22']['completed']);
+        $this->assertSame(1, $month['2026-10-22']['awaiting']);
+        $this->assertSame(0, $month['2026-10-22']['missing']);
+        $this->travelBack();
+    }
+
+    public function test_empty_single_day_and_future_reports_render_without_invented_completions(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-10-21 18:00:00', 'Asia/Jakarta'));
+        $this->actingAs($this->user('hr_admin'));
+        $today = CarbonImmutable::today('Asia/Jakarta');
+        $series = app(AttendanceDashboard::class)->forPeriod('today', $today, $today->startOfMonth())['attendanceTrend'];
+        $this->assertCount(1, $series);
+        $this->assertSame(0, $series[0]['completed']);
+        $this->get(route('dashboard.hr', ['range' => 'today']))
+            ->assertOk()->assertSeeText('No scheduled shifts in this period.')
+            ->assertSee('data-trend-point', false);
+        $this->shift('Mobile', '2026-11-10', 1);
+        $this->get(route('dashboard.hr', ['range' => 'month', 'month' => '2026-11']))
+            ->assertOk()->assertSeeText('Future period — no attendance recorded yet.')
+            ->assertDontSee('data-trend-point', false);
         $this->travelBack();
     }
 
@@ -177,3 +233,4 @@ class DashboardAttendanceTest extends TestCase
         $this->assertStringContainsString('role', $js);
     }
 }
+

@@ -49,9 +49,9 @@ class DashboardUiV2Test extends TestCase
             ->assertOk()
             ->assertSee('hero-card')
             ->assertSeeText('Total Employees')
-            ->assertSeeText('Attendance by Team')
-            ->assertSeeText('Operations Calendar')
-            ->assertSeeText('Attendance by Team')
+            ->assertSeeText('Attendance Report')
+            ->assertSeeText('Calendar')
+            ->assertSeeText('Attendance Report')
             ->assertSeeText('Add Employee')
             ->assertSeeText('1 Employees')
             ->assertDontSee('private-worker@example.invalid')
@@ -66,7 +66,7 @@ class DashboardUiV2Test extends TestCase
             ->assertOk()
             ->assertSee('hero-card')
             ->assertSeeText('Executive Dashboard')
-            ->assertSeeText('Operations Calendar')
+            ->assertSeeText('Calendar')
             ->assertDontSee('Add Employee')
             ->assertDontSee('Assign Shift');
     }
@@ -122,3 +122,4 @@ class DashboardUiV2Test extends TestCase
             ->assertSeeText('1 Shifts Today');
     }
 }
+

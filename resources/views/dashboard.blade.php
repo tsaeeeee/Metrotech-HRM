@@ -49,10 +49,10 @@
             <div class="message success" role="status">{{ session('success') }}</div>
         @endif
 
-        <div class="dashboard-panels dashboard-insights">
+        <div class="dashboard-panels dashboard-insights attendance-reference">
             <section class="panel attendance-team-panel" aria-labelledby="attendance-chart-title">
                 <div class="panel-heading">
-                    <h2 id="attendance-chart-title">@include('partials.icon', ['name' => 'activity']) Attendance by Team</h2>
+                    <h2 id="attendance-chart-title">Attendance Report</h2>
                     <form class="attendance-period-filter" action="{{ route($isHr ? 'dashboard.hr' : 'dashboard.executive') }}" method="GET">
                         <input type="hidden" name="month" value="{{ $month->format('Y-m') }}">
                         <label class="visually-hidden" for="attendance-range">Attendance period</label>
@@ -65,47 +65,32 @@
                     </form>
                 </div>
                 <div class="attendance-chart-wrap">
-                    <div class="attendance-chart-legend" aria-label="Attendance chart categories">
-                        <span><i class="att-color completed"></i>Completed</span>
-                        <span><i class="att-color open"></i>Open</span>
-                        <span><i class="att-color review"></i>Needs review</span>
-                        <span><i class="att-color missing"></i>No punch</span>
-                        <span><i class="att-color awaiting"></i>Upcoming</span>
-                    </div>
-                    @php
-                        $totalChart = array_sum($chartTotals);
-                        $highest = max([1, ...array_map(fn ($row) => array_sum(array_intersect_key($row, $chartTotals)), $chartRows)]);
-                    @endphp
-                    @if(!$totalChart)
-                        <div class="panel-empty">No scheduled shifts in this period.</div>
-                    @else
-                        <div class="att-team-chart" role="img" aria-label="Scheduled attendance status breakdown by team">
-                            @foreach($chartRows as $teamRow)
-                                @php $teamTotal = array_sum(array_intersect_key($teamRow,$chartTotals)); @endphp
-                                <div class="att-chart-row" title="{{ $teamRow['name'] }} — {{ $teamTotal }} scheduled">
-                                    <span class="att-team-name" title="{{ $teamRow['name'] }}">{{ $teamRow['name'] }}</span>
-                                    <div class="att-bar-track" aria-label="{{ $teamRow['name'] }}: {{ $teamRow['completed'] }} completed, {{ $teamRow['open'] }} open, {{ $teamRow['review'] }} needing review, {{ $teamRow['missing'] }} no punch, {{ $teamRow['awaiting'] }} upcoming">
-                                        <div class="att-bar-stack" style="width:{{ $teamTotal ? round($teamTotal / $highest * 100,2) : 0 }}%">
-                                            @foreach(['completed','open','review','missing','awaiting'] as $statusKey)
-                                                @if($teamRow[$statusKey] > 0)
-                                                    <span class="att-bar-segment {{ $statusKey }}" style="width:{{ round($teamRow[$statusKey]/$teamTotal*100,2) }}%" title="{{ ucfirst($statusKey) }}: {{ $teamRow[$statusKey] }}"></span>
-                                                @endif
-                                            @endforeach
-                                        </div>
-                                    </div>
-                                    <span class="att-chart-total">{{ $teamTotal }}</span>
-                                </div>
-                            @endforeach
+                    @include('partials.attendance-trend')
+                    <details class="hrm-inline-help att-chart-info trend-report-details">
+                        <summary>@include('partials.icon', ['name' => 'info']) Report details</summary>
+                        <p>Completed = a valid IN/OUT session, grouped by its roster work date. Future dates are not plotted; upcoming shifts stay separate. Counts are not payroll approvals.</p>
+                        <div class="trend-data-scroll" role="region" aria-label="Daily attendance report" tabindex="0">
+                            <table class="trend-data-table">
+                                <caption>Daily attendance · all teams</caption>
+                                <thead><tr><th scope="col">Date</th><th scope="col">Scheduled</th><th scope="col">Completed</th><th scope="col">Open</th><th scope="col">Needs review</th><th scope="col">No punch</th><th scope="col">Upcoming</th></tr></thead>
+                                <tbody>
+                                    @foreach($attendanceTrend as $point)
+                                        <tr><th scope="row">{{ $point['label'] }}</th><td>{{ $point['scheduled'] }}</td><td>{{ $point['completed'] ?? '—' }}</td><td>{{ $point['open'] }}</td><td>{{ $point['review'] }}</td><td>{{ $point['missing'] }}</td><td>{{ $point['awaiting'] }}</td></tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
                         </div>
-                        <div class="att-chart-summary">
-                            <strong>{{ $totalChart }}</strong> scheduled ·
-                            <strong>{{ $chartTotals['completed'] }}</strong> completed ·
-                            <strong>{{ $chartTotals['review'] + $chartTotals['missing'] }}</strong> issues
+                        <div class="trend-data-scroll" role="region" aria-label="Attendance totals by team" tabindex="0">
+                            <table class="trend-data-table">
+                                <caption>Team totals</caption>
+                                <thead><tr><th scope="col">Team</th><th scope="col">Completed</th><th scope="col">Open</th><th scope="col">Needs review</th><th scope="col">No punch</th><th scope="col">Upcoming</th></tr></thead>
+                                <tbody>
+                                    @foreach($chartRows as $teamRow)
+                                        <tr><th scope="row">{{ $teamRow['name'] }}</th>@foreach(['completed','open','review','missing','awaiting'] as $statusKey)<td>{{ $teamRow[$statusKey] }}</td>@endforeach</tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
                         </div>
-                    @endif
-                    <details class="hrm-inline-help att-chart-info">
-                        <summary>@include('partials.icon', ['name' => 'info']) How statuses are counted</summary>
-                        <p>Based on scheduled shifts and recorded attendance, not GPS tracking. “No punch” means the shift has ended without a recorded Clock In; future shifts are “Upcoming”. Counts are not payroll approvals.</p>
                     </details>
                     <a class="text-link att-chart-link" href="{{ route('attendance.review') }}">Attendance records →</a>
                 </div>
@@ -113,19 +98,19 @@
 
             <section class="panel dashboard-calendar-panel" aria-labelledby="ops-calendar-title">
                 <div class="panel-heading">
-                    <h2 id="ops-calendar-title">@include('partials.icon', ['name' => 'calendar']) Operations Calendar</h2>
+                    <h2 id="ops-calendar-title">Calendar</h2>
                     <div class="ops-calendar-switch">
                         <a aria-label="Previous month" href="{{ route($isHr ? 'dashboard.hr' : 'dashboard.executive', ['month'=>$month->subMonthNoOverflow()->format('Y-m'),'range'=>$period]) }}">‹</a>
-                        <strong>{{ $month->format('M Y') }}</strong>
+                        <strong>{{ $month->format('F Y') }}</strong>
                         <a aria-label="Next month" href="{{ route($isHr ? 'dashboard.hr' : 'dashboard.executive', ['month'=>$month->addMonthNoOverflow()->format('Y-m'),'range'=>$period]) }}">›</a>
                     </div>
                 </div>
                 <div class="ops-calendar-body" id="ops-calendar" data-date="{{ $selectedDate }}">
                     <div class="ops-calendar-grid" aria-label="Calendar dates for {{ $month->format('F Y') }}">
-                        @foreach(['M','T','W','T','F','S','S'] as $weekday)
+                        @foreach(['SUN','MON','TUE','WED','THU','FRI','SAT'] as $weekday)
                             <span class="ops-weekday" aria-hidden="true">{{ $weekday }}</span>
                         @endforeach
-                        @for($n=1;$n<$month->dayOfWeekIso;$n++)
+                        @for($n=0;$n<$month->dayOfWeek;$n++)
                             <span class="ops-empty-day" aria-hidden="true"></span>
                         @endfor
                         @for($day=1;$day<=$month->daysInMonth;$day++)
@@ -134,7 +119,7 @@
                                 $dailyCounts = $calendarDaily[$calendarDate];
                                 $hasNote = isset($calendarNotes[$calendarDate]);
                             @endphp
-                            <button type="button" class="ops-calendar-day {{ $calendarDate === $selectedDate ? 'selected' : '' }} {{ $calendarDate === now('Asia/Jakarta')->toDateString() ? 'today' : '' }}"
+                            <button type="button" class="ops-calendar-day {{ $month->addDays($day-1)->isWeekend() ? 'weekend' : '' }} {{ $calendarDate === $selectedDate ? 'selected' : '' }} {{ $calendarDate === now('Asia/Jakarta')->toDateString() ? 'today' : '' }}"
                                 data-calendar-day="{{ $calendarDate }}"
                                 data-scheduled="{{ $dailyCounts['scheduled'] }}"
                                 data-completed="{{ $dailyCounts['completed'] }}"
@@ -175,6 +160,7 @@
                 </div>
             </section>
         </div>
+        <script defer src="{{ asset('assets/attendance-trend.js') }}?v=1"></script>
         <script>
         (() => {
             const root = document.getElementById('ops-calendar');
@@ -196,7 +182,7 @@
                 root.dataset.date = date;
                 const [year,month,day] = date.split('-').map(Number);
                 heading.textContent = new Intl.DateTimeFormat('en-GB',{
-                    weekday:'short',day:'2-digit',month:'short',year:'numeric'
+                    weekday:'short',day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Jakarta'
                 }).format(new Date(Date.UTC(year,month-1,day,12)));
                 counts.textContent = button.dataset.scheduled+' shifts · '+button.dataset.completed+
                     ' completed · '+button.dataset.issues+' issues';
@@ -249,3 +235,4 @@
     @endif
 </div>
 @endsection
+

@@ -50,6 +50,7 @@ class DashboardController extends Controller
         $todayShiftCount = 0;
         $chartRows = [];
         $chartTotals = [];
+        $attendanceTrend = [];
         $calendarDaily = [];
         $calendarNotes = [];
         $period = 'week';
@@ -76,6 +77,7 @@ class DashboardController extends Controller
             $numbers = ($stats ?? app(AttendanceDashboard::class))->forPeriod($period, $todayDate, $month);
             $chartRows = $numbers['chartRows'];
             $chartTotals = $numbers['chartTotals'];
+            $attendanceTrend = $numbers['attendanceTrend'];
             $calendarDaily = $numbers['calendarDaily'];
             $calendarNotes = $numbers['calendarNotes'];
 
@@ -100,7 +102,8 @@ class DashboardController extends Controller
 
         return view('dashboard', compact(
             'role', 'title', 'overview', 'todayShiftCount', 'chartRows', 'chartTotals',
-            'calendarDaily', 'calendarNotes', 'period', 'month', 'selectedDate'
+            'calendarDaily', 'calendarNotes', 'period', 'month', 'selectedDate', 'attendanceTrend'
         ));
     }
 }
+

@@ -22,6 +22,16 @@ final class AttendanceDashboard
         };
         $to = $period === 'month' ? $month->endOfMonth() : $today;
 
+        // Daily trend across all teams. Future dates have no observed completion count.
+        $trend = [];
+        for ($day = $from; $day->lte($to); $day = $day->addDay()) {
+            $trend[$day->toDateString()] = [
+                'date' => $day->toDateString(), 'label' => $day->format('d M'),
+                'completed' => $day->gt($today) ? null : 0,
+                'scheduled' => 0, 'open' => 0, 'review' => 0, 'missing' => 0, 'awaiting' => 0,
+            ];
+        }
+
         $teams = Team::query()->orderBy('name')->get(['id', 'name', 'code']);
         $rows = [];
         foreach ($teams as $team) {
@@ -37,7 +47,7 @@ final class AttendanceDashboard
             ->leftJoin('attendance_sessions as at', 'at.shift_assignment_id', '=', 'sa.id')
             ->where('sa.status', 'scheduled')
             ->whereBetween('sa.work_date', [$from->toDateString(), $to->toDateString()])
-            ->select('sa.team_id', 'sa.ends_at_utc', 'at.status as attendance_status')
+            ->select('sa.team_id', 'sa.work_date', 'sa.ends_at_utc', 'at.status as attendance_status')
             ->get();
 
         foreach ($assignments as $shift) {
@@ -52,6 +62,11 @@ final class AttendanceDashboard
                     ? 'missing' : 'awaiting',
             };
             $rows[$shift->team_id][$key]++;
+            $date = substr($shift->work_date, 0, 10);
+            $trend[$date]['scheduled']++;
+            if ($key !== 'completed' || $trend[$date]['completed'] !== null) {
+                $trend[$date][$key]++;
+            }
         }
 
         $totals = array_fill_keys(['completed','open','review','missing','awaiting'], 0);
@@ -85,6 +100,7 @@ final class AttendanceDashboard
         return [
             'chartRows' => array_values($rows),
             'chartTotals' => $totals,
+            'attendanceTrend' => array_values($trend),
             'calendarDaily' => $daily,
             'calendarNotes' => DashboardNote::query()
                 ->whereBetween('note_date', [$month->startOfMonth()->toDateString(),$month->endOfMonth()->toDateString()])
@@ -92,3 +108,4 @@ final class AttendanceDashboard
         ];
     }
 }
+

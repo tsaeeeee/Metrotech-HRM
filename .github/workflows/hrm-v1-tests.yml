@@ -34,6 +34,7 @@ jobs:
         run: |
           node --check public/assets/attendance-capture.js
           node --check public/assets/metrotech-select.js
+          node --check public/assets/attendance-trend.js
 
       - name: Run Laravel feature tests
         run: php artisan test
@@ -61,3 +62,4 @@ jobs:
             -v "$PWD/deploy/https/Caddyfile:/etc/caddy/Caddyfile:ro" \
             caddy:2-alpine \
             caddy validate --config /etc/caddy/Caddyfile
+
