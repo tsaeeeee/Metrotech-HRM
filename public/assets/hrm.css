@@ -998,7 +998,8 @@ button.planner-slot:focus-visible { outline:3px solid #1e64d0; outline-offset:1p
     .hrm-app .roster-planner-filter .select-wrap::after {right:12px;}
     .hrm-app .planner-panel-top {padding:11px 13px;}
     .hrm-app .planner-panel-top h2 {white-space:normal;font-size:13px;}
-    .hrm-app .planner-help {display:none;}
+    .hrm-app .planner-help {display:block;}
+    .hrm-app .planner-help summary {font-size:10px;padding:4px 6px;}
     .hrm-app .planner-selection-toolbar {padding:9px 11px;gap:6px;}
     .hrm-app .planner-toolbar-left {width:auto;flex:1;}
     .hrm-app .planner-toolbar-actions {width:auto;display:flex;flex-wrap:wrap;}

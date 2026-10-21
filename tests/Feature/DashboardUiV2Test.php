@@ -85,7 +85,8 @@ class DashboardUiV2Test extends TestCase
                 ->assertDontSee('route("employees.index")')
                 ->assertDontSee('Total Employees')
                 ->assertDontSee('Add Employee')
-                ->assertSeeText('In development');
+                ->assertDontSeeText('In development')
+                ->assertSeeText($role === 'team_lead' ? 'Team Operations' : 'Clock In & Clock Out');
 
             auth()->logout();
         }
