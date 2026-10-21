@@ -17,10 +17,10 @@ final class AttendanceDashboard
     {
         $from = match ($period) {
             'today' => $today,
-            'month' => $today->startOfMonth(),
+            'month' => $month->startOfMonth(),
             default => $today->subDays(6),
         };
-        $to = $period === 'month' ? $today->endOfMonth() : $today;
+        $to = $period === 'month' ? $month->endOfMonth() : $today;
 
         $teams = Team::query()->orderBy('name')->get(['id', 'name', 'code']);
         $rows = [];

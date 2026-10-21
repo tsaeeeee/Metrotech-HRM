@@ -1162,3 +1162,7 @@ button.planner-slot:focus-visible { outline:3px solid #1e64d0; outline-offset:1p
     .hrm-app .attendance-chart-wrap {padding:12px;}
     .hrm-app .ops-calendar-body {padding:10px 12px 13px;}
 }
+
+/* Dialog-hosted Metrotech menus stay above the native modal backdrop. */
+.hrm-app .select-wrap.mt-select-ready::after {display:none;}
+.hrm-app dialog .mt-select-menu {z-index:2147483647;}

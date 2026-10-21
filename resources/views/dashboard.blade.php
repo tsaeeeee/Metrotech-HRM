@@ -59,7 +59,7 @@
                         <select id="attendance-range" name="range" onchange="this.form.submit()">
                             <option value="today" @selected($period === 'today')>Today</option>
                             <option value="week" @selected($period === 'week')>Last 7 days</option>
-                            <option value="month" @selected($period === 'month')>This month</option>
+                            <option value="month" @selected($period === 'month')>Selected month</option>
                         </select>
                         <noscript><button type="submit" class="button button-outline">Apply</button></noscript>
                     </form>
