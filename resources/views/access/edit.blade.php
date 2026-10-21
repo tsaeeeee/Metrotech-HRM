@@ -100,12 +100,14 @@
             @endunless
         @endif
     </section>
-    <aside class="panel access-help">
-        <h2>@include('partials.icon', ['name' => 'shield']) Role permissions</h2>
-        <p><strong>Employee</strong> — personal profile and scheduled shifts only.</p>
-        <p><strong>Team Lead</strong> — personal schedule and rosters of explicitly assigned teams only.</p>
-        <p><strong>HR / Admin</strong> — provisions and revokes access; no password or invitation secrets stored in audit history.</p>
-        <p>Disabling access revokes server-side sessions. All employee records and shift history are retained.</p>
-    </aside>
+    <details class="panel access-help access-help-collapsible">
+        <summary>@include('partials.icon', ['name' => 'shield']) Role permissions</summary>
+        <div class="access-help-body">
+            <p><strong>Employee</strong> — own profile, schedule and attendance.</p>
+            <p><strong>Team Lead</strong> — own workspace plus assigned team rosters and attendance.</p>
+            <p><strong>HR / Admin</strong> — manages user access. Password and invitation secrets are not stored in audit logs.</p>
+            <p>Disabling access revokes sessions without deleting employee or shift history.</p>
+        </div>
+    </details>
 </div>
 @endsection

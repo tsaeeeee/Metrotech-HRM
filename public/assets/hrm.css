@@ -1034,3 +1034,13 @@ button.planner-slot:focus-visible { outline:3px solid #1e64d0; outline-offset:1p
     .hrm-app .dashboard-v2 {gap:12px;}
     .hrm-app .hero-card {min-height:135px;padding:17px;}
 }
+
+/* Access policy is available on demand, not a full-time explanatory sidebar. */
+.hrm-app .access-help-collapsible {display:block;padding:12px 15px;min-width:0;}
+.hrm-app .access-help-collapsible summary {display:flex;align-items:center;gap:8px;list-style:none;
+    font-size:12px;font-weight:750;color:#254b78;cursor:pointer;line-height:1.4;}
+.hrm-app .access-help-collapsible summary::-webkit-details-marker {display:none;}
+.hrm-app .access-help-collapsible summary::after {content:'⌄';margin-left:auto;color:#7592b6;font-size:16px;}
+.hrm-app .access-help-collapsible[open] summary::after {transform:rotate(180deg);}
+.hrm-app .access-help-collapsible .access-help-body {display:grid;gap:10px;padding:14px 2px 3px;}
+.hrm-app .access-help-collapsible .access-help-body p {font-size:11px;line-height:1.55;}
