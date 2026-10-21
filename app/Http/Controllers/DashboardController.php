@@ -93,7 +93,7 @@ class DashboardController extends Controller
                 ['title' => 'Worksites', 'count' => Worksite::query()->count(), 'url' => route('worksites.index'), 'icon' => 'map-pin', 'note' => 'Configured locations'],
                 ['title' => 'Departments', 'count' => Department::query()->count(), 'url' => route('departments.index'), 'icon' => 'layers', 'note' => 'Organization units'],
                 ['title' => 'Positions', 'count' => Position::query()->count(), 'url' => route('positions.index'), 'icon' => 'briefcase', 'note' => 'Job positions'],
-                ['title' => 'Shift Templates', 'count' => ShiftTemplate::query()->count(), 'url' => route('shift-templates.index'), 'icon' => 'clock', 'note' => 'Reusable shift hours'],
+                ['title' => 'Shift Roster', 'count' => ShiftTemplate::query()->count(), 'url' => route('shift-templates.index'), 'icon' => 'clock', 'note' => 'Reusable shift hours'],
                 ['title' => 'Scheduled Shifts', 'count' => ShiftAssignment::query()->where('status', 'scheduled')->count(), 'url' => route('roster-planner.index'), 'icon' => 'calendar', 'note' => 'All scheduled records'],
             ];
 

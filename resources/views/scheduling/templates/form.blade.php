@@ -3,7 +3,7 @@
 @section('content')
 @php $editing = $template->exists; @endphp
 <header class="page-header">
-    <a href="{{ route('shift-templates.index') }}" class="back-link">@include('partials.icon', ['name' => 'arrow-left']) Shift Templates</a>
+    <a href="{{ route('shift-templates.index') }}" class="back-link">@include('partials.icon', ['name' => 'arrow-left']) Shift Roster</a>
     <h1>{{ $title }}</h1>
 </header>
 <section class="panel form-panel">
@@ -48,7 +48,7 @@
         </div>
         <div class="form-actions">
             <a href="{{ route('shift-templates.index') }}" class="button button-outline">Cancel</a>
-            <button type="submit" class="button button-primary">{{ $editing ? 'Save Changes' : 'Add Shift Template' }}</button>
+            <button type="submit" class="button button-primary">{{ $editing ? 'Save Changes' : 'Add Shift Roster' }}</button>
         </div>
     </form>
 </section>

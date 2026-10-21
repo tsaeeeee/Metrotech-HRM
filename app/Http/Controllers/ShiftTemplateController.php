@@ -18,7 +18,7 @@ class ShiftTemplateController extends Controller
     public function index(): View
     {
         return view('scheduling.templates.index', [
-            'title' => 'Shift Templates',
+            'title' => 'Shift Roster',
             'templates' => ShiftTemplate::query()->withCount('assignments')->orderBy('name')->paginate(30),
         ]);
     }
@@ -26,7 +26,7 @@ class ShiftTemplateController extends Controller
     public function create(): View
     {
         return view('scheduling.templates.form', [
-            'title' => 'Add Shift Template',
+            'title' => 'Add Shift Roster',
             'template' => new ShiftTemplate(['start_time' => '09:00', 'end_time' => '17:00', 'is_active' => true]),
         ]);
     }
@@ -34,7 +34,7 @@ class ShiftTemplateController extends Controller
     public function edit(ShiftTemplate $shiftTemplate): View
     {
         return view('scheduling.templates.form', [
-            'title' => 'Edit Shift Template',
+            'title' => 'Edit Shift Roster',
             'template' => $shiftTemplate,
         ]);
     }
@@ -48,7 +48,7 @@ class ShiftTemplateController extends Controller
             MasterAudit::record($template, 'created');
         });
 
-        return redirect()->route('shift-templates.index')->with('success', 'Shift template added.');
+        return redirect()->route('shift-templates.index')->with('success', 'Shift roster added.');
     }
 
     public function update(Request $request, ShiftTemplate $shiftTemplate): RedirectResponse
@@ -70,7 +70,7 @@ class ShiftTemplateController extends Controller
             MasterAudit::record($shiftTemplate, 'updated', $before);
         });
 
-        return redirect()->route('shift-templates.index')->with('success', 'Shift template updated.');
+        return redirect()->route('shift-templates.index')->with('success', 'Shift roster updated.');
     }
 
     private function validated(Request $request, ?ShiftTemplate $shiftTemplate = null): array

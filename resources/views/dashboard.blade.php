@@ -193,25 +193,6 @@
         })();
         </script>
 
-        <section class="workspace-panel" aria-labelledby="workspace-title">
-            <div class="section-heading"><h2 id="workspace-title">Workspace</h2></div>
-            <div class="workspace-links">
-                @foreach(array_slice($overview, 4) as $item)
-                    <a href="{{ $item['url'] }}" class="workspace-link">
-                        <span class="workspace-link-icon">@include('partials.icon', ['name' => $item['icon']])</span>
-                        <span><strong>{{ $item['title'] }}</strong><small>{{ number_format($item['count']) }} records</small></span>
-                        @include('partials.icon', ['name' => 'arrow-right'])
-                    </a>
-                @endforeach
-            </div>
-            @if($isHr)
-                <div class="quick-actions">
-                    <span>Quick actions</span>
-                    <a class="button button-primary" href="{{ route('employees.create') }}">@include('partials.icon', ['name' => 'plus']) Add Employee</a>
-                    <a class="button button-outline" href="{{ route('roster-planner.index') }}">@include('partials.icon', ['name' => 'calendar']) Open Schedule</a>
-                </div>
-            @endif
-        </section>
     @elseif($role === \App\Support\Roles::TEAM_LEAD)
         <section class="panel role-panel">
             <div class="panel-heading"><h2>@include('partials.icon', ['name' => 'users']) Team Workspace</h2></div>

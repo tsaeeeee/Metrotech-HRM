@@ -42,7 +42,7 @@
                        @if($editing) readonly @endif>
             </div>
             <div class="field">
-                <label for="shift_template_id">Shift Template</label>
+                <label for="shift_template_id">Shift Roster</label>
                 <div class="select-wrap">
                     <select name="shift_template_id" id="shift_template_id" required>
                         <option value="">Select Shift</option>

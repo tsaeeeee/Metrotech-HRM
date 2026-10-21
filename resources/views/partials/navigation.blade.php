@@ -32,7 +32,7 @@
     <div class="nav-label">Scheduling</div>
     <a href="{{ route('shift-templates.index') }}" class="nav-link {{ request()->routeIs('shift-templates.*') ? 'current' : '' }}"
        @if(request()->routeIs('shift-templates.*')) aria-current="page" @endif>
-        @include('partials.icon', ['name' => 'clock']) <span>Shift Templates</span>
+        @include('partials.icon', ['name' => 'clock']) <span>Shift Roster</span>
     </a>
     <a href="{{ route('roster-planner.index') }}" class="nav-link {{ request()->routeIs('roster-planner.*') || request()->routeIs('shift-assignments.*') ? 'current' : '' }}"
        @if(request()->routeIs('roster-planner.*') || request()->routeIs('shift-assignments.*')) aria-current="page" @endif>

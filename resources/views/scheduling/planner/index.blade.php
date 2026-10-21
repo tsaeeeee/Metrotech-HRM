@@ -5,7 +5,7 @@
     <h1>Schedule</h1>
     <div class="roster-header-actions">
         <a class="button button-outline" href="{{ route('shift-assignments.index') }}">Schedule Details</a>
-        <a class="button button-outline" href="{{ route('shift-templates.index') }}">Shift Templates</a>
+        <a class="button button-outline" href="{{ route('shift-templates.index') }}">Shift Roster</a>
     </div>
 </header>
 
@@ -164,7 +164,7 @@
             <span class="planner-legend-item"><span class="planner-legend-code {{ $tone }}">{{ $template->code }}</span>
             {{ substr($template->start_time,0,5) }}–{{ substr($template->end_time,0,5) }}</span>
         @empty
-            <span class="roster-subtitle">No shift templates. Create your A1/A2/B1/C1 codes in Shift Templates first.</span>
+            <span class="roster-subtitle">No shift roster entries. Create your A1/A2/B1/C1 codes in Shift Roster first.</span>
         @endforelse
         <span class="planner-legend-item"><span class="planner-legend-code tone-off">OFF</span> Day off · 0h</span>
         <span class="planner-legend-item"><span class="planner-legend-code tone-oncall">ONCALL</span> On-call label · 0h</span>

@@ -3,8 +3,8 @@
 @section('content')
 @php $canManage = auth()->user()->hasRole(\App\Support\Roles::HR_ADMIN); @endphp
 <header class="page-header page-header-actions">
-    <h1>Shift Templates</h1>
-    @if($canManage) <a href="{{ route('shift-templates.create') }}" class="button button-primary">Add Shift Template</a> @endif
+    <h1>Shift Roster</h1>
+    @if($canManage) <a href="{{ route('shift-templates.create') }}" class="button button-primary">Add Shift Roster</a> @endif
 </header>
 @if(session('success')) <div class="message success" role="status">{{ session('success') }}</div> @endif
 <section class="panel">
@@ -27,7 +27,7 @@
                         @if($canManage)<td class="col-action"><a href="{{ route('shift-templates.edit', $template) }}" class="text-link">Edit</a></td>@endif
                     </tr>
                 @empty
-                    <tr><td class="table-empty" colspan="{{ $canManage ? 8 : 7 }}">No shift templates added yet.</td></tr>
+                    <tr><td class="table-empty" colspan="{{ $canManage ? 8 : 7 }}">No shift roster entries added yet.</td></tr>
                 @endforelse
             </tbody>
         </table>
