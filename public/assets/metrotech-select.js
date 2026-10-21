@@ -127,7 +127,10 @@
             item.addEventListener('click',()=>choose(option));
             popup.appendChild(item);
         });
-        document.body.appendChild(popup);
+        // A modal dialog is the active top-layer/focus scope; render its menu
+        // inside that dialog rather than behind the modal backdrop.
+        const dialog = select.closest('dialog[open]');
+        (dialog || document.body).appendChild(popup);
         selectButton.setAttribute('aria-expanded','true');
         selectButton.setAttribute('aria-controls',popup.id);
         position();
@@ -182,10 +185,12 @@
         button.append(value,chevron);
         wrapper.append(button);
         select.parentNode.insertBefore(wrapper,select.nextSibling);
+        select.closest('.select-wrap')?.classList.add('mt-select-ready');
         const attachedLabel = select.labels?.[0]?.textContent?.trim();
         const description = select.getAttribute('aria-label') || attachedLabel ||
             select.getAttribute('name')?.replaceAll('_',' ') || 'Choose option';
         button.setAttribute('aria-label',description);
+        if (select.required) button.setAttribute('aria-required','true');
         enhanced.set(select,{button,value,anchor:wrapper,label:description});
         select.classList.add('mt-select-native');
         // Keep original control accessible for form values and required validation.
