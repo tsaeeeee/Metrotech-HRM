@@ -66,7 +66,7 @@ class DashboardUiV2Test extends TestCase
             ->assertOk()
             ->assertSee('hero-card')
             ->assertSeeText('Executive Dashboard')
-            ->assertSeeText('Upcoming Shifts')
+            ->assertSeeText('Operations Calendar')
             ->assertDontSee('Add Employee')
             ->assertDontSee('Assign Shift');
     }
