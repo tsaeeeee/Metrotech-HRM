@@ -1,0 +1,94 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\DashboardNote;
+use App\Models\Team;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+
+final class AttendanceDashboard
+{
+    /**
+     * Every count represents a scheduled assignment, not an invented employee punch.
+     * Unpunched shifts that have not ended are Awaiting, never Missing.
+     */
+    public function forPeriod(string $period, CarbonImmutable $today, CarbonImmutable $month): array
+    {
+        $from = match ($period) {
+            'today' => $today,
+            'month' => $today->startOfMonth(),
+            default => $today->subDays(6),
+        };
+        $to = $period === 'month' ? $today->endOfMonth() : $today;
+
+        $teams = Team::query()->orderBy('name')->get(['id', 'name', 'code']);
+        $rows = [];
+        foreach ($teams as $team) {
+            $rows[$team->id] = [
+                'id' => $team->id, 'name' => $team->name,
+                'completed' => 0, 'open' => 0, 'review' => 0,
+                'missing' => 0, 'awaiting' => 0,
+            ];
+        }
+
+        $now = CarbonImmutable::now('UTC');
+        $assignments = DB::table('shift_assignments as sa')
+            ->leftJoin('attendance_sessions as at', 'at.shift_assignment_id', '=', 'sa.id')
+            ->where('sa.status', 'scheduled')
+            ->whereBetween('sa.work_date', [$from->toDateString(), $to->toDateString()])
+            ->select('sa.team_id', 'sa.ends_at_utc', 'at.status as attendance_status')
+            ->get();
+
+        foreach ($assignments as $shift) {
+            if (!isset($rows[$shift->team_id])) {
+                continue;
+            }
+            $key = match ($shift->attendance_status) {
+                'valid' => 'completed',
+                'open' => 'open',
+                'insufficient_hours', 'needs_review' => 'review',
+                default => CarbonImmutable::parse($shift->ends_at_utc, 'UTC')->lessThan($now)
+                    ? 'missing' : 'awaiting',
+            };
+            $rows[$shift->team_id][$key]++;
+        }
+
+        $totals = array_fill_keys(['completed','open','review','missing','awaiting'], 0);
+        foreach ($rows as $row) {
+            foreach ($totals as $key => $_) {
+                $totals[$key] += $row[$key];
+            }
+        }
+
+        $daily = [];
+        for ($day = $month->startOfMonth(); $day->lte($month->endOfMonth()); $day = $day->addDay()) {
+            $daily[$day->toDateString()] = ['scheduled' => 0, 'completed' => 0, 'issues' => 0];
+        }
+        $monthShifts = DB::table('shift_assignments as sa')
+            ->leftJoin('attendance_sessions as at', 'at.shift_assignment_id', '=', 'sa.id')
+            ->where('sa.status','scheduled')
+            ->whereBetween('sa.work_date', [$month->startOfMonth()->toDateString(),$month->endOfMonth()->toDateString()])
+            ->select('sa.work_date','sa.ends_at_utc','at.status as attendance_status')->get();
+        foreach ($monthShifts as $shift) {
+            $key = substr($shift->work_date,0,10);
+            $daily[$key]['scheduled']++;
+            if ($shift->attendance_status === 'valid') {
+                $daily[$key]['completed']++;
+            } elseif (in_array($shift->attendance_status, ['insufficient_hours','needs_review'],true)
+                || ($shift->attendance_status === null
+                    && CarbonImmutable::parse($shift->ends_at_utc,'UTC')->lessThan($now))) {
+                $daily[$key]['issues']++;
+            }
+        }
+
+        return [
+            'chartRows' => array_values($rows),
+            'chartTotals' => $totals,
+            'calendarDaily' => $daily,
+            'calendarNotes' => DashboardNote::query()
+                ->whereBetween('note_date', [$month->startOfMonth()->toDateString(),$month->endOfMonth()->toDateString()])
+                ->get()->mapWithKeys(fn ($note) => [$note->note_date->toDateString() => $note->content])->all(),
+        ];
+    }
+}
