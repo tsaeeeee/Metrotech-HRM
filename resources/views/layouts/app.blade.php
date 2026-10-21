@@ -65,7 +65,7 @@
                     </div>
                 </div>
                 <details class="mobile-menu">
-                    <summary>@include('partials.icon', ['name' => 'menu']) <span>Menu & navigation</span></summary>
+                    <summary>@include('partials.icon', ['name' => 'menu']) <span>Menu</span></summary>
                     <nav aria-label="Mobile navigation">
                         @include('partials.navigation', ['role' => $role])
                     </nav>

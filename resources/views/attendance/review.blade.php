@@ -2,7 +2,10 @@
 
 @section('content')
 <div class="page-header"><h1>Attendance Records</h1></div>
-<p class="access-intro">Authorized review of recorded punches. Locations represent Clock In/Out events only; there is no continuous employee tracking.</p>
+<details class="hrm-inline-help attendance-review-help">
+    <summary>@include('partials.icon', ['name' => 'info']) Evidence & privacy</summary>
+    <p>Only authorized punch locations and selfie evidence are shown. There is no continuous location tracking.</p>
+</details>
 <div class="panel">
     <div class="table-scroll">
         <table class="module-table management-table">

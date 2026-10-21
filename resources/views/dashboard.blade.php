@@ -17,7 +17,6 @@
         <div class="hero-copy">
             <div class="hero-overline">METROTECH / HR MANAGEMENT</div>
             <h1>{{ $greeting }}, {{ $displayName }} <span class="hero-wave" aria-hidden="true">✦</span></h1>
-            <p>{{ $isManagement ? 'Here is your workforce overview for today.' : 'Your Metrotech workspace is ready.' }}</p>
             <div class="hero-chips">
                 @if($isManagement)
                     <span class="hero-chip">@include('partials.icon', ['name' => 'users']) {{ number_format($overview[0]['count']) }} Employees</span>
@@ -37,7 +36,7 @@
     @if($isManagement)
         <section aria-labelledby="snapshot-title">
             <div class="section-heading">
-                <div><h2 id="snapshot-title">Overview</h2><p>Live records from your Metrotech HRM database</p></div>
+                <h2 id="snapshot-title">Overview</h2>
                 <span class="section-date">{{ now('Asia/Jakarta')->format('D, d M Y') }}</span>
             </div>
             <div class="overview-grid">
@@ -55,7 +54,6 @@
             <section class="panel activity-panel" aria-labelledby="recent-title">
                 <div class="panel-heading">
                     <h2 id="recent-title">@include('partials.icon', ['name' => 'activity']) Recent Activity</h2>
-                    <span class="panel-caption">Latest system changes</span>
                 </div>
                 @forelse($recentActivities as $activity)
                     <div class="activity-row">
@@ -90,7 +88,7 @@
         </div>
 
         <section class="workspace-panel" aria-labelledby="workspace-title">
-            <div class="section-heading"><div><h2 id="workspace-title">Workspace</h2><p>Explore organization and scheduling</p></div></div>
+            <div class="section-heading"><h2 id="workspace-title">Workspace</h2></div>
             <div class="workspace-links">
                 @foreach(array_slice($overview, 4) as $item)
                     <a href="{{ $item['url'] }}" class="workspace-link">
@@ -112,9 +110,7 @@
         <section class="panel role-panel">
             <div class="panel-heading"><h2>@include('partials.icon', ['name' => 'users']) Team Workspace</h2></div>
             <div class="role-panel-content">
-                <span class="status">In development</span>
-                <h2>Your team's schedule is available</h2>
-                <p>View assigned team shifts and recorded attendance. Weekly approvals are coming next.</p>
+                <h2>Team Operations</h2>
                 <a class="button button-outline" href="{{ route('attendance.index') }}">@include('partials.icon', ['name' => 'clock']) My Attendance</a>
                 <a class="button button-primary" href="{{ route('team.schedule') }}">@include('partials.icon', ['name' => 'calendar']) Open Team Schedule</a>
             </div>
@@ -123,9 +119,7 @@
         <section class="panel role-panel">
             <div class="panel-heading"><h2>@include('partials.icon', ['name' => 'clock']) Employee Workspace</h2></div>
             <div class="role-panel-content">
-                <span class="status">In development</span>
                 <h2>Clock In & Clock Out</h2>
-                <p>Open your attendance screen to capture a selfie and GPS position on a scheduled shift. This feature is in controlled testing.</p>
                 <a class="button button-primary" href="{{ route('attendance.index') }}">@include('partials.icon', ['name' => 'clock']) Open My Attendance</a>
                 <a class="button button-outline" href="{{ route('my.schedule') }}">@include('partials.icon', ['name' => 'calendar']) My Schedule</a>
             </div>

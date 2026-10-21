@@ -33,7 +33,6 @@
                 <p class="message warning">Activate the employee profile before creating login access.</p>
             @else
                 <h2 class="access-section-title">Provision new login</h2>
-                <p class="access-muted">The employee chooses their password using a one-time activation link. No default password is issued.</p>
                 <form method="POST" action="{{ route('access.provision', $employee) }}">
                     @csrf
                     <div class="form-stack">
@@ -102,7 +101,7 @@
         @endif
     </section>
     <aside class="panel access-help">
-        <h2>Access policy</h2>
+        <h2>@include('partials.icon', ['name' => 'shield']) Role permissions</h2>
         <p><strong>Employee</strong> — personal profile and scheduled shifts only.</p>
         <p><strong>Team Lead</strong> — personal schedule and rosters of explicitly assigned teams only.</p>
         <p><strong>HR / Admin</strong> — provisions and revokes access; no password or invitation secrets stored in audit history.</p>

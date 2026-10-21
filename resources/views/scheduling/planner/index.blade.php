@@ -2,10 +2,7 @@
 
 @section('content')
 <header class="page-header page-header-actions">
-    <div>
-        <h1>Schedule</h1>
-        <p class="roster-subtitle">Click a day to edit. Drag across cells to select dates or use Multi-select on mobile.</p>
-    </div>
+    <h1>Schedule</h1>
     <div class="roster-header-actions">
         <a class="button button-outline" href="{{ route('shift-assignments.index') }}">Schedule Details</a>
         <a class="button button-outline" href="{{ route('shift-templates.index') }}">Shift Templates</a>
@@ -46,13 +43,16 @@
             <h2>{{ $currentTeam?->name ?? 'Select a team' }} — {{ $start->format('F Y') }}</h2>
             <span>{{ $employees->count() }} employee(s) · {{ $start->daysInMonth }} days · {{ $currentTeam?->policyLabel() ?? 'No team selected' }}</span>
         </div>
-        <div class="planner-hint">Click or drag to select · Scroll horizontally ↔</div>
+        <details class="hrm-inline-help planner-help">
+            <summary>@include('partials.icon', ['name' => 'info']) How to edit</summary>
+            <p>Click a cell to change its shift. Drag to select dates or use Multi-select on touch devices. Swipe horizontally to view the month.</p>
+        </details>
     </div>
     @if($canManage && $employees->isNotEmpty())
     <div class="planner-selection-toolbar" aria-label="Calendar edit tools">
         <div class="planner-toolbar-left">
-            <span class="planner-select-icon" aria-hidden="true">▦</span>
-            <span id="planner-selected-label">Click a cell to schedule · Drag to select multiple</span>
+            @include('partials.icon', ['name' => 'calendar'])
+            <span id="planner-selected-label">Select a date to edit</span>
         </div>
         <div class="planner-toolbar-actions">
             <button type="button" class="button button-outline" id="planner-select-mode" aria-pressed="false">Multi-select</button>
@@ -166,7 +166,10 @@
         <span class="planner-legend-item"><span class="planner-legend-code tone-off">OFF</span> Day off · 0h</span>
         <span class="planner-legend-item"><span class="planner-legend-code tone-oncall">ONCALL</span> On-call label · 0h</span>
     </div>
-    <p class="roster-subtitle">ONCALL and OFF are labels, not attendance punches. Set Clear to remove a shift from the calendar (the assignment remains cancelled in history). Past dates and shifts with attendance evidence cannot be changed.</p>
+    <details class="hrm-inline-help planner-policy">
+        <summary>@include('partials.icon', ['name' => 'info']) Scheduling rules</summary>
+        <p>OFF and ONCALL are roster labels, not attendance. Clear cancels a shift but retains its history. Past dates and shifts with attendance evidence cannot be changed.</p>
+    </details>
 </section>
 
 @if($canManage && $employees->isNotEmpty())
@@ -209,7 +212,10 @@
             </div>
         </div>
         @endif
-        <p class="roster-subtitle" id="planner-save-hint">Edits update selected calendar cells only. The server checks conflicts, worksite rules, and attendance locks before saving all changes together.</p>
+        <details class="hrm-inline-help planner-dialog-help" id="planner-save-hint">
+            <summary>@include('partials.icon', ['name' => 'info']) Validation rules</summary>
+            <p>Only selected cells are updated. Changes are saved together after worksite, overlap, and attendance checks.</p>
+        </details>
         <div class="form-actions">
             <button class="button button-outline" type="button" id="roster-dialog-cancel">Cancel</button>
             <button class="button button-primary" type="submit" id="roster-submit">Save schedule</button>
@@ -254,7 +260,7 @@
         const n = selected.size;
         selectedLabel.textContent = n
             ? n + (n === 1 ? ' cell selected' : ' cells selected') + ' · Choose Edit selected'
-            : 'Click a cell to schedule · Drag to select multiple';
+            : 'Select a date to edit';
         editSelectedButton.disabled = n === 0;
         clearSelectionButton.hidden = n === 0;
     }

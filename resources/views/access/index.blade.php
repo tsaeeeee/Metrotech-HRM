@@ -4,7 +4,6 @@
 <header class="page-header page-header-actions">
     <h1>User Access</h1>
 </header>
-<p class="access-intro">Provision employee logins, manage team scope and deactivate access without deleting employee records.</p>
 @if(session('success')) <div class="message success" role="status">{{ session('success') }}</div> @endif
 <div class="panel">
     <div class="table-scroll">
