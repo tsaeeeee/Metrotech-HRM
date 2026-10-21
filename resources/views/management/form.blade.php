@@ -7,7 +7,7 @@
     $selectedActive = old('is_active', $record->is_active ?? true);
 @endphp
 <header class="page-header">
-    <a href="{{ route($plural . '.index') }}" class="back-link">← {{ ucfirst($plural) }}</a>
+    <a href="{{ route($plural . '.index') }}" class="back-link">@include('partials.icon', ['name' => 'arrow-left']) {{ ucfirst($plural) }}</a>
     <h1>{{ $title }}</h1>
 </header>
 
@@ -75,6 +75,17 @@
                     <input id="longitude" name="longitude" type="number" min="-180" max="180" step="any"
                            value="{{ old('longitude', $record->longitude) }}" required>
                 </div>
+                <div class="field field-full worksite-picker" data-worksite-picker>
+                    <div class="worksite-map-toolbar">
+                        <strong>Pick a point</strong>
+                        <div>
+                            <button type="button" class="button button-outline" id="worksite-locate">My location</button>
+                            <button type="button" class="button button-outline" id="worksite-pick-center" disabled>Use map centre</button>
+                        </div>
+                    </div>
+                    <div id="worksite-map" aria-label="Worksite location picker" tabindex="0"></div>
+                    <p id="worksite-map-status" role="status">Click the map or drag the pin.</p>
+                </div>
                 <div class="field">
                     <label for="geofence_radius_m">Allowed Radius (m)</label>
                     <input id="geofence_radius_m" name="geofence_radius_m" type="number" min="50" max="1000"
@@ -111,4 +122,8 @@
         </div>
     </form>
 </div>
+@if($kind === 'worksite')
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.15.0/dist/maplibre-gl.css">
+<script type="module" src="{{ asset('assets/worksite-map.js') }}?v=1"></script>
+@endif
 @endsection

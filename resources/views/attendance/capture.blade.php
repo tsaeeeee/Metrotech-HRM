@@ -107,7 +107,7 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="m9 12 2 2 4-4"/></svg>
             </span>
             <span id="capture-submit-label">Preparing {{ $title }}…</span>
-            <span aria-hidden="true" class="capture-primary-arrow">→</span>
+            <span aria-hidden="true" class="capture-primary-arrow">@include('partials.icon', ['name' => 'arrow-right'])</span>
         </button>
 
         <div class="capture-footnote">

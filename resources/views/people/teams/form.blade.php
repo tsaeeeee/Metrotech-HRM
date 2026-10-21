@@ -3,7 +3,7 @@
 @section('content')
 @php $editing = $team->exists; @endphp
 <header class="page-header">
-    <a href="{{ route('teams.index') }}" class="back-link">← Teams</a>
+    <a href="{{ route('teams.index') }}" class="back-link">@include('partials.icon', ['name' => 'arrow-left']) Teams</a>
     <h1>{{ $title }}</h1>
 </header>
 <section class="panel form-panel">

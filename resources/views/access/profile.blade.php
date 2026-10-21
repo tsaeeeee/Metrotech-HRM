@@ -17,7 +17,7 @@
         <div><dt>Policy</dt><dd>{{ $employee->currentMembership?->team?->policyLabel() ?? '—' }}</dd></div>
         <div><dt>Status</dt><dd><span class="status {{ $employee->is_active ? 'status-ok' : '' }}">{{ $employee->is_active ? 'Active' : 'Inactive' }}</span></dd></div>
     </dl>
-    <div class="profile-footer"><a class="button button-outline" href="{{ route('my.schedule') }}">View My Schedule →</a></div>
+    <div class="profile-footer"><a class="button button-outline" href="{{ route('my.schedule') }}">View My Schedule @include('partials.icon', ['name' => 'arrow-right'])</a></div>
 </section>
 @endif
 @endsection

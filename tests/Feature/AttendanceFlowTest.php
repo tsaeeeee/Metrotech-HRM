@@ -231,7 +231,11 @@ class AttendanceFlowTest extends TestCase
         $lead = User::factory()->create(['role'=>'team_lead','is_active'=>true]);
         $lead->leadTeams()->sync([$a['team']->id]);
         $this->actingAs($lead)->get(route('attendance.review'))
-            ->assertOk()->assertSeeText('Engineer 1')->assertDontSeeText('Engineer 2');
+            ->assertOk()->assertSeeText('Engineer 1')->assertDontSeeText('Engineer 2')
+            ->assertSee('data-view-evidence', false)->assertSee('evidence-photo', false)
+            ->assertDontSee($proofA->evidence_private_path);
+        $this->assertStringContainsString(route('attendance.evidence', $proofA),
+            str_replace('\\/', '/', $this->get(route('attendance.review'))->getContent()));
         $this->get(route('attendance.evidence',$proofA))->assertOk();
 
         $hr = User::factory()->create(['role'=>'hr_admin','is_active'=>true]);

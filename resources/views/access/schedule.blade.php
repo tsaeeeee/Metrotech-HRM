@@ -14,9 +14,9 @@
 @endif
 <div class="roster-top">
     <nav class="week-switch" aria-label="Schedule week">
-        <a class="button button-outline" href="{{ route($type === 'team' ? 'team.schedule' : 'my.schedule', ['week' => $weekStart->subWeek()->format('Y-m-d')]) }}">← Previous</a>
+        <a class="button button-outline" href="{{ route($type === 'team' ? 'team.schedule' : 'my.schedule', ['week' => $weekStart->subWeek()->format('Y-m-d')]) }}">@include('partials.icon', ['name' => 'arrow-left']) Previous</a>
         <strong>{{ $weekStart->format('d M') }} – {{ $weekStart->addDays(6)->format('d M Y') }}</strong>
-        <a class="button button-outline" href="{{ route($type === 'team' ? 'team.schedule' : 'my.schedule', ['week' => $weekStart->addWeek()->format('Y-m-d')]) }}">Next →</a>
+        <a class="button button-outline" href="{{ route($type === 'team' ? 'team.schedule' : 'my.schedule', ['week' => $weekStart->addWeek()->format('Y-m-d')]) }}">Next @include('partials.icon', ['name' => 'arrow-right'])</a>
     </nav>
 </div>
 <section class="panel">

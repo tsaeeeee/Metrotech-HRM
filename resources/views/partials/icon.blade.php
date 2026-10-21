@@ -25,6 +25,18 @@
 @case('search')
 <circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>
 @break
+@case('arrow-left')
+<path d="M19 12H5m6-6-6 6 6 6"/>
+@break
+@case('chevron-left')
+<path d="m15 6-6 6 6 6"/>
+@break
+@case('chevron-right')
+<path d="m9 6 6 6-6 6"/>
+@break
+@case('close')
+<path d="m6 6 12 12M18 6 6 18"/>
+@break
 @case('arrow-right')
 <path d="M5 12h14m-6-6 6 6-6 6"/>
 @break

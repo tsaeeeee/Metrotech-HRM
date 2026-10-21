@@ -323,4 +323,73 @@ class RosterPlannerTest extends TestCase
         $this->assertDatabaseCount('roster_day_marks', 0);
     }
 
+    private function addMobileWorker(Employee $msEmployee): array
+    {
+        $team = Team::query()->create(['code' => 'MOBILE', 'name' => 'Mobile Team', 'policy_type' => 'mobile']);
+        $employee = Employee::query()->create([
+            'employee_number' => 'MOBILE01', 'full_name' => 'Mobile Worker',
+            'work_email' => 'mobile@example.invalid', 'position_id' => $msEmployee->position_id,
+        ]);
+        $employee->memberships()->create(['team_id' => $team->id, 'started_at' => now()->subDay()]);
+        return [$team, $employee];
+    }
+
+    public function test_unified_schedule_shows_both_teams_and_saves_each_policy_in_one_selection(): void
+    {
+        [$ms, $employee, $template, $other, $site, $month] = $this->setupTeam();
+        [$mobile, $worker] = $this->addMobileWorker($employee);
+        $this->actingAs(User::factory()->create(['role' => 'hr_admin', 'is_active' => true]));
+        $this->get(route('roster-planner.index', ['month' => $month->format('Y-m')]))
+            ->assertOk()->assertSeeText('All teams')->assertSeeText('Test Engineer')->assertSeeText('Mobile Worker');
+        $this->get(route('roster-planner.index', ['month' => $month->format('Y-m'), 'team' => $ms->id]))
+            ->assertOk()->assertDontSeeText('Mobile Worker');
+        $this->post(route('roster-planner.cells'), [
+            'month' => $month->format('Y-m'), 'team' => '', 'code' => 'SHIFT_'.$template->id,
+            'worksite_id' => $site->id,
+            'cells' => [
+                ['employee_id' => $employee->id, 'team' => $ms->id, 'work_date' => $month->toDateString()],
+                ['employee_id' => $worker->id, 'team' => $mobile->id, 'work_date' => $month->toDateString()],
+            ],
+        ])->assertSessionHasNoErrors()->assertRedirect(route('roster-planner.index', ['month' => $month->format('Y-m')]));
+        $this->assertDatabaseHas('shift_assignments', ['employee_id' => $employee->id, 'policy_type' => 'ms', 'worksite_id' => $site->id]);
+        $this->assertDatabaseHas('shift_assignments', ['employee_id' => $worker->id, 'policy_type' => 'mobile', 'worksite_id' => null]);
+        $this->assertDatabaseCount('shift_assignments', 2);
+    }
+
+    public function test_mixed_selection_rolls_back_when_ms_site_or_mobile_hours_are_invalid(): void
+    {
+        [$ms, $employee, $template, $other, $site, $month] = $this->setupTeam();
+        [$mobile, $worker] = $this->addMobileWorker($employee);
+        $this->actingAs(User::factory()->create(['role' => 'hr_admin', 'is_active' => true]));
+        $base = ['month' => $month->format('Y-m'), 'code' => 'SHIFT_'.$template->id];
+        $msCell = ['employee_id' => $employee->id, 'team' => $ms->id, 'work_date' => $month->toDateString()];
+        $mobileCell = ['employee_id' => $worker->id, 'team' => $mobile->id, 'work_date' => $month->toDateString()];
+        $this->post(route('roster-planner.cells'), [...$base, 'cells' => [$mobileCell, $msCell]])
+            ->assertSessionHasErrors('worksite_id');
+        $this->assertDatabaseCount('shift_assignments', 0);
+        $this->assertDatabaseCount('master_audit_logs', 0);
+        $template->update(['end_time' => '12:00', 'duration_minutes' => 240]);
+        $this->post(route('roster-planner.cells'), [...$base, 'worksite_id' => $site->id, 'cells' => [$msCell, $mobileCell]])
+            ->assertSessionHasErrors('shift_template_id');
+        $this->assertDatabaseCount('shift_assignments', 0);
+        $this->assertDatabaseCount('master_audit_logs', 0);
+    }
+
+    public function test_unified_selection_rejects_stale_membership_missing_team_and_inactive_team(): void
+    {
+        [$ms, $employee, $template, $other, $site, $month] = $this->setupTeam();
+        [$mobile, $worker] = $this->addMobileWorker($employee);
+        $this->actingAs(User::factory()->create(['role' => 'hr_admin', 'is_active' => true]));
+        $base = ['month' => $month->format('Y-m'), 'code' => 'OFF'];
+        $cell = ['employee_id' => $employee->id, 'work_date' => $month->toDateString()];
+        $this->post(route('roster-planner.cells'), [...$base, 'cells' => [$cell]])
+            ->assertSessionHasErrors('cells.0.team');
+        $this->post(route('roster-planner.cells'), [...$base, 'cells' => [[...$cell, 'team' => $mobile->id]]])
+            ->assertSessionHasErrors('employee_id');
+        $ms->update(['is_active' => false]);
+        $this->post(route('roster-planner.cells'), [...$base, 'cells' => [[...$cell, 'team' => $ms->id]]])
+            ->assertSessionHasErrors('employee_id');
+        $this->assertDatabaseCount('roster_day_marks', 0);
+    }
+
 }

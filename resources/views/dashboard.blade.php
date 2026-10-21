@@ -39,7 +39,6 @@
                     <a class="overview-card" href="{{ $item['url'] }}">
                         <span class="kpi-heading"><span>{{ $item['title'] }}</span><span class="kpi-icon">@include('partials.icon', ['name' => $item['icon']])</span></span>
                         <strong>{{ number_format($item['count']) }}</strong>
-                        <span class="kpi-bottom">{{ $item['note'] }} <span aria-hidden="true">↗</span></span>
                     </a>
                 @endforeach
             </div>
@@ -68,7 +67,6 @@
                     @include('partials.attendance-trend')
                     <details class="hrm-inline-help att-chart-info trend-report-details">
                         <summary>@include('partials.icon', ['name' => 'info']) Report details</summary>
-                        <p>Completed = a valid IN/OUT session, grouped by its roster work date. Future dates are not plotted; upcoming shifts stay separate. Counts are not payroll approvals.</p>
                         <div class="trend-data-scroll" role="region" aria-label="Daily attendance report" tabindex="0">
                             <table class="trend-data-table">
                                 <caption>Daily attendance · all teams</caption>
@@ -92,7 +90,7 @@
                             </table>
                         </div>
                     </details>
-                    <a class="text-link att-chart-link" href="{{ route('attendance.review') }}">Attendance records →</a>
+                    <a class="text-link att-chart-link" href="{{ route('attendance.review') }}">Attendance records @include('partials.icon', ['name' => 'arrow-right'])</a>
                 </div>
             </section>
 
@@ -100,9 +98,9 @@
                 <div class="panel-heading">
                     <h2 id="ops-calendar-title">Calendar</h2>
                     <div class="ops-calendar-switch">
-                        <a aria-label="Previous month" href="{{ route($isHr ? 'dashboard.hr' : 'dashboard.executive', ['month'=>$month->subMonthNoOverflow()->format('Y-m'),'range'=>$period]) }}">‹</a>
+                        <a aria-label="Previous month" href="{{ route($isHr ? 'dashboard.hr' : 'dashboard.executive', ['month'=>$month->subMonthNoOverflow()->format('Y-m'),'range'=>$period]) }}">@include('partials.icon', ['name' => 'chevron-left'])</a>
                         <strong>{{ $month->format('F Y') }}</strong>
-                        <a aria-label="Next month" href="{{ route($isHr ? 'dashboard.hr' : 'dashboard.executive', ['month'=>$month->addMonthNoOverflow()->format('Y-m'),'range'=>$period]) }}">›</a>
+                        <a aria-label="Next month" href="{{ route($isHr ? 'dashboard.hr' : 'dashboard.executive', ['month'=>$month->addMonthNoOverflow()->format('Y-m'),'range'=>$period]) }}">@include('partials.icon', ['name' => 'chevron-right'])</a>
                     </div>
                 </div>
                 <div class="ops-calendar-body" id="ops-calendar" data-date="{{ $selectedDate }}">

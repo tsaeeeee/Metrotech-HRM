@@ -5,7 +5,7 @@
 <header class="page-header page-header-actions">
     <h1>Schedule Details</h1>
     <div class="roster-header-actions">
-        <a href="{{ route('roster-planner.index') }}" class="button button-outline">← Schedule</a>
+        <a href="{{ route('roster-planner.index') }}" class="button button-outline">@include('partials.icon', ['name' => 'arrow-left']) Schedule</a>
         @if($canManage) <a href="{{ route('shift-assignments.create') }}" class="button button-primary">Assign Shift</a> @endif
     </div>
 </header>
@@ -13,9 +13,9 @@
 
 <div class="roster-top">
     <nav class="week-switch" aria-label="Roster week">
-        <a class="button button-outline" href="{{ route('shift-assignments.index', ['week' => $weekStart->subWeek()->format('Y-m-d'), 'team' => $teamFilter ?: null]) }}">← Previous</a>
+        <a class="button button-outline" href="{{ route('shift-assignments.index', ['week' => $weekStart->subWeek()->format('Y-m-d'), 'team' => $teamFilter ?: null]) }}">@include('partials.icon', ['name' => 'arrow-left']) Previous</a>
         <strong>{{ $weekStart->format('d M') }} – {{ $weekEnd->format('d M Y') }}</strong>
-        <a class="button button-outline" href="{{ route('shift-assignments.index', ['week' => $weekStart->addWeek()->format('Y-m-d'), 'team' => $teamFilter ?: null]) }}">Next →</a>
+        <a class="button button-outline" href="{{ route('shift-assignments.index', ['week' => $weekStart->addWeek()->format('Y-m-d'), 'team' => $teamFilter ?: null]) }}">Next @include('partials.icon', ['name' => 'arrow-right'])</a>
     </nav>
     <form class="roster-filters" method="GET" action="{{ route('shift-assignments.index') }}">
         <input type="hidden" name="week" value="{{ $weekStart->format('Y-m-d') }}">

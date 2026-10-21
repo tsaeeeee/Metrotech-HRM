@@ -35,6 +35,8 @@ jobs:
           node --check public/assets/attendance-capture.js
           node --check public/assets/metrotech-select.js
           node --check public/assets/attendance-trend.js
+          node --check public/assets/attendance-evidence.js
+          node --check public/assets/worksite-map.js
 
       - name: Run Laravel feature tests
         run: php artisan test

@@ -3,7 +3,7 @@
 @section('content')
 @php $editing = $assignment->exists; @endphp
 <header class="page-header">
-    <a href="{{ route('shift-assignments.index') }}" class="back-link">← Schedule Details</a>
+    <a href="{{ route('shift-assignments.index') }}" class="back-link">@include('partials.icon', ['name' => 'arrow-left']) Schedule Details</a>
     <h1>{{ $title }}</h1>
 </header>
 <section class="panel form-panel">

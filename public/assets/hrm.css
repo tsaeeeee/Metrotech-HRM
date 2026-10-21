@@ -1236,3 +1236,40 @@ button.planner-slot:focus-visible { outline:3px solid #1e64d0; outline-offset:1p
     .hrm-app .trend-axis {font-size:16px;}
 }
 
+
+/* Focused UI cleanup: geometric arrows, evidence viewer and worksite picker. */
+.hrm-app .ops-calendar-switch a,
+.hrm-app .planner-period > a {display:inline-flex;align-items:center;justify-content:center;padding:0;line-height:1;}
+.hrm-app .ops-calendar-switch .ui-icon {display:block;width:20px;height:20px;flex:0 0 20px;}
+.hrm-app .back-link,.hrm-app .att-chart-link {display:inline-flex;align-items:center;gap:6px;}
+.hrm-app .ui-icon {vertical-align:middle;flex-shrink:0;}
+.hrm-app .mt-select-button .mt-select-chevron {display:block;width:16px;height:16px;flex:0 0 16px;}
+.hrm-app .hrm-inline-help summary::after,
+.hrm-app .access-help-collapsible summary::after {content:'';display:block;width:7px;height:7px;flex:0 0 7px;
+    border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg);}
+.hrm-app .hrm-inline-help[open] summary::after,
+.hrm-app .access-help-collapsible[open] summary::after {transform:translateY(2px) rotate(225deg);}
+.hrm-app .select-wrap::after,.hrm-app .roster-planner-filter .select-wrap::after {top:50%;transform:translateY(-70%) rotate(45deg);}
+.hrm-app .attendance-trend-caption {color:#526781;}
+.hrm-app .evidence-dialog {width:min(860px,calc(100vw - 32px));max-height:90dvh;overflow:auto;}
+.hrm-app .evidence-dialog .attendance-dialog-head > button {display:grid;place-items:center;line-height:1;}
+.hrm-app .evidence-punch-switch {display:flex;gap:8px;}
+.hrm-app .evidence-punch-switch button[aria-pressed=true] {background:#156bc4;border-color:#156bc4;color:#fff;}
+.hrm-app .evidence-punch-switch button:disabled {opacity:.45;cursor:not-allowed;}
+.hrm-app .evidence-media-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px;}
+.hrm-app .evidence-photo-wrap {margin:0;min-width:0;height:300px;display:grid;place-items:center;background:#f3f6fa;border-radius:12px;overflow:hidden;}
+.hrm-app .evidence-photo-wrap img {width:100%;height:300px;object-fit:contain;}
+.hrm-app .evidence-photo-wrap img[hidden],.hrm-app .evidence-photo-wrap p:empty {display:none;}
+.hrm-app .evidence-photo-wrap p {font-size:12px;color:#71849d;}
+.hrm-app .evidence-dialog .attendance-map {height:300px;min-height:300px;border-radius:12px;}
+.hrm-app .evidence-meta {font-size:12px;color:#71849d;margin:12px 0;overflow-wrap:anywhere;}
+.hrm-app .evidence-meta:empty {display:none;}
+.hrm-app .worksite-map-toolbar {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.hrm-app .worksite-map-toolbar > div {display:flex;gap:8px;}
+.hrm-app #worksite-map {height:330px;border:1px solid #dce6f2;border-radius:12px;overflow:hidden;background:#f3f6fa;}
+.hrm-app #worksite-map-status {margin:7px 0 0;font-size:12px;color:#71849d;}
+@media(max-width:600px) {
+    .hrm-app .evidence-media-grid {grid-template-columns:minmax(0,1fr);}
+    .hrm-app .evidence-photo-wrap,.hrm-app .evidence-photo-wrap img {height:240px;}
+    .hrm-app .evidence-dialog .attendance-map {height:250px;min-height:250px;}
+}

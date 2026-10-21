@@ -3,7 +3,7 @@
 @section('content')
 @php $editing = $template->exists; @endphp
 <header class="page-header">
-    <a href="{{ route('shift-templates.index') }}" class="back-link">← Shift Templates</a>
+    <a href="{{ route('shift-templates.index') }}" class="back-link">@include('partials.icon', ['name' => 'arrow-left']) Shift Templates</a>
     <h1>{{ $title }}</h1>
 </header>
 <section class="panel form-panel">

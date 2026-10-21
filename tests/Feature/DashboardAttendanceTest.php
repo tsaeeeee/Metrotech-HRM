@@ -225,7 +225,7 @@ class DashboardAttendanceTest extends TestCase
         $hr = $this->user('hr_admin');
         $this->actingAs($hr)->get(route('roster-planner.index'))->assertOk()
             ->assertSee('name="team"',false)
-            ->assertSee('metrotech-select.js?v=1');
+            ->assertSee('metrotech-select.js?v=2');
         $js=file_get_contents(public_path('assets/metrotech-select.js'));
         $this->assertStringContainsString('select.dispatchEvent', $js);
         $this->assertStringContainsString("event.key === 'Escape'", $js);

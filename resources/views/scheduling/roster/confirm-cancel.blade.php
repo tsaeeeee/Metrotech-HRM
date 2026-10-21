@@ -2,7 +2,7 @@
 
 @section('content')
 <header class="page-header">
-    <a href="{{ route('shift-assignments.edit', $assignment) }}" class="back-link">← Edit Assignment</a>
+    <a href="{{ route('shift-assignments.edit', $assignment) }}" class="back-link">@include('partials.icon', ['name' => 'arrow-left']) Edit Assignment</a>
     <h1>Cancel Shift</h1>
 </header>
 <section class="panel form-panel">

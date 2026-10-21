@@ -2,7 +2,7 @@
 
 @section('content')
 <header class="page-header">
-    <a class="back-link" href="{{ route('access.index') }}">← User Access</a>
+    <a class="back-link" href="{{ route('access.index') }}">@include('partials.icon', ['name' => 'arrow-left']) User Access</a>
     <h1>Employee Access</h1>
 </header>
 <div class="access-columns">

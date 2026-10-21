@@ -31,12 +31,13 @@ class RosterPlannerController extends Controller
         $start = CarbonImmutable::createFromFormat('!Y-m-d', $month.'-01', 'Asia/Jakarta')->startOfMonth();
         $end = $start->endOfMonth();
         $teams = Team::query()->where('is_active', true)->orderBy('name')->get();
-        $teamId = (int) ($filters['team'] ?? ($teams->first()?->id ?? 0));
+        $teamId = (int) ($filters['team'] ?? 0);
 
         // Show current active team membership; historical shifts remain preserved in DB.
         $employees = Employee::query()->where('is_active', true)
+            ->with('currentMembership.team')
+            ->whereHas('currentMembership.team', fn ($q) => $q->where('is_active', true))
             ->when($teamId, fn ($q) => $q->whereHas('currentMembership', fn ($m) => $m->where('team_id', $teamId)))
-            ->when(!$teamId, fn ($q) => $q->whereRaw('1 = 0'))
             ->orderBy('full_name')->get(['id', 'full_name', 'employee_number']);
 
         $employeeIds = $employees->pluck('id')->all();
@@ -102,13 +103,14 @@ class RosterPlannerController extends Controller
     public function saveCells(Request $request, ScheduleManager $manager): RedirectResponse
     {
         $data = $request->validate([
-            'team' => ['required', 'integer', Rule::exists('teams', 'id')],
+            'team' => ['nullable', 'integer', Rule::exists('teams', 'id')],
             'month' => ['required', 'date_format:Y-m'],
             'code' => ['required', 'string', 'max:40'],
             'worksite_id' => ['nullable', 'integer', Rule::exists('worksites', 'id')],
             'cells' => ['required', 'array', 'min:1', 'max:400'],
             'cells.*.employee_id' => ['required', 'integer', Rule::exists('employees', 'id')],
             'cells.*.work_date' => ['required', 'date_format:Y-m-d'],
+            'cells.*.team' => ['required_without:team', 'integer', Rule::exists('teams', 'id')],
         ]);
 
         if (!in_array($data['code'], ['OFF', 'ONCALL', 'CLEAR'], true)
@@ -134,6 +136,7 @@ class RosterPlannerController extends Controller
                 $this->applyDay([
                     ...$data, 'employee_id' => $cell['employee_id'],
                     'work_date' => $cell['work_date'],
+                    'team' => $data['team'] ?? $cell['team'],
                 ], (int) $request->user()->id, $manager);
             }
         });
@@ -192,8 +195,9 @@ class RosterPlannerController extends Controller
     private function applyDay(array $data, int $actorId, ScheduleManager $manager): void
     {
         $employee = Employee::query()->lockForUpdate()->findOrFail($data['employee_id']);
-        if (!$employee->is_active || !$employee->currentMembership()
-            ->where('team_id', $data['team'])->exists()) {
+        $team = $employee->currentMembership()->with('team')->first()?->team;
+        if (!$employee->is_active || !$team || !$team->is_active
+            || (int) $team->id !== (int) $data['team']) {
             throw ValidationException::withMessages(['employee_id' => 'Employee is no longer active in this team. Refresh roster.']);
         }
         $day = $data['work_date'];
@@ -242,7 +246,6 @@ class RosterPlannerController extends Controller
         if (!$template) {
             throw ValidationException::withMessages(['code' => 'Select an active shift code.']);
         }
-        $team = Team::query()->findOrFail($data['team']);
         $siteId = $team->policy_type === Team::POLICY_MS ? ($data['worksite_id'] ?? null) : null;
         $manager->save([
             'employee_id' => $employee->id, 'work_date' => $day,
@@ -258,7 +261,7 @@ class RosterPlannerController extends Controller
     private function backToMonth(array $data, string $message): RedirectResponse
     {
         return redirect()->route('roster-planner.index', [
-            'month' => $data['month'], 'team' => $data['team'],
+            'month' => $data['month'], 'team' => $data['team'] ?? null,
         ])->with('success', $message);
     }
 }

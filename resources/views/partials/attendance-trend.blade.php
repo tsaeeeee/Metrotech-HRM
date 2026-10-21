@@ -27,7 +27,7 @@
     $labelEvery = max(1, (int) ceil(($count - 1) / 6));
 @endphp
 <div class="attendance-trend" data-attendance-trend>
-    <div class="attendance-trend-caption"><span class="trend-legend-dot"></span>Completed shifts <span>· All teams</span></div>
+    <div class="attendance-trend-caption"><span class="trend-legend-dot"></span>Completed shifts</div>
     <div class="attendance-trend-plot">
         <svg class="attendance-trend-svg" viewBox="0 0 720 302" role="group" aria-labelledby="trend-title trend-description">
             <title id="trend-title">Completed attendance by work date</title>
@@ -72,6 +72,6 @@
     @elseif(!$observed)
         <p class="trend-empty">Future period — no attendance recorded yet.</p>
     @elseif(!$peak)
-        <p class="trend-empty">No completed shifts yet. See Report details for open shifts and issues.</p>
+        <p class="trend-empty">No completed shifts yet.</p>
     @endif
 </div>

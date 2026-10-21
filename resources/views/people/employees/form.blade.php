@@ -6,7 +6,7 @@
     $currentTeamId = $employee->currentMembership?->team_id;
 @endphp
 <header class="page-header">
-    <a href="{{ route('employees.index') }}" class="back-link">← Employees</a>
+    <a href="{{ route('employees.index') }}" class="back-link">@include('partials.icon', ['name' => 'arrow-left']) Employees</a>
     <h1>{{ $title }}</h1>
 </header>
 <section class="panel form-panel">

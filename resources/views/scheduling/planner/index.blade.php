@@ -18,16 +18,17 @@
 
 <div class="roster-planner-toolbar">
     <div class="planner-period">
-        <a class="button button-outline" aria-label="Previous month" href="{{ route('roster-planner.index', ['month'=>$start->subMonthNoOverflow()->format('Y-m'), 'team'=>$teamId ?: null]) }}">←</a>
+        <a class="button button-outline" aria-label="Previous month" href="{{ route('roster-planner.index', ['month'=>$start->subMonthNoOverflow()->format('Y-m'), 'team'=>$teamId ?: null]) }}">@include('partials.icon', ['name' => 'arrow-left'])</a>
         <strong>{{ $start->format('F Y') }}</strong>
-        <a class="button button-outline" aria-label="Next month" href="{{ route('roster-planner.index', ['month'=>$start->addMonthNoOverflow()->format('Y-m'), 'team'=>$teamId ?: null]) }}">→</a>
+        <a class="button button-outline" aria-label="Next month" href="{{ route('roster-planner.index', ['month'=>$start->addMonthNoOverflow()->format('Y-m'), 'team'=>$teamId ?: null]) }}">@include('partials.icon', ['name' => 'arrow-right'])</a>
     </div>
     <form method="GET" action="{{ route('roster-planner.index') }}" class="roster-planner-filter">
         <label for="planner-month">Month</label>
         <input id="planner-month" name="month" type="month" value="{{ $month }}" required>
         <label for="planner-team">Team</label>
         <div class="select-wrap">
-            <select id="planner-team" name="team" required>
+            <select id="planner-team" name="team">
+                    <option value="">All teams</option>
                 @foreach($teams as $team)
                     <option value="{{ $team->id }}" @selected($teamId === $team->id)>{{ $team->name }} ({{ strtoupper($team->policy_type) }})</option>
                 @endforeach
@@ -40,8 +41,8 @@
 <section class="panel planner-panel" aria-label="Monthly shift matrix">
     <div class="planner-panel-top">
         <div>
-            <h2>{{ $currentTeam?->name ?? 'Select a team' }} — {{ $start->format('F Y') }}</h2>
-            <span>{{ $employees->count() }} employee(s) · {{ $start->daysInMonth }} days · {{ $currentTeam?->policyLabel() ?? 'No team selected' }}</span>
+            <h2>{{ $currentTeam?->name ?? 'All teams' }} — {{ $start->format('F Y') }}</h2>
+            <span>{{ $employees->count() }} employees</span>
         </div>
         <details class="hrm-inline-help planner-help">
             <summary>@include('partials.icon', ['name' => 'info']) How to edit</summary>
@@ -83,7 +84,7 @@
                     <tr>
                         <th class="planner-person-col planner-person" scope="row">
                             <strong>{{ $employee->full_name }}</strong>
-                            <span>{{ $employee->employee_number }}</span>
+                            <span>{{ $employee->employee_number }} · {{ $employee->currentMembership?->team?->name }}</span>
                         </th>
                         @foreach($days as $day)
                             @php
@@ -106,6 +107,8 @@
                                     <button type="button" class="planner-slot {{ $tone }}"
                                         data-roster-cell
                                         data-employee="{{ $employee->id }}"
+                                        data-team="{{ $employee->currentMembership?->team_id }}"
+                                        data-policy="{{ $employee->currentMembership?->team?->policy_type }}"
                                         data-name="{{ $employee->full_name }}"
                                         data-date="{{ $date }}"
                                         data-row="{{ $loop->parent->index }}"
@@ -128,7 +131,7 @@
                     </tr>
                 @empty
                     <tr><td colspan="{{ $start->daysInMonth + 3 }}" class="table-empty">
-                        No active employees in this team. Assign a team in Employees or choose another team.
+                        No active employees with a team.
                     </td></tr>
                 @endforelse
             </tbody>
@@ -178,7 +181,7 @@
         @csrf
         <div id="planner-cells-inputs"></div>
         <input type="hidden" name="month" value="{{ $month }}">
-        <input type="hidden" name="team" value="{{ $teamId }}">
+        <input type="hidden" name="team" value="{{ $teamId ?: '' }}">
         <div class="planner-dialog-heading">
             <div>
                 <h2 id="roster-dialog-title">Edit Schedule</h2>
@@ -199,7 +202,6 @@
                 </select>
             </div>
         </div>
-        @if($currentTeam?->policy_type === 'ms')
         <div class="field" id="roster-site-field">
             <label for="roster-site">Worksite (required for MS shift)</label>
             <div class="select-wrap">
@@ -211,7 +213,6 @@
                 </select>
             </div>
         </div>
-        @endif
         <details class="hrm-inline-help planner-dialog-help" id="planner-save-hint">
             <summary>@include('partials.icon', ['name' => 'info']) Validation rules</summary>
             <p>Only selected cells are updated. Changes are saved together after worksite, overlap, and attendance checks.</p>
@@ -239,7 +240,7 @@
     const slots = Array.from(document.querySelectorAll('[data-roster-cell]'));
     const byKey = new Map(slots.map(slot => [slot.dataset.employee + '|' + slot.dataset.date, slot]));
     const selected = new Set();
-    const ms = @json($currentTeam?->policy_type === 'ms');
+    let ms = false;
     let selectMultiple = false;
     let drag = null;
     let lastAnchor = null;
@@ -294,9 +295,9 @@
     function updateSite() {
         if (!site) return;
         const isShift = code.value.startsWith('SHIFT_');
-        site.disabled = !isShift;
+        site.disabled = !isShift || !ms;
         site.required = ms && isShift;
-        siteField.hidden = !isShift;
+        siteField.hidden = !isShift || !ms;
     }
     function makeHidden(fieldName, value) {
         const input = document.createElement('input');
@@ -308,10 +309,12 @@
     function showEditor(preferredCode) {
         const cells = selectedCells();
         if (!cells.length) return;
+        ms = cells.some(cell => cell.dataset.policy === 'ms');
         cellInputBox.replaceChildren();
         cells.forEach((cell, i) => {
             makeHidden('cells[' + i + '][employee_id]', cell.dataset.employee);
             makeHidden('cells[' + i + '][work_date]', cell.dataset.date);
+            makeHidden('cells[' + i + '][team]', cell.dataset.team);
         });
         if (cells.length === 1) {
             label.textContent = cells[0].dataset.name + ' · ' + cells[0].dataset.date;
