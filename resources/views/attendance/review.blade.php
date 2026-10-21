@@ -21,31 +21,40 @@
                         <td><span class="status {{ $session->status === 'valid' ? 'status-ok' : '' }}">{{ str_replace('_',' ',ucfirst($session->status)) }}</span>
                             <div class="row-secondary">{{ $session->elapsed_minutes === null ? '—' : $session->elapsed_minutes.' min' }}</div></td>
                         <td>
-                            @if($session->punches->isNotEmpty())
-                                @php
-                                    $gpsPoints = $session->punches->map(fn ($punch) => [
-                                        'type' => strtoupper($punch->punch_type),
-                                        'latitude' => (float) $punch->latitude,
-                                        'longitude' => (float) $punch->longitude,
-                                        'accuracy_m' => $punch->accuracy_m,
-                                        'time' => $punch->recorded_at_utc->timezone($session->timezone)->format('d M H:i'),
-                                    ])->values()->all();
-                                @endphp
-                                <button type="button" class="button button-outline attendance-review-map-button"
-                                    data-view-gps
-                                    data-employee="{{ $session->employee?->full_name ?? 'Employee' }}"
-                                    data-points='@json($gpsPoints)'>View GPS</button>
-                            @endif
-                            @foreach($session->punches as $punch)
-                                <div class="attendance-proof-row"><strong>{{ strtoupper($punch->punch_type) }}</strong>
-                                    @if($punch->evidence_private_path !== 'expired')
-                                        <a href="{{ route('attendance.evidence', $punch) }}" target="_blank" rel="noopener noreferrer">View photo</a>
-                                    @else
-                                        <span>Expired</span>
-                                    @endif
-                                    <span title="Recorded GPS position">±{{ $punch->accuracy_m }}m</span>
-                                </div>
-                            @endforeach
+                            <div class="attendance-evidence-stack" aria-label="Clock In and Clock Out evidence">
+                                @forelse($session->punches->sortBy(fn ($proof) => $proof->punch_type === 'in' ? 0 : 1) as $punch)
+                                    @php
+                                        $point = [[
+                                            'type' => strtoupper($punch->punch_type),
+                                            'latitude' => (float) $punch->latitude,
+                                            'longitude' => (float) $punch->longitude,
+                                            'accuracy_m' => $punch->accuracy_m,
+                                            'time' => $punch->recorded_at_utc->timezone($session->timezone)->format('d M H:i'),
+                                        ]];
+                                        $punchLabel = strtoupper($punch->punch_type);
+                                    @endphp
+                                    <div class="attendance-evidence-line">
+                                        <span class="attendance-evidence-type {{ $punch->punch_type === 'in' ? 'in' : 'out' }}">{{ $punchLabel }}</span>
+                                        @if($punch->evidence_private_path !== 'expired')
+                                            <a href="{{ route('attendance.evidence', $punch) }}" class="attendance-evidence-action"
+                                                target="_blank" rel="noopener noreferrer"
+                                                aria-label="View {{ $punchLabel }} selfie evidence" title="{{ $punchLabel }} photo">
+                                                @include('partials.icon', ['name' => 'camera']) <span>Photo</span>
+                                            </a>
+                                        @else
+                                            <span class="attendance-evidence-expired" title="Evidence expired after retention period">Expired</span>
+                                        @endif
+                                        <button type="button" class="attendance-evidence-action"
+                                            data-view-gps data-employee="{{ $session->employee?->full_name ?? 'Employee' }}"
+                                            data-points='@json($point)' aria-label="View {{ $punchLabel }} GPS location" title="{{ $punchLabel }} GPS">
+                                            @include('partials.icon', ['name' => 'map-pin']) <span>Map</span>
+                                        </button>
+                                        <span class="attendance-evidence-accuracy" title="GPS accuracy at {{ $punchLabel }}">±{{ $punch->accuracy_m }}m</span>
+                                    </div>
+                                @empty
+                                    <span class="row-secondary">No evidence</span>
+                                @endforelse
+                            </div>
                         </td>
                     </tr>
                 @empty
@@ -75,7 +84,7 @@
     <div class="attendance-review-content">
         <div id="attendance-review-map" class="attendance-map" aria-label="Map of authorized saved Clock In/Out positions"></div>
         <div id="attendance-review-points" class="attendance-review-points"></div>
-        <p class="attendance-privacy-note">Locations shown are the two saved punch positions, not continuous employee tracking. Map tiles may be served by OpenFreeMap.</p>
+        <p class="attendance-privacy-note">Showing the saved GPS position for the selected punch only. No continuous tracking.</p>
     </div>
 </dialog>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.15.0/dist/maplibre-gl.css">

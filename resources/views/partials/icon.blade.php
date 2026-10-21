@@ -34,6 +34,9 @@
 @case('shield')
 <path d="m12 22 1.5-.7C19 18.7 21 15 21 9V5l-9-3-9 3v4c0 6 2 9.7 7.5 12.3L12 22Z"/><path d="m9 12 2 2 4-4"/>
 @break
+@case('camera')
+<path d="M3 7h4l2-3h6l2 3h4v13H3V7Z"/><circle cx="12" cy="13" r="3.5"/>
+@break
 @case('info')
 <circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>
 @break
