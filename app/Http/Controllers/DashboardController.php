@@ -4,9 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Department;
 use App\Models\Employee;
-use App\Models\MasterAuditLog;
 use App\Models\Position;
 use App\Models\ShiftAssignment;
+use App\Support\AttendanceDashboard;
 use App\Models\ShiftTemplate;
 use App\Models\Team;
 use App\Models\Worksite;
@@ -23,14 +23,14 @@ class DashboardController extends Controller
         return redirect()->route($request->user()->dashboardRoute());
     }
 
-    public function executive(): View
+    public function executive(Request $request, AttendanceDashboard $stats): View
     {
-        return $this->view(Roles::EXECUTIVE, 'Executive Dashboard');
+        return $this->view(Roles::EXECUTIVE, 'Executive Dashboard', $request, $stats);
     }
 
-    public function hr(): View
+    public function hr(Request $request, AttendanceDashboard $stats): View
     {
-        return $this->view(Roles::HR_ADMIN, 'HR Dashboard');
+        return $this->view(Roles::HR_ADMIN, 'HR Dashboard', $request, $stats);
     }
 
     public function team(): View
@@ -43,16 +43,41 @@ class DashboardController extends Controller
         return $this->view(Roles::EMPLOYEE, 'My Dashboard');
     }
 
-    private function view(string $role, string $title): View
+    private function view(string $role, string $title, ?Request $request = null, ?AttendanceDashboard $stats = null): View
     {
         $management = in_array($role, [Roles::HR_ADMIN, Roles::EXECUTIVE], true);
         $overview = [];
-        $recentActivities = collect();
-        $upcomingShifts = collect();
         $todayShiftCount = 0;
+        $chartRows = [];
+        $chartTotals = [];
+        $calendarDaily = [];
+        $calendarNotes = [];
+        $period = 'week';
+        $month = CarbonImmutable::today('Asia/Jakarta')->startOfMonth();
+        $selectedDate = CarbonImmutable::today('Asia/Jakarta')->toDateString();
 
         if ($management) {
-            $today = CarbonImmutable::today('Asia/Jakarta')->toDateString();
+            $todayDate = CarbonImmutable::today('Asia/Jakarta');
+            $today = $todayDate->toDateString();
+            $filters = $request?->validate([
+                'range' => ['nullable','in:today,week,month'],
+                'month' => ['nullable','date_format:Y-m'],
+                'day' => ['nullable','date_format:Y-m-d'],
+            ]) ?? [];
+            $period = $filters['range'] ?? 'week';
+            $month = isset($filters['month'])
+                ? CarbonImmutable::createFromFormat('!Y-m', $filters['month'])->startOfMonth()
+                : $todayDate->startOfMonth();
+            $selectedDate = $filters['day'] ?? ($todayDate->format('Y-m') === $month->format('Y-m')
+                ? $today : $month->toDateString());
+            if (substr($selectedDate,0,7) !== $month->format('Y-m')) {
+                $selectedDate = $month->toDateString();
+            }
+            $numbers = ($stats ?? app(AttendanceDashboard::class))->forPeriod($period, $todayDate, $month);
+            $chartRows = $numbers['chartRows'];
+            $chartTotals = $numbers['chartTotals'];
+            $calendarDaily = $numbers['calendarDaily'];
+            $calendarNotes = $numbers['calendarNotes'];
 
             $todayShiftCount = ShiftAssignment::query()
                 ->whereDate('work_date', $today)
@@ -70,22 +95,12 @@ class DashboardController extends Controller
                 ['title' => 'Scheduled Shifts', 'count' => ShiftAssignment::query()->where('status', 'scheduled')->count(), 'url' => route('roster-planner.index'), 'icon' => 'calendar', 'note' => 'All scheduled records'],
             ];
 
-            // Show metadata only. Audit "details" can contain employee personal data.
-            $recentActivities = MasterAuditLog::query()
-                ->select(['id', 'entity', 'action', 'created_at'])
-                ->latest('id')->limit(5)->get();
 
-            $upcomingShifts = ShiftAssignment::query()
-                ->with(['employee:id,full_name,employee_number', 'team:id,name', 'shiftTemplate:id,name'])
-                ->where('status', ShiftAssignment::SCHEDULED)
-                ->whereDate('work_date', '>=', $today)
-                ->orderBy('work_date')
-                ->orderBy('starts_at_utc')
-                ->limit(5)->get();
         }
 
         return view('dashboard', compact(
-            'role', 'title', 'overview', 'recentActivities', 'upcomingShifts', 'todayShiftCount'
+            'role', 'title', 'overview', 'todayShiftCount', 'chartRows', 'chartTotals',
+            'calendarDaily', 'calendarNotes', 'period', 'month', 'selectedDate'
         ));
     }
 }

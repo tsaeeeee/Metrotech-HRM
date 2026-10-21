@@ -6,6 +6,7 @@ use App\Http\Controllers\AccessController;
 use App\Http\Controllers\ActivationController;
 use App\Http\Controllers\MyScheduleController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DashboardNoteController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\PositionController;
@@ -70,6 +71,9 @@ Route::middleware(['auth', 'active.account'])->group(function (): void {
         Route::get('/scheduling/roster', [ShiftAssignmentController::class, 'index'])->name('shift-assignments.index');
         Route::get('/scheduling/planner', [RosterPlannerController::class, 'index'])->name('roster-planner.index');
     });
+
+    Route::post('/hr/dashboard/notes', [DashboardNoteController::class, 'save'])
+        ->middleware(['role:hr_admin','throttle:30,1'])->name('dashboard.notes.save');
 
     Route::middleware('role:hr_admin')->group(function (): void {
         Route::get('/management/access', [AccessController::class, 'index'])->name('access.index');
