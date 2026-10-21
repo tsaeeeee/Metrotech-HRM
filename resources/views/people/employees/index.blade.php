@@ -32,7 +32,7 @@
 </form>
 
 <div class="panel">
-    <div class="table-scroll">
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table">
         <table class="module-table management-table">
             <thead><tr>
                 <th>Employee ID</th><th>Employee</th><th>Department</th><th>Position</th><th>Team</th><th>Status</th>

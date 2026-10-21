@@ -7,7 +7,7 @@
     <p>Only authorized punch locations and selfie evidence are shown. There is no continuous location tracking.</p>
 </details>
 <div class="panel">
-    <div class="table-scroll">
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table">
         <table class="module-table management-table">
             <thead><tr><th>Work Date</th><th>Employee</th><th>Shift / Team</th><th>Clock In</th><th>Clock Out</th><th>Status</th><th>Evidence</th></tr></thead>
             <tbody>

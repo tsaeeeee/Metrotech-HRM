@@ -33,7 +33,7 @@
 </div>
 
 <section class="panel">
-    <div class="table-scroll">
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table">
         <table class="module-table management-table roster-table">
             <thead><tr><th>Work Date</th><th>Employee</th><th>Team</th><th>Shift</th><th>Local Time</th><th>Worksite</th><th>Status</th>
                 @if($canManage)<th class="col-action">Action</th>@endif

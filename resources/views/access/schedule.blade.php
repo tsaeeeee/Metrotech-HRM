@@ -20,7 +20,7 @@
     </nav>
 </div>
 <section class="panel">
-    <div class="table-scroll">
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table">
         <table class="module-table management-table roster-table">
             <thead><tr><th>Work Date</th>@if($type === 'team')<th>Employee</th>@endif<th>Team</th><th>Shift</th><th>Time</th><th>Worksite</th><th>Status</th></tr></thead>
             <tbody>

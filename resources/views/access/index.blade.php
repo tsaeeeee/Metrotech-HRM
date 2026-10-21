@@ -6,7 +6,7 @@
 </header>
 @if(session('success')) <div class="message success" role="status">{{ session('success') }}</div> @endif
 <div class="panel">
-    <div class="table-scroll">
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table">
         <table class="module-table management-table">
             <thead><tr><th>Employee</th><th>Team</th><th>Account</th><th>Permission</th><th class="col-action">Action</th></tr></thead>
             <tbody>
