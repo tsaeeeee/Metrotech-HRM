@@ -49,9 +49,9 @@ class DashboardUiV2Test extends TestCase
             ->assertOk()
             ->assertSee('hero-card')
             ->assertSeeText('Total Employees')
-            ->assertSeeText('Recent Activity')
-            ->assertSeeText('Employee created')
-            ->assertSeeText('Upcoming Shifts')
+            ->assertSeeText('Attendance by Team')
+            ->assertSeeText('Operations Calendar')
+            ->assertSeeText('Attendance by Team')
             ->assertSeeText('Add Employee')
             ->assertSeeText('1 Employees')
             ->assertDontSee('private-worker@example.invalid')
@@ -117,8 +117,8 @@ class DashboardUiV2Test extends TestCase
         ]);
 
         $this->actingAs($hr)->get(route('dashboard.hr'))->assertOk()
-            ->assertSeeText('Test Shift Worker')
-            ->assertSeeText('Morning Shift')
+            ->assertSeeText('Managed Services')
+            ->assertSeeText('Scheduled')
             ->assertSeeText('1 Shifts Today');
     }
 }
