@@ -17,17 +17,17 @@ class TimesheetWorkflowTest extends TestCase
     {
         $s = $this->person(); $this->attendance($this->shift($s)); $owner = $this->role('executive');
         $this->actingAs($s['user'])->post($this->weekUrl($s), $this->reviewPayload($s,'submit'))->assertForbidden();
-        $this->actingAs($s['lead'])->post($this->weekUrl($s), $this->reviewPayload($s,'submit'))->assertSessionHasNoErrors();
+        $this->actingAs($s['lead'])->post($this->weekUrl($s), $this->reviewPayload($s,'submit'))->assertRedirect()->assertSessionHasNoErrors();
         $sheet = WeeklyTimesheet::query()->sole(); $this->assertSame('pending',$sheet->status);
         $this->get(route('timesheets.show',[$s['employee'],$s['team'],'week'=>'2026-11-02']))->assertOk()->assertSeeText('8.0h');
         $this->actingAs($s['lead'])->post($this->weekUrl($s),$this->reviewPayload($s,'approve'))->assertForbidden();
         $this->actingAs($owner)->get(route('timesheets.index'))->assertOk()->assertSeeText('Needs attention');
         $approve = $this->reviewPayload($s,'approve');
-        $this->post($this->weekUrl($s),$approve)->assertSessionHasNoErrors();
+        $this->post($this->weekUrl($s),$approve)->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('approved',$sheet->fresh()->status);
         $this->post($this->weekUrl($s),$approve)->assertSessionHasErrors('workflow');
         $this->post($this->weekUrl($s),$this->reviewPayload($s,'reopen'))->assertSessionHasErrors('workflow');
-        $this->post($this->weekUrl($s),$this->reviewPayload($s,'reopen', extra:['note'=>'New evidence received']))->assertSessionHasNoErrors();
+        $this->post($this->weekUrl($s),$this->reviewPayload($s,'reopen', extra:['note'=>'New evidence received']))->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('reopened',$sheet->fresh()->status);
         $this->assertSame(['submit','approve','reopen'],WorkflowEvent::query()->pluck('action')->all());
         $this->assertDatabaseCount('attendance_punches',2);
@@ -36,30 +36,31 @@ class TimesheetWorkflowTest extends TestCase
     {
         $s = $this->person(); $session = $this->attendance($this->shift($s), 180); $original = AttendancePunch::query()->get()->map->getAttributes()->all();
         $this->actingAs($s['lead'])->post($this->weekUrl($s),$this->reviewPayload($s,'submit'))->assertSessionHasErrors('workflow');
-        $this->post($this->weekUrl($s),$this->reviewPayload($s,'return',extra:['dates'=>['2026-11-02'],'note'=>'Explain early checkout']))->assertSessionHasNoErrors();
+        $this->post($this->weekUrl($s),$this->reviewPayload($s,'return',extra:['dates'=>['2026-11-02'],'note'=>'Explain early checkout']))->assertRedirect()->assertSessionHasNoErrors();
         $sheet = WeeklyTimesheet::query()->sole();
+        $this->actingAs($s['user'])->get(route('timesheets.show',[$s['employee'],$s['team'],'week'=>'2026-11-02']))->assertOk()->assertSeeText('Returned dates');
         $correction = ['version'=>$sheet->version,'work_date'=>'2026-11-03','reason'=>'Forgot clock out'];
         $this->actingAs($s['user'])->post(route('timesheets.correct',$sheet),$correction)->assertSessionHasErrors('workflow');
-        $this->post(route('timesheets.correct',$sheet),[...$correction,'work_date'=>'2026-11-02','proposed_in'=>'2026-11-02T08:00','proposed_out'=>'2026-11-02T16:00'])->assertSessionHasNoErrors();
+        $this->post(route('timesheets.correct',$sheet),[...$correction,'work_date'=>'2026-11-02','proposed_in'=>'2026-11-02T08:00','proposed_out'=>'2026-11-02T16:00'])->assertRedirect()->assertSessionHasNoErrors();
         $stale = $this->reviewPayload($s,'submit',extra:['note'=>'Verified with supervisor']);
-        $this->post(route('timesheets.correct',$sheet),[...$correction,'work_date'=>'2026-11-02','reason'=>'Corrected explanation'])->assertSessionHasNoErrors();
+        $this->post(route('timesheets.correct',$sheet),[...$correction,'work_date'=>'2026-11-02','reason'=>'Corrected explanation'])->assertRedirect()->assertSessionHasNoErrors();
         $this->actingAs($s['lead'])->post($this->weekUrl($s),$stale)->assertSessionHasErrors('workflow');
-        $this->post($this->weekUrl($s),$this->reviewPayload($s,'submit',extra:['note'=>'Verified explanation; accept recorded hours']))->assertSessionHasNoErrors();
+        $this->post($this->weekUrl($s),$this->reviewPayload($s,'submit',extra:['note'=>'Verified explanation; accept recorded hours']))->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame(180,$sheet->fresh()->snapshot[0]['correction']['minutes']);
         $this->assertSame(180,$session->fresh()->elapsed_minutes);
         $this->assertSame($original,AttendancePunch::query()->get()->map->getAttributes()->all());
-        $this->actingAs($this->role('executive'))->post($this->weekUrl($s),$this->reviewPayload($s,'approve'))->assertSessionHasNoErrors();
+        $this->actingAs($this->role('executive'))->post($this->weekUrl($s),$this->reviewPayload($s,'approve'))->assertRedirect()->assertSessionHasNoErrors();
         $this->actingAs($s['user'])->get(route('timesheets.show',[$s['employee'],$s['team'],'week'=>'2026-11-02']))->assertOk()->assertSeeText('Exception reviewed')->assertDontSee('private/test.jpg');
     }
     public function test_proposed_overnight_times_remain_separate_and_invalid_times_are_rejected(): void
     {
         $s = $this->person(); $this->shift($s,'2026-11-08','22:00','06:00');
-        $this->actingAs($s['lead'])->post($this->weekUrl($s),$this->reviewPayload($s,'return',extra:['dates'=>['2026-11-08'],'note'=>'Device failed']))->assertSessionHasNoErrors();
+        $this->actingAs($s['lead'])->post($this->weekUrl($s),$this->reviewPayload($s,'return',extra:['dates'=>['2026-11-08'],'note'=>'Device failed']))->assertRedirect()->assertSessionHasNoErrors();
         $sheet = WeeklyTimesheet::query()->sole();
         $data = ['version'=>$sheet->version,'work_date'=>'2026-11-08','reason'=>'Verified overnight work','proposed_in'=>'2026-11-08T22:00','proposed_out'=>'2026-11-08T06:00'];
         $this->actingAs($s['user'])->post(route('timesheets.correct',$sheet),$data)->assertSessionHasErrors('workflow');
-        $this->post(route('timesheets.correct',$sheet),[...$data,'proposed_out'=>'2026-11-09T06:00'])->assertSessionHasNoErrors();
-        $this->actingAs($s['lead'])->post($this->weekUrl($s),$this->reviewPayload($s,'submit',extra:['note'=>'Verified against work log']))->assertSessionHasNoErrors();
+        $this->post(route('timesheets.correct',$sheet),[...$data,'proposed_out'=>'2026-11-09T06:00'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->actingAs($s['lead'])->post($this->weekUrl($s),$this->reviewPayload($s,'submit',extra:['note'=>'Verified against work log']))->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame(480,$sheet->fresh()->snapshot[6]['correction']['minutes']);
         $this->assertSame(0,$sheet->fresh()->snapshot[6]['minutes']);
         $this->assertDatabaseCount('attendance_sessions',0);
@@ -70,7 +71,7 @@ class TimesheetWorkflowTest extends TestCase
         $this->travelTo(CarbonImmutable::parse('2026-11-09 09:59','Asia/Jakarta'));
         $this->actingAs($s['lead'])->post($this->weekUrl($s),$this->reviewPayload($s,'submit'))->assertSessionHasErrors('workflow');
         $this->travelTo(CarbonImmutable::parse('2026-11-09 10:01','Asia/Jakarta'));
-        $this->post($this->weekUrl($s),$this->reviewPayload($s,'submit'))->assertSessionHasNoErrors();
+        $this->post($this->weekUrl($s),$this->reviewPayload($s,'submit'))->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('2026-11-08',WeeklyTimesheet::query()->sole()->snapshot[6]['date']);
         $this->assertSame(480,WeeklyTimesheet::query()->sole()->snapshot[6]['minutes']);
     }
@@ -81,6 +82,7 @@ class TimesheetWorkflowTest extends TestCase
         $this->actingAs($s['lead'])->post($this->weekUrl($s),$payload)->assertSessionHasErrors('workflow');
         $this->get(route('timesheets.show',[$other['employee'],$other['team'],'week'=>'2026-11-02']))->assertForbidden();
         $this->post($this->weekUrl($other),$this->reviewPayload($other,'submit'))->assertForbidden();
+        $this->get(route('timesheets.show',[$other['employee'],$s['team'],'week'=>'2026-11-02']))->assertForbidden();
         $this->get(route('timesheets.index',['week'=>'2026-11-02']))->assertOk()->assertSeeText($s['employee']->full_name)->assertDontSeeText($other['employee']->full_name);
     }
     public function test_self_review_is_denied_and_transfer_preserves_historical_team_scope(): void
@@ -99,9 +101,9 @@ class TimesheetWorkflowTest extends TestCase
     {
         $s = $this->person(); $this->shift($s); $this->shift($s,'2026-11-03');
         $this->actingAs($s['lead'])->post($this->weekUrl($s),$this->reviewPayload($s,'return',extra:['dates'=>['2026-11-10'],'note'=>'Wrong week']))->assertSessionHasErrors('workflow');
-        $this->post($this->weekUrl($s),$this->reviewPayload($s,'return',extra:['dates'=>['2026-11-02','2026-11-03'],'note'=>'Explain absence']))->assertSessionHasNoErrors();
+        $this->post($this->weekUrl($s),$this->reviewPayload($s,'return',extra:['dates'=>['2026-11-02','2026-11-03'],'note'=>'Explain absence']))->assertRedirect()->assertSessionHasNoErrors();
         $sheet = WeeklyTimesheet::query()->sole();
-        $this->actingAs($s['user'])->post(route('timesheets.correct',$sheet),['version'=>1,'work_date'=>'2026-11-02','reason'=>'Absent with permission'])->assertSessionHasNoErrors();
+        $this->actingAs($s['user'])->post(route('timesheets.correct',$sheet),['version'=>1,'work_date'=>'2026-11-02','reason'=>'Absent with permission'])->assertRedirect()->assertSessionHasNoErrors();
         $this->actingAs($s['lead'])->post($this->weekUrl($s),$this->reviewPayload($s,'submit',extra:['note'=>'Reviewed']))->assertSessionHasErrors('workflow');
         $this->assertSame('returned',$sheet->fresh()->status);
     }

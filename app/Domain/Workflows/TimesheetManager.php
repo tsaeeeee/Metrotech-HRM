@@ -15,7 +15,7 @@ final class TimesheetManager
     {
         return DB::transaction(function () use ($actor, $employee, $teamId, $week, $data) {
             Employee::query()->lockForUpdate()->findOrFail($employee->id);
-            abort_unless(WorkflowAccess::view($actor, $employee->id, $teamId), 403);
+            abort_unless(WorkflowAccess::timesheet($actor, $employee->id, $teamId), 403);
             $sheet = WeeklyTimesheet::query()->where('employee_id', $employee->id)->where('team_id', $teamId)
                 ->whereDate('week_start', $week)->lockForUpdate()->first();
             if ((int) ($sheet?->version ?? 0) !== (int) $data['version']) WorkflowGuard::reject('This timesheet changed. Refresh before continuing.');
@@ -39,7 +39,7 @@ final class TimesheetManager
                 $allowed = collect($summary['rows'])->filter(fn ($r) => $r['shift_id'])->pluck('date')->all();
                 if (!$note || !$dates || array_diff($dates, $allowed)) WorkflowGuard::reject('Select affected shift dates and provide a correction reason.');
                 $values = ['status'=>'returned', 'returned_dates'=>$dates, 'version'=>($sheet?->version ?? 0) + 1,
-                    'snapshot'=>$sheet?->snapshot ?? $summary['rows'], 'source_hash'=>$summary['hash']];
+                    'snapshot'=>$sheet && hash_equals($sheet->source_hash, $summary['hash']) ? $sheet->snapshot : $summary['rows'], 'source_hash'=>$summary['hash']];
                 $sheet = $this->save($sheet, $employee->id, $teamId, $week, $values);
             } elseif ($action === 'submit') {
                 abort_unless($reviewer, 403);

@@ -22,6 +22,8 @@ final class WeekSummary
             ->where('status', 'approved')->whereDate('date_from', '<=', $end)->whereDate('date_to', '>=', $start->toDateString())->orderBy('id')->get();
         $marks = RosterDayMark::query()->where('employee_id', $employeeId)
             ->whereDate('work_date', '>=', $start->toDateString())->whereDate('work_date', '<=', $end)->get()->keyBy(fn ($m) => $m->work_date->toDateString());
+        $memberships = \App\Models\TeamMembership::query()->where('employee_id', $employeeId)->where('team_id', $teamId)
+            ->whereDate('started_at', '<=', $end)->where(fn ($q) => $q->whereNull('ended_at')->orWhereDate('ended_at', '>=', $start->toDateString()))->get();
         $rows = [];
         $readyAt = $start->addWeek();
         foreach (range(0, 6) as $offset) {
@@ -30,6 +32,7 @@ final class WeekSummary
             $session = $shift ? $sessions->get($shift->id) : null;
             $leave = $leaves->first(fn ($l) => $l->date_from->toDateString() <= $date && $l->date_to->toDateString() >= $date);
             if ($shift && $shift->ends_at_utc->addHours(4)->greaterThan($readyAt)) $readyAt = $shift->ends_at_utc->addHours(4);
+            $memberOnDate = $memberships->contains(fn ($m) => $m->started_at->toDateString() <= $date && (!$m->ended_at || $m->ended_at->toDateString() >= $date));
             $flags = [];
             if ($shift) {
                 if (!$session) $flags[] = 'Missing attendance';
@@ -46,7 +49,7 @@ final class WeekSummary
                 'planned_minutes'=>$shift ? (int) (($shift->ends_at_utc->timestamp - $shift->starts_at_utc->timestamp) / 60) : 0,
                 'in'=>$session?->clock_in_at_utc?->toIso8601String(), 'out'=>$session?->clock_out_at_utc?->toIso8601String(),
                 'minutes'=>$session?->elapsed_minutes ?? 0,
-                'label'=>$leave ? LeaveRequest::TYPES[$leave->type] : ($shift ? 'Shift' : strtoupper($marks->get($date)?->mark ?? '—')),
+                'label'=>$leave ? LeaveRequest::TYPES[$leave->type] : ($shift ? 'Shift' : ($memberOnDate ? strtoupper($marks->get($date)?->mark ?? '—') : '—')),
                 'leave_id'=>$leave?->id, 'flags'=>array_values(array_unique($flags)),
                 'punches'=>$session?->punches->map(fn ($p) => [
                     'id'=>$p->id, 'type'=>$p->punch_type, 'at'=>$p->recorded_at_utc->toIso8601String(),

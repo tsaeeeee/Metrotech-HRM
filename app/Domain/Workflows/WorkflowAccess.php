@@ -13,6 +13,15 @@ final class WorkflowAccess
         return $user->is_active && (($user->hasRole('hr_admin') || $user->hasRole('executive')) || self::own($user, $employeeId)
             || ($user->hasRole('team_lead') && $user->leadTeams()->whereKey($teamId)->exists()));
     }
+    public static function timesheet(User $user, int $employeeId, int $teamId): bool
+    {
+        if (!self::view($user, $employeeId, $teamId)) return false;
+        foreach ([\App\Models\TeamMembership::class, \App\Models\ShiftAssignment::class,
+            \App\Models\LeaveRequest::class, \App\Models\WeeklyTimesheet::class] as $model) {
+            if ($model::query()->where('employee_id', $employeeId)->where('team_id', $teamId)->exists()) return true;
+        }
+        return false;
+    }
     public static function review(User $user, int $employeeId, int $teamId): bool
     {
         return !self::own($user, $employeeId) && ($user->hasRole('hr_admin')

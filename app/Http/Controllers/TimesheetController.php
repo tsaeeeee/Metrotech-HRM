@@ -50,7 +50,7 @@ class TimesheetController extends Controller
     }
     public function show(Request $request, Employee $employee, Team $team, WeekSummary $builder)
     {
-        abort_unless(WorkflowAccess::view($request->user(), $employee->id, $team->id), 403);
+        abort_unless(WorkflowAccess::timesheet($request->user(), $employee->id, $team->id), 403);
         $week = $this->week($request);
         $summary = $builder->build($employee->id, $team->id, $week);
         $sheet = WeeklyTimesheet::query()->with(['events.actor','corrections.actor'])->where('employee_id', $employee->id)

@@ -32,7 +32,7 @@ The backup contains attendance and employee information; it is outside the publi
 
 ## Validation and live acceptance
 
-Automated feature tests cover approval and reopening, exact returned dates, original evidence immutability, overnight corrections and Sunday windows, stale source/revision forms, team scope/transfers, leave overlap, approval prerequisites, roster integration, all edit guards, attendance conflicts, cancellation restoration and range limits. Existing attendance/scheduling/access tests remain part of the full CI suite.
+The full Laravel CI suite passed 109 tests after the inclusive SQLite date fix. Final access-hardening changes rerun the same suite. Automated feature tests cover approval and reopening, exact returned dates, original evidence immutability, overnight corrections and Sunday windows, stale source/revision forms, team scope/transfers, leave overlap, approval prerequisites, roster integration, all edit guards, attendance conflicts, cancellation restoration and range limits. Existing attendance/scheduling/access tests remain part of the full CI suite.
 
 VM/browser/PWA UAT remains required after deployment; this checkpoint does not close the roadmap issues or claim live acceptance:
 
