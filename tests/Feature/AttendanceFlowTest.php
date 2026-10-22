@@ -23,15 +23,6 @@ class AttendanceFlowTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected function setUp(): void
-    {
-        parent::setUp();
-        config()->set('attendance.pilot_enabled', true);
-        config()->set('attendance.pilot_emails', [
-            'tester1@example.invalid', 'tester2@example.invalid',
-        ]);
-    }
-
     protected function tearDown(): void
     {
         $this->travelBack();
@@ -264,24 +255,44 @@ class AttendanceFlowTest extends TestCase
         $this->assertNotEmpty($proof->fresh()->evidence_sha256);
         $this->get(route('attendance.evidence',$proof))->assertNotFound();
     }
-    public function test_pilot_defaults_deny_non_allowlisted_employees_before_writing_anything(): void
+    public function test_employees_across_teams_can_capture_and_punch_without_pilot_activation(): void
     {
         Storage::fake('local');
-        $s = $this->scenario();
-        $this->travelTo($s['start']);
+        // Old deployment settings must not keep employees locked out after upgrading.
         config()->set('attendance.pilot_enabled', false);
-        $this->actingAs($s['user'])->post(route('attendance.punch'),
-            $this->payload($s['shift'], 'in'))->assertForbidden();
-        $this->assertDatabaseCount('attendance_sessions',0);
-        $this->assertCount(0,Storage::disk('local')->allFiles('attendance'));
-
-        config()->set('attendance.pilot_enabled', true);
         config()->set('attendance.pilot_emails', []);
-        $this->post(route('attendance.punch'),
-            $this->payload($s['shift'], 'in'))->assertForbidden();
-        $this->get(route('attendance.index'))->assertOk()
-            ->assertSeeText('Attendance pilot is disabled for this account.');
-        $this->assertDatabaseCount('attendance_sessions',0);
+
+        foreach (['ms', 'mobile'] as $index => $policy) {
+            $s = $this->scenario($policy, $index + 10);
+            $this->travelTo($s['start']);
+            $this->actingAs($s['user']);
+            $this->get(route('attendance.index'))->assertOk()
+                ->assertSeeText('Clock In')
+                ->assertDontSeeText('Attendance pilot is disabled');
+            $this->get(route('attendance.capture', [
+                'shiftAssignment' => $s['shift']->id, 'type' => 'in',
+            ]))->assertOk();
+            $this->post(route('attendance.punch'), $this->payload($s['shift'], 'in'))
+                ->assertRedirect()->assertSessionHasNoErrors();
+            $this->assertDatabaseHas('attendance_sessions', [
+                'employee_id' => $s['employee']->id,
+                'shift_assignment_id' => $s['shift']->id,
+                'status' => 'open',
+            ]);
+            $this->travelTo($s['end']);
+            $this->get(route('attendance.capture', [
+                'shiftAssignment' => $s['shift']->id, 'type' => 'out',
+            ]))->assertOk();
+            $this->post(route('attendance.punch'), $this->payload($s['shift'], 'out'))
+                ->assertRedirect()->assertSessionHasNoErrors();
+            $this->assertDatabaseHas('attendance_sessions', [
+                'employee_id' => $s['employee']->id,
+                'shift_assignment_id' => $s['shift']->id,
+                'status' => 'valid',
+            ]);
+        }
+        $this->assertDatabaseCount('attendance_sessions', 2);
+        $this->assertDatabaseCount('attendance_punches', 4);
     }
 
     public function test_dedicated_capture_screen_is_fullscreen_pwa_and_linked_from_attendance(): void
@@ -323,7 +334,7 @@ class AttendanceFlowTest extends TestCase
         $this->assertStringNotContainsString("input type=\"file\"", $js);
     }
 
-    public function test_capture_screen_is_denied_for_other_user_disabled_pilot_and_invalid_window(): void
+    public function test_capture_screen_is_denied_for_other_user_and_invalid_window(): void
     {
         $a = $this->scenario('ms', 1);
         $b = $this->scenario('ms', 2);
@@ -334,9 +345,6 @@ class AttendanceFlowTest extends TestCase
         ]);
         $this->actingAs($b['user'])->get($url)->assertForbidden();
         $this->actingAs($a['user']);
-        config()->set('attendance.pilot_enabled', false);
-        $this->get($url)->assertForbidden();
-        config()->set('attendance.pilot_enabled', true);
         $this->get(route('attendance.capture', [
             'shiftAssignment' => $a['shift']->id, 'type' => 'out',
         ]))->assertForbidden(); // no Clock In exists
@@ -388,3 +396,4 @@ class AttendanceFlowTest extends TestCase
     }
 
 }
+

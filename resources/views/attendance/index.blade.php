@@ -20,13 +20,6 @@
         </div>
     @endif
 
-    @if(!$pilotAllowed)
-        <div class="message warning" role="status">
-            Attendance pilot is disabled for this account. HR must explicitly allowlist a dummy account before Clock In/Out testing.
-            No selfie or GPS data is collected in this state.
-        </div>
-    @endif
-
     @if(!$employee)
         <div class="panel attendance-unlinked">Employee profile not linked. Contact HR.</div>
     @else
@@ -36,11 +29,9 @@
                 <strong>{{ $employee->full_name }}</strong>
                 <span>{{ $employee->employee_number }} <span aria-hidden="true">·</span> {{ now('Asia/Jakarta')->format('D, d M Y') }}</span>
             </div>
-            @if($pilotAllowed)
-                <span class="attendance-identity-mode" title="GPS and a camera selfie are required when submitting attendance">
-                    @include('partials.icon', ['name' => 'shield']) <span>Verified punch</span>
-                </span>
-            @endif
+            <span class="attendance-identity-mode" title="GPS and a camera selfie are required when submitting attendance">
+                @include('partials.icon', ['name' => 'shield']) <span>Verified punch</span>
+            </span>
         </section>
 
         <div class="attendance-workspace">
@@ -56,7 +47,7 @@
                             && $now->lessThanOrEqualTo($shift->ends_at_utc->addMinutes(120));
                         $canOut = $session && $session->status === 'open'
                             && $now->lessThanOrEqualTo($shift->ends_at_utc->addHours(4));
-                        $eligible = $pilotAllowed && ($canIn || $canOut);
+                        $eligible = $canIn || $canOut;
                         $starts = $shift->starts_at_utc->setTimezone($shift->timezone);
                         $ends = $shift->ends_at_utc->setTimezone($shift->timezone);
                     @endphp
@@ -107,3 +98,4 @@
     @endif
 </div>
 @endsection
+

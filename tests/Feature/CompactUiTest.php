@@ -33,8 +33,6 @@ class CompactUiTest extends TestCase
         ]);
         $employee->user_id = $user->id;
         $employee->save();
-        config()->set('attendance.pilot_enabled', true);
-        config()->set('attendance.pilot_emails', [$user->email]);
 
         $this->actingAs($user)->get(route('attendance.index'))
             ->assertOk()
@@ -91,3 +89,4 @@ class CompactUiTest extends TestCase
             ->assertSee('assets/hrm.css?v=10');
     }
 }
+

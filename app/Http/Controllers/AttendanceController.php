@@ -32,7 +32,6 @@ class AttendanceController extends Controller
                 ->where('ends_at_utc', '>=', $now->subDays(1))
                 ->orderBy('starts_at_utc')->limit(8)->get()
             : collect();
-        $pilotAllowed = $this->pilotAllowed($request);
         $sessions = $employee
             ? AttendanceSession::query()->with(['punches', 'assignment.shiftTemplate'])
                 ->where('employee_id', $employee->id)
@@ -40,7 +39,7 @@ class AttendanceController extends Controller
             : collect();
         $sessionByShift = $sessions->keyBy('shift_assignment_id');
 
-        return view('attendance.index', compact('employee','shifts','sessions','sessionByShift','now','pilotAllowed'))
+        return view('attendance.index', compact('employee','shifts','sessions','sessionByShift','now'))
             ->with('title', 'My Attendance');
     }
 
@@ -49,7 +48,6 @@ class AttendanceController extends Controller
      */
     public function capture(Request $request, ShiftAssignment $shiftAssignment): View
     {
-        abort_unless($this->pilotAllowed($request), 403, 'Attendance pilot is not enabled for this account.');
         $data = $request->validate(['type' => ['required', Rule::in(['in', 'out'])]]);
         $employee = $request->user()->employee()->firstOrFail();
         abort_unless($employee->is_active
@@ -85,7 +83,6 @@ class AttendanceController extends Controller
 
     public function punch(Request $request, AttendanceRecorder $recorder, AttendanceEvidence $evidence): RedirectResponse|JsonResponse
     {
-        abort_unless($this->pilotAllowed($request), 403, 'Attendance is enabled for approved dummy pilot accounts only.');
         $data = $request->validate([
             'shift_assignment_id' => ['required', 'integer', Rule::exists('shift_assignments', 'id')],
             'type' => ['required', Rule::in(['in', 'out'])],
@@ -142,12 +139,6 @@ class AttendanceController extends Controller
         ]);
     }
 
-    private function pilotAllowed(Request $request): bool
-    {
-        return config('attendance.pilot_enabled') === true
-            && in_array($request->user()->email, config('attendance.pilot_emails', []), true);
-    }
-
     public function evidence(Request $request, AttendancePunch $punch): BinaryFileResponse
     {
         $session = $punch->session;
@@ -177,3 +168,4 @@ class AttendanceController extends Controller
         return $response;
     }
 }
+
