@@ -5,7 +5,7 @@ body.capture-body{height:100%;height:100dvh;margin:0;background:#eef2f5;overflow
 button,a{font:inherit;-webkit-tap-highlight-color:transparent}button{cursor:pointer}button:disabled{cursor:not-allowed}
 button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:4px}[hidden]{display:none!important}
 .capture-screen{position:fixed;inset:0;height:100vh;height:100dvh;isolation:isolate;overflow:hidden;background:#edf1f4}
-.capture-map{position:absolute;inset:0;z-index:0;background:#edf1f4;touch-action:pan-x pan-y}
+.capture-screen .capture-map{position:absolute;inset:0;width:100%;height:100%;z-index:0;background:#edf1f4;touch-action:pan-x pan-y}
 .capture-map-tint{display:none}
 .capture-map-fallback{position:absolute;z-index:1;top:36%;width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--ink);text-align:center;pointer-events:none}
 .capture-map-fallback>span{font-size:42px;color:var(--blue)}.capture-map-fallback strong{font-size:14px}.capture-map-fallback small{color:var(--muted)}

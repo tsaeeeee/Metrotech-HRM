@@ -327,6 +327,12 @@ class AttendanceFlowTest extends TestCase
         $this->assertStringContainsString('100dvh', $css);
         $this->assertStringContainsString('overflow:hidden', $css);
         $this->assertStringContainsString('safe-area-inset-bottom', $css);
+        // MapLibre's stylesheet loads after ours and sets position:relative.
+        // Keep a stronger selector and explicit dimensions so the map cannot collapse.
+        $this->assertMatchesRegularExpression(
+            '/\.capture-screen\s+\.capture-map\s*\{[^}]*position:absolute;[^}]*width:100%;[^}]*height:100%;/',
+            $css
+        );
         $js = file_get_contents(public_path('assets/attendance-capture.js'));
         $this->assertStringContainsString("getCurrentPosition", $js);
         $this->assertStringContainsString("captureImage", $js);
