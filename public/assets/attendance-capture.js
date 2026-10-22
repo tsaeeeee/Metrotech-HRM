@@ -121,9 +121,8 @@ function refreshReadiness() {
 
     submit.disabled = submitting || !cameraReady || !gpsResult.valid;
     if (!submitting) {
-        submitLabel.textContent = !cameraReady ? 'Enable camera to continue'
-            : !gpsResult.valid ? (latest ? gpsResult.reason : 'Locating GPS…')
-            : actionName+' now';
+        submitLabel.textContent = actionName;
+        submit.setAttribute('aria-label', actionName + (!cameraReady ? ': enable camera to continue' : !gpsResult.valid ? ': ' + gpsResult.reason : ''));
     }
 }
 function gpsReceived(p) {
@@ -200,7 +199,11 @@ function fitMap() {
     if (ms && site) {
         const bounds = new lib.LngLatBounds();
         bounds.extend(center).extend([site.lon,site.lat]);
-        map.fitBounds(bounds,{padding:{top:155,bottom:310,left:40,right:55},
+        const height = mapNode.clientHeight;
+        const tray = document.querySelector('.capture-bottom').getBoundingClientRect();
+        const top = Math.min(100, height * .2);
+        const bottom = Math.min(height * .5, height - tray.top + 90);
+        map.fitBounds(bounds,{padding:{top,bottom,left:30,right:30},
             maxZoom:17,duration:0});
     } else {
         map.jumpTo({center,zoom:16});
@@ -301,7 +304,7 @@ async function punch() {
     if (submitting || !cameraReady || !gpsResult.valid) return;
     submitting=true;
     let completed = false;
-    submitLabel.textContent='Refreshing GPS & camera…';
+    submitLabel.textContent='Checking…';
     submit.disabled=true;
     showError('');
     try {
@@ -327,7 +330,7 @@ async function punch() {
         form.append('position_time_ms',String(finalPosition.timestamp));
         form.append('selfie',selfie,'live-camera-selfie.jpg');
 
-        submitLabel.textContent='Submitting '+actionName+'…';
+        submitLabel.textContent='Saving…';
         // No browser geolocation polling or camera/video bytes are sent except this photo.
         const response = await fetch(cfg.punchUrl,{
             method:'POST',credentials:'same-origin',
@@ -380,7 +383,13 @@ function updateClock() {
 }
 updateClock();
 const tick=setInterval(updateClock,1000);
-function shutDown() {stopGPS();stopCamera();stopMap();clearInterval(tick);}
+// Keep attribution clear of the tray when details/errors change its height.
+const trayObserver = new ResizeObserver(() => {
+    const tray = document.querySelector('.capture-bottom');
+    screen.style.setProperty('--capture-tray-height', (tray.offsetHeight + 12) + 'px');
+});
+trayObserver.observe(document.querySelector('.capture-bottom'));
+function shutDown() {stopGPS();stopCamera();stopMap();clearInterval(tick);trayObserver.disconnect();}
 document.addEventListener('visibilitychange',()=>{
     if (document.hidden) {stopGPS();stopCamera();refreshReadiness();}
     else if (!submitting) {startCamera();startGPS();if(map)map.resize();else startMap();}
@@ -389,3 +398,4 @@ window.addEventListener('pagehide',shutDown);
 startCamera();
 startGPS();
 startMap();
+
