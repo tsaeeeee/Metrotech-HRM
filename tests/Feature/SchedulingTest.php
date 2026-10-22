@@ -272,7 +272,7 @@ class SchedulingTest extends TestCase
         $this->get(route('shift-assignments.index', ['week' => $this->date()]))
             ->assertOk()->assertSeeText('Demo Engineer');
         $this->get(route('shift-assignments.edit', $assignment))->assertOk();
-        $this->get(route('dashboard.hr'))->assertOk()->assertSeeText('Scheduled Shifts');
+        $this->get(route('dashboard.hr'))->assertOk()->assertSeeText('Calendar')->assertSee('data-calendar-day', false);
 
         $this->actingAs(User::factory()->create(['role' => 'executive', 'is_active' => true]));
         $this->get(route('shift-templates.index'))->assertOk();
