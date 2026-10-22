@@ -231,7 +231,7 @@ async function startMap() {
             style:'https://tiles.openfreemap.org/styles/positron',
             center:ms && site ? [site.lon,site.lat] : [106.8,-6.2],
             zoom:15,
-            attributionControl:true
+            attributionControl: {customAttribution: ''}
         });
         map.on('load',()=>{
             mapLoaded = true;

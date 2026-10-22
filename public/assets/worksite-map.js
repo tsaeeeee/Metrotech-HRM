@@ -65,7 +65,7 @@ if (root) {
         lib = await import('https://unpkg.com/maplibre-gl@6.15.0/dist/maplibre-gl.mjs');
         const initial = coordinates();
         map = new lib.Map({container: 'worksite-map', style: 'https://tiles.openfreemap.org/styles/positron',
-            center: initial || [106.8272, -6.1754], zoom: initial ? 16 : 11, attributionControl: true});
+            center: initial || [106.8272, -6.1754], zoom: initial ? 16 : 11, attributionControl: {customAttribution: ''}});
         map.addControl(new lib.NavigationControl({showCompass: false}));
         if (initial) showMarker(initial);
         map.on('load', () => { centreButton.disabled = false; });

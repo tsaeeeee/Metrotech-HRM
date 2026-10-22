@@ -43,7 +43,7 @@ async function showPunch(type) {
         if (current !== revision || !dialog.open) return;
         map = new lib.Map({
             container: mapNode, style: 'https://tiles.openfreemap.org/styles/positron',
-            center: [point.longitude, point.latitude], zoom: 16, attributionControl: true
+            center: [point.longitude, point.latitude], zoom: 16, attributionControl: {customAttribution: ''}
         });
         new lib.Marker({color: type === 'IN' ? '#156bc4' : '#0e9c8d'})
             .setLngLat([point.longitude, point.latitude]).addTo(map);
