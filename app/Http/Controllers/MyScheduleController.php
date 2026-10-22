@@ -29,7 +29,7 @@ class MyScheduleController extends Controller
             ? ShiftAssignment::query()
                 ->with(['team:id,name', 'shiftTemplate:id,name', 'worksite:id,name'])
                 ->where('employee_id', $employee->id)
-                ->whereBetween('work_date', [$weekStart->toDateString(), $weekStart->addDays(6)->toDateString()])
+                ->whereDate('work_date', '>=', $weekStart->toDateString())->whereDate('work_date', '<=', $weekStart->addDays(6)->toDateString())
                 ->orderBy('work_date')->get()
             : collect();
 
@@ -49,7 +49,7 @@ class MyScheduleController extends Controller
         $shifts = ShiftAssignment::query()
             ->with(['employee:id,full_name,employee_number', 'team:id,name', 'shiftTemplate:id,name', 'worksite:id,name'])
             ->whereIn('team_id', $teamIds)
-            ->whereBetween('work_date', [$weekStart->toDateString(), $weekStart->addDays(6)->toDateString()])
+            ->whereDate('work_date', '>=', $weekStart->toDateString())->whereDate('work_date', '<=', $weekStart->addDays(6)->toDateString())
             ->orderBy('work_date')->orderBy('starts_at_utc')->get();
 
         return view('access.schedule', [
@@ -64,7 +64,7 @@ class MyScheduleController extends Controller
         return \App\Models\LeaveRequest::query()->with(['employee','team'])->where('status', 'approved')
             ->when($team, fn ($q) => $q->whereIn('team_id', $request->user()->leadTeams()->select('teams.id')),
                 fn ($q) => $q->where('employee_id', $request->user()->employee()->value('id') ?? 0))
-            ->where('date_from', '<=', $week->addDays(6)->toDateString())->where('date_to', '>=', $week->toDateString())
+            ->whereDate('date_from', '<=', $week->addDays(6)->toDateString())->whereDate('date_to', '>=', $week->toDateString())
             ->orderBy('date_from')->get();
     }
 

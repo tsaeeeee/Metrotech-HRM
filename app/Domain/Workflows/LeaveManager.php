@@ -24,7 +24,7 @@ final class LeaveManager
             $end = CarbonImmutable::parse($data['date_to'], 'Asia/Jakarta');
             if ($end->lessThan($start) || $start->diffInDays($end) > 89 || $start->lessThan(CarbonImmutable::today('Asia/Jakarta')->subDays(90))) WorkflowGuard::reject('Choose a range of up to 90 calendar days, starting no more than 90 days ago.');
             if (LeaveRequest::query()->where('employee_id', $employee->id)->whereIn('status', ['pending','reviewed','approved'])
-                ->where('date_from', '<=', $data['date_to'])->where('date_to', '>=', $data['date_from'])->exists()) WorkflowGuard::reject('An active leave request overlaps these dates.');
+                ->whereDate('date_from', '<=', $data['date_to'])->whereDate('date_to', '>=', $data['date_from'])->exists()) WorkflowGuard::reject('An active leave request overlaps these dates.');
             foreach ($this->dates($data['date_from'], $data['date_to']) as $date) WorkflowGuard::period($employee->id, $date);
             $leave = LeaveRequest::query()->create([
                 'employee_id'=>$employee->id, 'team_id'=>$team->id, 'type'=>$data['type'],
@@ -58,9 +58,9 @@ final class LeaveManager
                 $this->teamUnchanged($employee, $leave);
                 foreach ($this->dates($leave->date_from->toDateString(), $leave->date_to->toDateString()) as $date) WorkflowGuard::period($employee->id, $date);
                 if (AttendanceSession::query()->where('employee_id', $employee->id)
-                    ->whereBetween('work_date', [$leave->date_from->toDateString(), $leave->date_to->toDateString()])->exists()) WorkflowGuard::reject('Attendance already exists on these dates. Resolve the attendance exception instead of replacing it with leave.');
+                    ->whereDate('work_date', '>=', $leave->date_from->toDateString())->whereDate('work_date', '<=', $leave->date_to->toDateString())->exists()) WorkflowGuard::reject('Attendance already exists on these dates. Resolve the attendance exception instead of replacing it with leave.');
                 $shifts = ShiftAssignment::query()->where('employee_id', $employee->id)->where('status', 'scheduled')
-                    ->whereBetween('work_date', [$leave->date_from->toDateString(), $leave->date_to->toDateString()])->orderBy('id')->lockForUpdate()->get();
+                    ->whereDate('work_date', '>=', $leave->date_from->toDateString())->whereDate('work_date', '<=', $leave->date_to->toDateString())->orderBy('id')->lockForUpdate()->get();
                 $backup = [];
                 foreach ($shifts as $shift) {
                     if ((int) $shift->team_id !== (int) $leave->team_id) WorkflowGuard::reject('The roster contains another team. Ask HR to reconcile the team assignment first.');

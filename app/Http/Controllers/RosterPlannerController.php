@@ -43,11 +43,11 @@ class RosterPlannerController extends Controller
         $employeeIds = $employees->pluck('id')->all();
         $assignments = ShiftAssignment::query()->with(['shiftTemplate:id,code,duration_minutes', 'worksite:id,name'])
             ->whereIn('employee_id', $employeeIds)
-            ->whereBetween('work_date', [$start->toDateString(), $end->toDateString()])
+            ->whereDate('work_date', '>=', $start->toDateString())->whereDate('work_date', '<=', $end->toDateString())
             ->get();
         $marks = RosterDayMark::query()
             ->whereIn('employee_id', $employeeIds)
-            ->whereBetween('work_date', [$start->toDateString(), $end->toDateString()])
+            ->whereDate('work_date', '>=', $start->toDateString())->whereDate('work_date', '<=', $end->toDateString())
             ->get();
 
         $calendar = [];
@@ -75,7 +75,7 @@ class RosterPlannerController extends Controller
         }
 
         $leaves = \App\Models\LeaveRequest::query()->where('status', 'approved')->whereIn('employee_id', $employeeIds)
-            ->where('date_from', '<=', $end->toDateString())->where('date_to', '>=', $start->toDateString())->get();
+            ->whereDate('date_from', '<=', $end->toDateString())->whereDate('date_to', '>=', $start->toDateString())->get();
         foreach ($leaves as $leave) {
             for ($day = $start; $day->lessThanOrEqualTo($end); $day = $day->addDay()) {
                 if ($day->toDateString() < $leave->date_from->toDateString() || $day->toDateString() > $leave->date_to->toDateString()) continue;

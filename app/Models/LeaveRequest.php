@@ -9,5 +9,5 @@ class LeaveRequest extends Model
     public function employee() { return $this->belongsTo(Employee::class); }
     public function team() { return $this->belongsTo(Team::class); }
     public function events() { return $this->hasMany(WorkflowEvent::class)->orderBy('id'); }
-    public function scopeCovering($query, string $date) { return $query->where('status', 'approved')->where('date_from', '<=', $date)->where('date_to', '>=', $date); }
+    public function scopeCovering($query, string $date) { return $query->where('status', 'approved')->whereDate('date_from', '<=', $date)->whereDate('date_to', '>=', $date); }
 }

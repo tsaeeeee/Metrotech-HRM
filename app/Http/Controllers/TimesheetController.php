@@ -23,9 +23,9 @@ class TimesheetController extends Controller
         $end = CarbonImmutable::parse($week)->addDays(6)->toDateString();
         $pairs = collect();
         foreach ([
-            ShiftAssignment::query()->whereBetween('work_date', [$week, $end]),
-            WeeklyTimesheet::query()->where('week_start', $week),
-            LeaveRequest::query()->where('status', 'approved')->where('date_from', '<=', $end)->where('date_to', '>=', $week),
+            ShiftAssignment::query()->whereDate('work_date', '>=', $week)->whereDate('work_date', '<=', $end),
+            WeeklyTimesheet::query()->whereDate('week_start', $week),
+            LeaveRequest::query()->where('status', 'approved')->whereDate('date_from', '<=', $end)->whereDate('date_to', '>=', $week),
             TeamMembership::query()->whereNull('ended_at'),
         ] as $query) {
             WorkflowAccess::scope($query, $request->user());
@@ -36,7 +36,7 @@ class TimesheetController extends Controller
         $visible = $pairs->slice(($page - 1) * 30, 30);
         $employees = Employee::query()->whereIn('id', $visible->pluck('employee_id'))->get()->keyBy('id');
         $teams = Team::query()->whereIn('id', $visible->pluck('team_id'))->get()->keyBy('id');
-        $sheets = WeeklyTimesheet::query()->where('week_start', $week)->whereIn('employee_id', $visible->pluck('employee_id'))->get()
+        $sheets = WeeklyTimesheet::query()->whereDate('week_start', $week)->whereIn('employee_id', $visible->pluck('employee_id'))->get()
             ->keyBy(fn ($s) => $s->employee_id.'-'.$s->team_id);
         $items = $visible->map(fn ($p) => ['employee'=>$employees[$p->employee_id], 'team'=>$teams[$p->team_id], 'sheet'=>$sheets->get($p->employee_id.'-'.$p->team_id)]);
         $queue = WeeklyTimesheet::query()->with(['employee','team']);
@@ -54,7 +54,7 @@ class TimesheetController extends Controller
         $week = $this->week($request);
         $summary = $builder->build($employee->id, $team->id, $week);
         $sheet = WeeklyTimesheet::query()->with(['events.actor','corrections.actor'])->where('employee_id', $employee->id)
-            ->where('team_id', $team->id)->where('week_start', $week)->first();
+            ->where('team_id', $team->id)->whereDate('week_start', $week)->first();
         $rows = $sheet && (in_array($sheet->status, ['pending','approved']) || hash_equals($sheet->source_hash, $summary['hash'])) ? $sheet->snapshot : $summary['rows'];
         return view('workflows.timesheets.show', [
             'title'=>'Weekly Timesheet', 'employee'=>$employee, 'team'=>$team, 'week'=>CarbonImmutable::parse($week),

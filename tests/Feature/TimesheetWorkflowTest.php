@@ -72,6 +72,7 @@ class TimesheetWorkflowTest extends TestCase
         $this->travelTo(CarbonImmutable::parse('2026-11-09 10:01','Asia/Jakarta'));
         $this->post($this->weekUrl($s),$this->reviewPayload($s,'submit'))->assertSessionHasNoErrors();
         $this->assertSame('2026-11-08',WeeklyTimesheet::query()->sole()->snapshot[6]['date']);
+        $this->assertSame(480,WeeklyTimesheet::query()->sole()->snapshot[6]['minutes']);
     }
     public function test_stale_source_and_out_of_scope_team_are_rejected(): void
     {

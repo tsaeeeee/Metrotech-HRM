@@ -17,7 +17,7 @@ final class TimesheetManager
             Employee::query()->lockForUpdate()->findOrFail($employee->id);
             abort_unless(WorkflowAccess::view($actor, $employee->id, $teamId), 403);
             $sheet = WeeklyTimesheet::query()->where('employee_id', $employee->id)->where('team_id', $teamId)
-                ->where('week_start', $week)->lockForUpdate()->first();
+                ->whereDate('week_start', $week)->lockForUpdate()->first();
             if ((int) ($sheet?->version ?? 0) !== (int) $data['version']) WorkflowGuard::reject('This timesheet changed. Refresh before continuing.');
             if ((int) ($sheet?->corrections()->max('id') ?? 0) !== (int) $data['correction_revision']) WorkflowGuard::reject('A correction changed. Refresh and read the latest proposal.');
             $summary = app(WeekSummary::class)->build($employee->id, $teamId, $week);
@@ -56,7 +56,7 @@ final class TimesheetManager
                 if ($sheet?->status === 'returned') {
                     if (!$note) WorkflowGuard::reject('Add a review note when accepting corrections.');
                     foreach ($sheet->returned_dates ?? [] as $date) {
-                        $correction = $sheet->corrections()->where('work_date', $date)->where('return_version', $sheet->version)->latest('id')->first();
+                        $correction = $sheet->corrections()->whereDate('work_date', $date)->where('return_version', $sheet->version)->latest('id')->first();
                         if (!$correction) WorkflowGuard::reject('Every returned date needs an explanation or correction before resubmission.');
                         foreach ($rows as &$row) {
                             if ($row['date'] === $date) $row['correction'] = [

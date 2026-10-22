@@ -15,13 +15,13 @@ final class WeekSummary
         $end = $start->addDays(6)->toDateString();
         $shifts = ShiftAssignment::query()->with(['shiftTemplate', 'worksite'])->where('employee_id', $employeeId)
             ->where('team_id', $teamId)->where('status', 'scheduled')
-            ->whereBetween('work_date', [$start->toDateString(), $end])->orderBy('work_date')->get()->keyBy(fn ($s) => $s->work_date->toDateString());
+            ->whereDate('work_date', '>=', $start->toDateString())->whereDate('work_date', '<=', $end)->orderBy('work_date')->get()->keyBy(fn ($s) => $s->work_date->toDateString());
         $sessions = AttendanceSession::query()->with(['punches'=>fn ($q) => $q->orderBy('id')])
             ->whereIn('shift_assignment_id', $shifts->pluck('id'))->get()->keyBy('shift_assignment_id');
         $leaves = LeaveRequest::query()->where('employee_id', $employeeId)->where('team_id', $teamId)
-            ->where('status', 'approved')->where('date_from', '<=', $end)->where('date_to', '>=', $start->toDateString())->orderBy('id')->get();
+            ->where('status', 'approved')->whereDate('date_from', '<=', $end)->whereDate('date_to', '>=', $start->toDateString())->orderBy('id')->get();
         $marks = RosterDayMark::query()->where('employee_id', $employeeId)
-            ->whereBetween('work_date', [$start->toDateString(), $end])->get()->keyBy(fn ($m) => $m->work_date->toDateString());
+            ->whereDate('work_date', '>=', $start->toDateString())->whereDate('work_date', '<=', $end)->get()->keyBy(fn ($m) => $m->work_date->toDateString());
         $rows = [];
         $readyAt = $start->addWeek();
         foreach (range(0, 6) as $offset) {

@@ -43,7 +43,7 @@ trait WorkflowFixtures
     private function role(string $role): User { return User::factory()->create(['role'=>$role,'is_active'=>true]); }
     private function reviewPayload(array $s, string $action, string $week = '2026-11-02', array $extra = []): array
     {
-        $sheet = \App\Models\WeeklyTimesheet::query()->where('employee_id', $s['employee']->id)->where('team_id', $s['team']->id)->where('week_start',$week)->first();
+        $sheet = \App\Models\WeeklyTimesheet::query()->where('employee_id', $s['employee']->id)->where('team_id', $s['team']->id)->whereDate('week_start',$week)->first();
         return [...[
             'week'=>$week,'action'=>$action,'version'=>$sheet?->version ?? 0,
             'correction_revision'=>$sheet?->corrections()->max('id') ?? 0,
