@@ -124,6 +124,6 @@
 </div>
 @if($kind === 'worksite')
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.15.0/dist/maplibre-gl.css">
-<script type="module" src="{{ asset('assets/worksite-map.js') }}?v=2"></script>
+<script type="module" src="{{ asset('assets/worksite-map.js') }}?v=3"></script>
 @endif
 @endsection

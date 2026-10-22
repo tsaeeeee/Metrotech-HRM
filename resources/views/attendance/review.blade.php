@@ -85,5 +85,5 @@
     </div>
 </dialog>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.15.0/dist/maplibre-gl.css">
-<script type="module" src="{{ asset('assets/attendance-evidence.js') }}?v=2"></script>
+<script type="module" src="{{ asset('assets/attendance-evidence.js') }}?v=3"></script>
 @endsection
