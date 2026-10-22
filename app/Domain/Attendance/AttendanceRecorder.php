@@ -29,9 +29,10 @@ final class AttendanceRecorder
             [$path, $sha] = $evidence->store($selfie);
 
             return DB::transaction(function () use ($employee, $candidate, $type, $gps, $path, $sha): AttendanceSession {
+                $person = Employee::query()->lockForUpdate()->findOrFail($employee->id);
                 $shift = ShiftAssignment::query()->with('worksite')
                     ->lockForUpdate()->findOrFail($candidate->id);
-                $person = Employee::query()->lockForUpdate()->findOrFail($employee->id);
+                \App\Domain\Workflows\WorkflowGuard::schedule($person->id, $shift->work_date->toDateString());
 
                 if (!$person->is_active || (int) $shift->employee_id !== (int) $person->id
                     || $shift->status !== ShiftAssignment::SCHEDULED) {

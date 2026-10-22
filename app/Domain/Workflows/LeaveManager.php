@@ -1,0 +1,124 @@
+<?php
+namespace App\Domain\Workflows;
+
+use App\Models\AttendanceSession;
+use App\Models\Employee;
+use App\Models\LeaveRequest;
+use App\Models\ShiftAssignment;
+use App\Models\User;
+use App\Models\WorkflowEvent;
+use App\Support\MasterAudit;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+
+final class LeaveManager
+{
+    public function request(User $actor, array $data): LeaveRequest
+    {
+        return DB::transaction(function () use ($actor, $data) {
+            $employee = Employee::query()->lockForUpdate()->findOrFail($data['employee_id']);
+            abort_unless($actor->hasRole('hr_admin') || WorkflowAccess::own($actor, $employee->id), 403);
+            $team = $employee->currentMembership()->with('team')->first()?->team;
+            if (!$employee->is_active || !$team?->is_active) WorkflowGuard::reject('An active employee and team are required.');
+            $start = CarbonImmutable::parse($data['date_from'], 'Asia/Jakarta');
+            $end = CarbonImmutable::parse($data['date_to'], 'Asia/Jakarta');
+            if ($end->lessThan($start) || $start->diffInDays($end) > 89 || $start->lessThan(CarbonImmutable::today('Asia/Jakarta')->subDays(90))) WorkflowGuard::reject('Choose a range of up to 90 calendar days, starting no more than 90 days ago.');
+            if (LeaveRequest::query()->where('employee_id', $employee->id)->whereIn('status', ['pending','reviewed','approved'])
+                ->where('date_from', '<=', $data['date_to'])->where('date_to', '>=', $data['date_from'])->exists()) WorkflowGuard::reject('An active leave request overlaps these dates.');
+            foreach ($this->dates($data['date_from'], $data['date_to']) as $date) WorkflowGuard::period($employee->id, $date);
+            $leave = LeaveRequest::query()->create([
+                'employee_id'=>$employee->id, 'team_id'=>$team->id, 'type'=>$data['type'],
+                'date_from'=>$data['date_from'], 'date_to'=>$data['date_to'], 'reason'=>$data['reason'], 'requested_by'=>$actor->id, 'status'=>'pending', 'version'=>1,
+            ]);
+            $this->event($leave, $actor, 'requested', $data['reason']);
+            return $leave;
+        });
+    }
+
+    public function transition(User $actor, LeaveRequest $candidate, array $data): void
+    {
+        DB::transaction(function () use ($actor, $candidate, $data) {
+            $employee = Employee::query()->lockForUpdate()->findOrFail($candidate->employee_id);
+            $leave = LeaveRequest::query()->lockForUpdate()->findOrFail($candidate->id);
+            abort_unless(WorkflowAccess::view($actor, $leave->employee_id, $leave->team_id), 403);
+            if ((int) $leave->version !== (int) $data['version']) WorkflowGuard::reject('This request changed. Refresh before continuing.');
+            $action = $data['action'];
+            $note = trim($data['note'] ?? '');
+            $reviewer = WorkflowAccess::review($actor, $employee->id, $leave->team_id);
+            $owner = WorkflowAccess::decide($actor, $employee->id);
+            if ($action === 'review') {
+                abort_unless($reviewer, 403);
+                if ($leave->status !== 'pending') WorkflowGuard::reject('Only pending requests can be reviewed.');
+                $this->teamUnchanged($employee, $leave);
+                $leave->status = 'reviewed';
+                $leave->reviewed_by = $actor->id;
+            } elseif ($action === 'approve') {
+                abort_unless($owner, 403);
+                if ($leave->status !== 'reviewed') WorkflowGuard::reject('Team Lead or HR must review this request first.');
+                $this->teamUnchanged($employee, $leave);
+                foreach ($this->dates($leave->date_from->toDateString(), $leave->date_to->toDateString()) as $date) WorkflowGuard::period($employee->id, $date);
+                if (AttendanceSession::query()->where('employee_id', $employee->id)
+                    ->whereBetween('work_date', [$leave->date_from->toDateString(), $leave->date_to->toDateString()])->exists()) WorkflowGuard::reject('Attendance already exists on these dates. Resolve the attendance exception instead of replacing it with leave.');
+                $shifts = ShiftAssignment::query()->where('employee_id', $employee->id)->where('status', 'scheduled')
+                    ->whereBetween('work_date', [$leave->date_from->toDateString(), $leave->date_to->toDateString()])->orderBy('id')->lockForUpdate()->get();
+                $backup = [];
+                foreach ($shifts as $shift) {
+                    if ((int) $shift->team_id !== (int) $leave->team_id) WorkflowGuard::reject('The roster contains another team. Ask HR to reconcile the team assignment first.');
+                    $backup[] = ['id'=>$shift->id, 'status'=>$shift->status, 'cancelled_at'=>$shift->cancelled_at?->toIso8601String(), 'cancelled_by'=>$shift->cancelled_by];
+                    $before = $shift->getAttributes();
+                    $shift->update(['status'=>'cancelled', 'cancelled_at'=>now(), 'cancelled_by'=>$actor->id]);
+                    MasterAudit::record($shift, 'leave_approved', $before);
+                }
+                $leave->schedule_backup = $backup;
+                $leave->status = 'approved';
+                $leave->decided_by = $actor->id;
+            } elseif ($action === 'reject') {
+                abort_unless($reviewer || $owner, 403);
+                if (!in_array($leave->status, ['pending','reviewed'], true) || !$note) WorkflowGuard::reject('Reject an open request with a reason.');
+                $leave->status = 'rejected';
+                $leave->decided_by = $actor->id;
+            } elseif ($action === 'cancel') {
+                if ($leave->status === 'approved') {
+                    abort_unless(($actor->hasRole('hr_admin') && !WorkflowAccess::own($actor, $employee->id)) || $owner, 403);
+                    if (!$note || $leave->date_from->toDateString() <= CarbonImmutable::today('Asia/Jakarta')->toDateString()) WorkflowGuard::reject('Approved leave can only be cancelled before it starts, with a reason.');
+                    $this->teamUnchanged($employee, $leave);
+                    foreach ($this->dates($leave->date_from->toDateString(), $leave->date_to->toDateString()) as $date) WorkflowGuard::period($employee->id, $date);
+                    foreach ($leave->schedule_backup ?? [] as $saved) {
+                        $shift = ShiftAssignment::query()->lockForUpdate()->findOrFail($saved['id']);
+                        if ($shift->status !== 'cancelled' || $shift->starts_at_utc->lessThanOrEqualTo(now())) WorkflowGuard::reject('A saved shift has changed or already started. The leave cannot be cancelled automatically.');
+                        $overlap = ShiftAssignment::query()->where('employee_id', $employee->id)->where('status', 'scheduled')
+                            ->where('starts_at_utc', '<', $shift->ends_at_utc)->where('ends_at_utc', '>', $shift->starts_at_utc)->exists();
+                        if ($overlap) WorkflowGuard::reject('Restoring the original roster would overlap another shift.');
+                        $before = $shift->getAttributes();
+                        $shift->update(['status'=>$saved['status'], 'cancelled_at'=>$saved['cancelled_at'], 'cancelled_by'=>$saved['cancelled_by']]);
+                        MasterAudit::record($shift, 'leave_cancelled', $before);
+                    }
+                } else {
+                    abort_unless(WorkflowAccess::own($actor, $employee->id) || $actor->hasRole('hr_admin'), 403);
+                    if (!in_array($leave->status, ['pending','reviewed'], true)) WorkflowGuard::reject('This request is already closed.');
+                    if (!$note) WorkflowGuard::reject('Provide a cancellation reason.');
+                }
+                $leave->status = 'cancelled';
+            } else abort(422);
+            $leave->version++;
+            $leave->save();
+            $this->event($leave, $actor, $action, $note);
+        });
+    }
+    private function teamUnchanged(Employee $employee, LeaveRequest $leave): void
+    {
+        $team = $employee->currentMembership()->with('team')->first()?->team;
+        if (!$employee->is_active || !$team?->is_active || (int) $team->id !== (int) $leave->team_id) WorkflowGuard::reject('Employee or team assignment changed. HR must reconcile this request before approval or roster restoration.');
+    }
+    private function dates(string $from, string $to): array
+    {
+        $dates = [];
+        for ($d = CarbonImmutable::parse($from); $d->toDateString() <= $to; $d = $d->addDay()) $dates[] = $d->toDateString();
+        return $dates;
+    }
+    private function event(LeaveRequest $leave, User $actor, string $action, string $note): void
+    {
+        WorkflowEvent::query()->create(['leave_request_id'=>$leave->id, 'actor_id'=>$actor->id, 'action'=>$action,
+            'note'=>$note, 'payload'=>['status'=>$leave->status, 'version'=>$leave->version, 'schedule_backup'=>$leave->schedule_backup], 'created_at'=>now()]);
+    }
+}

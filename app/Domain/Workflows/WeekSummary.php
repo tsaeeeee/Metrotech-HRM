@@ -1,0 +1,61 @@
+<?php
+namespace App\Domain\Workflows;
+
+use App\Models\AttendanceSession;
+use App\Models\LeaveRequest;
+use App\Models\RosterDayMark;
+use App\Models\ShiftAssignment;
+use Carbon\CarbonImmutable;
+
+final class WeekSummary
+{
+    public function build(int $employeeId, int $teamId, string $week): array
+    {
+        $start = CarbonImmutable::parse($week, 'Asia/Jakarta')->startOfWeek();
+        $end = $start->addDays(6)->toDateString();
+        $shifts = ShiftAssignment::query()->with(['shiftTemplate', 'worksite'])->where('employee_id', $employeeId)
+            ->where('team_id', $teamId)->where('status', 'scheduled')
+            ->whereBetween('work_date', [$start->toDateString(), $end])->orderBy('work_date')->get()->keyBy(fn ($s) => $s->work_date->toDateString());
+        $sessions = AttendanceSession::query()->with(['punches'=>fn ($q) => $q->orderBy('id')])
+            ->whereIn('shift_assignment_id', $shifts->pluck('id'))->get()->keyBy('shift_assignment_id');
+        $leaves = LeaveRequest::query()->where('employee_id', $employeeId)->where('team_id', $teamId)
+            ->where('status', 'approved')->where('date_from', '<=', $end)->where('date_to', '>=', $start->toDateString())->orderBy('id')->get();
+        $marks = RosterDayMark::query()->where('employee_id', $employeeId)
+            ->whereBetween('work_date', [$start->toDateString(), $end])->get()->keyBy(fn ($m) => $m->work_date->toDateString());
+        $rows = [];
+        $readyAt = $start->addWeek();
+        foreach (range(0, 6) as $offset) {
+            $date = $start->addDays($offset)->toDateString();
+            $shift = $shifts->get($date);
+            $session = $shift ? $sessions->get($shift->id) : null;
+            $leave = $leaves->first(fn ($l) => $l->date_from->toDateString() <= $date && $l->date_to->toDateString() >= $date);
+            if ($shift && $shift->ends_at_utc->addHours(4)->greaterThan($readyAt)) $readyAt = $shift->ends_at_utc->addHours(4);
+            $flags = [];
+            if ($shift) {
+                if (!$session) $flags[] = 'Missing attendance';
+                elseif (!$session->clock_out_at_utc) $flags[] = 'Missing clock out';
+                elseif ($session->status !== 'valid') $flags[] = str_replace('_', ' ', $session->status);
+                foreach ($session?->punches ?? [] as $punch) {
+                    foreach ($punch->flags ?? [] as $flag) $flags[] = is_scalar($flag) ? (string) $flag : 'GPS review';
+                }
+            }
+            $rows[] = [
+                'date'=>$date, 'shift_id'=>$shift?->id, 'shift'=>$shift?->shiftTemplate?->code,
+                'site'=>$shift?->worksite?->name, 'timezone'=>$shift?->timezone ?? 'Asia/Jakarta',
+                'starts_at'=>$shift?->starts_at_utc->toIso8601String(), 'ends_at'=>$shift?->ends_at_utc->toIso8601String(),
+                'planned_minutes'=>$shift ? (int) (($shift->ends_at_utc->timestamp - $shift->starts_at_utc->timestamp) / 60) : 0,
+                'in'=>$session?->clock_in_at_utc?->toIso8601String(), 'out'=>$session?->clock_out_at_utc?->toIso8601String(),
+                'minutes'=>$session?->elapsed_minutes ?? 0,
+                'label'=>$leave ? LeaveRequest::TYPES[$leave->type] : ($shift ? 'Shift' : strtoupper($marks->get($date)?->mark ?? '—')),
+                'leave_id'=>$leave?->id, 'flags'=>array_values(array_unique($flags)),
+                'punches'=>$session?->punches->map(fn ($p) => [
+                    'id'=>$p->id, 'type'=>$p->punch_type, 'at'=>$p->recorded_at_utc->toIso8601String(),
+                    'latitude'=>$p->latitude, 'longitude'=>$p->longitude, 'accuracy_m'=>$p->accuracy_m,
+                    'distance_m'=>$p->distance_m, 'flags'=>$p->flags,
+                ])->all() ?? [],
+            ];
+        }
+        return ['rows'=>$rows, 'hash'=>hash('sha256', json_encode($rows, JSON_THROW_ON_ERROR)),
+            'ready'=>CarbonImmutable::now()->greaterThan($readyAt), 'ready_at'=>$readyAt];
+    }
+}

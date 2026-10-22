@@ -34,6 +34,17 @@ Route::post('/activate/{token}/switch', [ActivationController::class, 'switchAcc
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 Route::middleware(['auth', 'active.account'])->group(function (): void {
+    Route::middleware('role:employee,team_lead,hr_admin,executive')->group(function (): void {
+        Route::get('/timesheets', [\App\Http\Controllers\TimesheetController::class, 'index'])->name('timesheets.index');
+        Route::get('/timesheets/{employee}/{team}', [\App\Http\Controllers\TimesheetController::class, 'show'])->name('timesheets.show');
+        Route::post('/timesheets/{employee}/{team}', [\App\Http\Controllers\TimesheetController::class, 'transition'])->name('timesheets.transition');
+        Route::post('/timesheet-corrections/{timesheet}', [\App\Http\Controllers\TimesheetController::class, 'correct'])->name('timesheets.correct');
+        Route::get('/leave', [\App\Http\Controllers\LeaveController::class, 'index'])->name('leave.index');
+        Route::post('/leave', [\App\Http\Controllers\LeaveController::class, 'store'])->name('leave.store');
+        Route::get('/leave/{leave}', [\App\Http\Controllers\LeaveController::class, 'show'])->name('leave.show');
+        Route::post('/leave/{leave}', [\App\Http\Controllers\LeaveController::class, 'transition'])->name('leave.transition');
+    });
+
     Route::get('/my/profile', [MyScheduleController::class, 'profile'])
         ->middleware('role:employee,team_lead')->name('my.profile');
     Route::get('/my/schedule', [MyScheduleController::class, 'mine'])

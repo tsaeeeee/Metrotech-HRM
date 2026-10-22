@@ -72,3 +72,12 @@
         </a>
     @endif
 @endif
+
+
+<div class="nav-label">Requests & Reviews</div>
+<a href="{{ route('timesheets.index') }}" class="nav-link {{ request()->routeIs('timesheets.*') ? 'current' : '' }}" @if(request()->routeIs('timesheets.*')) aria-current="page" @endif>
+    @include('partials.icon', ['name'=>'clock']) <span>Timesheets</span>
+</a>
+<a href="{{ route('leave.index') }}" class="nav-link {{ request()->routeIs('leave.*') ? 'current' : '' }}" @if(request()->routeIs('leave.*')) aria-current="page" @endif>
+    @include('partials.icon', ['name'=>'calendar']) <span>Leave</span>
+</a>

@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
+<link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=1">
 <header class="page-header page-header-actions">
     <h1>{{ $title }}</h1>
     @if($type === 'team')
@@ -43,4 +44,9 @@
         </table>
     </div>
 </section>
+@if($leaves->isNotEmpty())
+<section class="panel wf-schedule-leave"><div class="panel-heading"><h2>Approved leave</h2></div>
+@foreach($leaves as $leave)<div class="wf-leave-row"><div>@if($type === 'team')<strong>{{ $leave->employee->full_name }} · </strong>@endif{{ \App\Models\LeaveRequest::TYPES[$leave->type] }}<span class="row-secondary">{{ $leave->date_from->format('d M') }} – {{ $leave->date_to->format('d M Y') }}</span></div><a href="{{ route('leave.show', $leave) }}">View leave</a></div>@endforeach
+</section>
+@endif
 @endsection

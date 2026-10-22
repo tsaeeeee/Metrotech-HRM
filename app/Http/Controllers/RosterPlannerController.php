@@ -74,6 +74,17 @@ class RosterPlannerController extends Controller
             $calendar[$key]['mark'] = $mark->mark;
         }
 
+        $leaves = \App\Models\LeaveRequest::query()->where('status', 'approved')->whereIn('employee_id', $employeeIds)
+            ->where('date_from', '<=', $end->toDateString())->where('date_to', '>=', $start->toDateString())->get();
+        foreach ($leaves as $leave) {
+            for ($day = $start; $day->lessThanOrEqualTo($end); $day = $day->addDay()) {
+                if ($day->toDateString() < $leave->date_from->toDateString() || $day->toDateString() > $leave->date_to->toDateString()) continue;
+                $key = $leave->employee_id.'|'.$day->toDateString();
+                $calendar[$key] ??= ['assignment'=>null, 'mark'=>null];
+                $calendar[$key]['leave'] = $leave;
+            }
+        }
+
         return view('scheduling.planner.index', [
             'title' => 'Schedule', 'start' => $start, 'end' => $end,
             'month' => $month, 'days' => range(1, $start->daysInMonth),
@@ -201,6 +212,7 @@ class RosterPlannerController extends Controller
             throw ValidationException::withMessages(['employee_id' => 'Employee is no longer active in this team. Refresh roster.']);
         }
         $day = $data['work_date'];
+        \App\Domain\Workflows\WorkflowGuard::schedule($employee->id, $day);
         if ($day < CarbonImmutable::today('Asia/Jakarta')->toDateString()) {
             throw ValidationException::withMessages(['work_date' => 'Past roster days cannot be edited.']);
         }

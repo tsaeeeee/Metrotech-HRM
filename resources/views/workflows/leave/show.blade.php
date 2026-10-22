@@ -1,0 +1,28 @@
+@extends('layouts.app')
+@section('content')
+<link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=1">
+<header class="page-header page-header-actions"><h1>{{ $leave->employee->full_name }}</h1><a class="button button-outline" href="{{ route('leave.index') }}">Leave</a></header>
+@include('workflows.alerts')
+<section class="panel wf-card">
+<div class="wf-toolbar"><strong>{{ \App\Models\LeaveRequest::TYPES[$leave->type] }}</strong><span class="status {{ $leave->status === 'approved' ? 'status-ok' : '' }}">{{ ucfirst($leave->status) }}</span></div>
+<p>{{ $leave->date_from->format('d M Y') }} – {{ $leave->date_to->format('d M Y') }} · {{ (int) $leave->date_from->diffInDays($leave->date_to) + 1 }} calendar days</p>
+<span class="row-secondary">{{ $leave->team->name }}</span><p class="wf-reason">{{ $leave->reason }}</p>
+@if($leave->status === 'approved')<span class="row-secondary">{{ count($leave->schedule_backup ?? []) }} shifts covered · Schedule updated</span>@endif
+</section>
+@php
+    $open = in_array($leave->status, ['pending','reviewed']);
+    $canCancel = ($open && ($own || auth()->user()->hasRole('hr_admin'))) || ($leave->status === 'approved' && ($owner || (auth()->user()->hasRole('hr_admin') && !$own)));
+@endphp
+@if(($open && ($reviewer || $owner)) || $canCancel)
+<form method="POST" action="{{ route('leave.transition', $leave) }}" class="panel wf-card wf-form">@csrf
+<input type="hidden" name="version" value="{{ $leave->version }}">
+<div class="field"><label for="leave-note">Note</label><textarea id="leave-note" name="note" maxlength="2000" placeholder="Required for rejection or cancellation">{{ old('note') }}</textarea></div>
+<div class="wf-actions">
+@if($reviewer && $leave->status === 'pending')<button class="button button-primary" name="action" value="review">Reviewed · Send to Executive</button>@endif
+@if($owner && $leave->status === 'reviewed')<button class="button button-primary" name="action" value="approve">Approve leave</button>@endif
+@if($open && ($reviewer || $owner))<button class="button button-outline" name="action" value="reject">Reject</button>@endif
+@if($canCancel)<button class="button button-outline" name="action" value="cancel">{{ $leave->status === 'approved' ? 'Cancel leave & restore shifts' : 'Withdraw request' }}</button>@endif
+</div></form>
+@endif
+@include('workflows.history', ['events'=>$leave->events])
+@endsection

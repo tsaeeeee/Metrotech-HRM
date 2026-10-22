@@ -37,6 +37,7 @@ class MyScheduleController extends Controller
             'title' => 'My Schedule',
             'weekStart' => $weekStart, 'shifts' => $shifts,
             'type' => 'personal', 'linked' => $employee !== null,
+            'leaves' => $this->leaves($request, $weekStart, false),
         ]);
     }
 
@@ -54,7 +55,17 @@ class MyScheduleController extends Controller
         return view('access.schedule', [
             'title' => 'Team Schedule', 'weekStart' => $weekStart,
             'shifts' => $shifts, 'type' => 'team', 'linked' => true,
+            'leaves' => $this->leaves($request, $weekStart, true),
         ]);
+    }
+
+    private function leaves(Request $request, CarbonImmutable $week, bool $team)
+    {
+        return \App\Models\LeaveRequest::query()->with(['employee','team'])->where('status', 'approved')
+            ->when($team, fn ($q) => $q->whereIn('team_id', $request->user()->leadTeams()->select('teams.id')),
+                fn ($q) => $q->where('employee_id', $request->user()->employee()->value('id') ?? 0))
+            ->where('date_from', '<=', $week->addDays(6)->toDateString())->where('date_to', '>=', $week->toDateString())
+            ->orderBy('date_from')->get();
     }
 
     private function week(Request $request): CarbonImmutable

@@ -102,6 +102,8 @@
         <a href="{{ route('dashboard') }}">Dashboard <span>↗</span></a>
         <a href="{{ route('attendance.index') }}">My Attendance <span>↗</span></a>
         <a href="{{ route('my.schedule') }}">My Schedule <span>↗</span></a>
+        <a href="{{ route('timesheets.index') }}">Timesheets <span>↗</span></a>
+        <a href="{{ route('leave.index') }}">Leave <span>↗</span></a>
         <a href="{{ route('my.profile') }}">My Profile <span>↗</span></a>
         @if(auth()->user()->hasRole('team_lead'))
             <a href="{{ route('team.schedule') }}">Team Schedule <span>↗</span></a>
@@ -115,4 +117,5 @@
 <script type="module" src="{{ asset('assets/attendance-capture.js') }}?v=4"></script>
 </body>
 </html>
+
 

@@ -49,6 +49,7 @@ final class ScheduleManager
             }
 
             $date = $data['work_date'];
+            \App\Domain\Workflows\WorkflowGuard::schedule($employee->id, $date);
             if ($date < CarbonImmutable::today('Asia/Jakarta')->format('Y-m-d')) {
                 $this->reject('work_date', 'Scheduling in the past is not supported in this POC.');
             }
@@ -119,7 +120,9 @@ final class ScheduleManager
     public function cancel(ShiftAssignment $assignment, int $actorId): void
     {
         DB::transaction(function () use ($assignment, $actorId): void {
+            Employee::query()->lockForUpdate()->findOrFail($assignment->employee_id);
             $locked = ShiftAssignment::query()->lockForUpdate()->findOrFail($assignment->id);
+            \App\Domain\Workflows\WorkflowGuard::schedule($locked->employee_id, $locked->work_date->toDateString());
 
             if (AttendanceSession::query()
                 ->where('shift_assignment_id', $locked->id)->exists()) {

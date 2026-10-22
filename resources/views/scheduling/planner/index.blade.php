@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
+<link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=1">
 <header class="page-header page-header-actions">
     <h1>Schedule</h1>
     <div class="roster-header-actions">
@@ -93,14 +94,15 @@
                                 $assignment = $entry['assignment'] ?? null;
                                 $scheduled = $assignment && $assignment->status === \App\Models\ShiftAssignment::SCHEDULED;
                                 $mark = $entry['mark'] ?? null;
-                                $code = $scheduled ? ($assignment->shiftTemplate?->code ?? 'SHIFT') : ($mark ? strtoupper($mark) : '—');
+                                $leave = $entry['leave'] ?? null;
+                                $code = $leave ? 'LEAVE' : ($scheduled ? ($assignment->shiftTemplate?->code ?? 'SHIFT') : ($mark ? strtoupper($mark) : '—'));
                                 $tone = match(strtoupper($code)) {
                                     'A1' => 'tone-a1', 'A2' => 'tone-a2', 'B1' => 'tone-b1',
-                                    'C1' => 'tone-c1', 'OFF' => 'tone-off', 'ONCALL' => 'tone-oncall',
+                                    'LEAVE' => 'tone-leave', 'C1' => 'tone-c1', 'OFF' => 'tone-off', 'ONCALL' => 'tone-oncall',
                                     default => $scheduled ? 'tone-other' : 'tone-empty'
                                 };
                                 $selectValue = $scheduled ? 'SHIFT_'.$assignment->shift_template_id : ($mark ? strtoupper($mark) : 'CLEAR');
-                                $editable = $canManage && $date >= now('Asia/Jakarta')->toDateString();
+                                $editable = !$leave && $canManage && $date >= now('Asia/Jakarta')->toDateString();
                             @endphp
                             <td class="planner-cell">
                                 @if($editable)
@@ -120,6 +122,8 @@
                                         aria-label="Edit {{ $employee->full_name }} on {{ $date }}: {{ $code }}">
                                         {{ $code }}
                                     </button>
+                                @elseif($leave)
+                                    <a class="planner-slot planner-readonly tone-leave" href="{{ route('leave.show', $leave) }}" title="{{ \App\Models\LeaveRequest::TYPES[$leave->type] }}">LEAVE</a>
                                 @else
                                     <span class="planner-slot planner-readonly {{ $tone }}" title="{{ $date }} · {{ $code }}">{{ $code }}</span>
                                 @endif
@@ -166,6 +170,7 @@
         @empty
             <span class="roster-subtitle">No shift roster entries. Create your A1/A2/B1/C1 codes in Shift Roster first.</span>
         @endforelse
+        <span class="planner-legend-item"><span class="planner-legend-code tone-leave">LEAVE</span> Approved leave · 0h</span>
         <span class="planner-legend-item"><span class="planner-legend-code tone-off">OFF</span> Day off · 0h</span>
         <span class="planner-legend-item"><span class="planner-legend-code tone-oncall">ONCALL</span> On-call label · 0h</span>
     </div>
@@ -400,3 +405,4 @@
 </script>
 @endif
 @endsection
+
