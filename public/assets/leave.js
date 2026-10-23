@@ -46,6 +46,7 @@
         async function load() {
             if (filling) return;
             lookup?.abort(); lookup = new AbortController(); const signal = lookup.signal;
+            allowance.querySelector('[type=submit]').disabled = false;
             field('version').value = 0;
             const type = field('type').value;
             set({entitlement: type === 'annual' ? 12 : field('type').selectedOptions[0].dataset.fixed || '', opening_used: 0, carryover: 0, legacy_reviewed: false, supporting_reference: ''});
@@ -79,6 +80,7 @@
         document.querySelectorAll('[data-new-allowance]').forEach(b => b.addEventListener('click', () => open({type: b.dataset.newAllowance})));
         field('type').addEventListener('change', () => {
             if (filling) return;
+            lookup?.abort(); allowance.querySelector('[type=submit]').disabled = false;
             set({version: 0, period_from: '', period_to: '', event_date: '', opening_used: 0, carryover: 0, legacy_reviewed: false, supporting_reference: '',
                 entitlement: field('type').value === 'annual' ? 12 : field('type').selectedOptions[0].dataset.fixed || ''});
             layout();
@@ -86,10 +88,13 @@
         ['employee_id', 'event_date'].forEach(name => field(name).addEventListener('change', load));
         field('period_from').addEventListener('change', () => {
             const from = field('period_from');
-            if (field('type').value === 'annual' && from.value && !from.readOnly) {
-                const [y, m, d] = from.value.split('-').map(Number);
-                const end = new Date(Date.UTC(y + 1, m - 1, Math.min(d, new Date(Date.UTC(y + 1, m, 0)).getUTCDate())));
-                end.setUTCDate(end.getUTCDate() - 1); field('period_to').value = end.toISOString().slice(0, 10); load();
+            if (field('type').value === 'annual' && !from.readOnly) {
+                if (from.value) {
+                    const [y, m, d] = from.value.split('-').map(Number);
+                    const end = new Date(Date.UTC(y + 1, m - 1, Math.min(d, new Date(Date.UTC(y + 1, m, 0)).getUTCDate())));
+                    end.setUTCDate(end.getUTCDate() - 1); field('period_to').value = end.toISOString().slice(0, 10);
+                } else field('period_to').value = '';
+                load();
             }
         });
         ['period_from', 'period_to'].forEach(name => field(name).addEventListener('change', () => {
