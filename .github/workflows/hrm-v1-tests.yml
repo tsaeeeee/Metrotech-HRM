@@ -48,11 +48,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Reproduce protected runtime backup directory
+        run: |
+          sudo install -d -m 0700 -o root -g root storage/backups
+          sudo touch storage/backups/build-context-sentinel.sqlite
+
       - name: Build isolated app image
         run: docker build -f Dockerfile.v1 -t metrotech-hrm-v1:ci .
 
       - name: Verify Laravel CLI in image
-        run: docker run --rm metrotech-hrm-v1:ci php artisan --version
+        run: |
+          docker run --rm metrotech-hrm-v1:ci php artisan --version
+          docker run --rm metrotech-hrm-v1:ci sh -c 'test ! -e /app/storage/backups'
+
 
       - name: Validate isolated HTTPS proxy configuration
         run: |
