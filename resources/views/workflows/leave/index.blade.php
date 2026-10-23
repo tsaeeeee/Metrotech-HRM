@@ -33,7 +33,7 @@
 @empty<tr><td colspan="5" class="table-empty">No leave requests.</td></tr>@endforelse
 </tbody></table></div></section><div class="wf-pagination">{{ $leaves->links() }}</div>
 @if($employees->isNotEmpty())
-<dialog id="leave-request" class="wf-dialog" aria-labelledby="leave-request-title" data-reopen="{{ $errors->any() && old('_form') === 'request' ? 'true' : 'false' }}">
+<dialog id="leave-request" class="wf-dialog" aria-labelledby="leave-request-title" data-reopen="{{ old('_form') === 'request' ? 'true' : 'false' }}">
 <div class="wf-dialog-head"><h2 id="leave-request-title">Request leave</h2><button type="button" class="button button-ghost" data-wf-close aria-label="Close request form">@include('partials.icon',['name'=>'close'])</button></div>
 <form method="POST" action="{{ route('leave.store') }}" class="wf-form" id="leave-request-form" data-preview="{{ route('leave.preview') }}">@csrf<input type="hidden" name="_form" value="request">
 @if(old('_form') === 'request')@include('workflows.alerts')@endif
@@ -51,7 +51,7 @@
 </form></dialog>
 @endif
 @if(auth()->user()->hasRole('hr_admin'))
-<dialog id="leave-allowance" class="wf-dialog" aria-labelledby="leave-allowance-title" data-reopen="{{ $errors->any() && old('_form') === 'allowance' ? 'true' : 'false' }}">
+<dialog id="leave-allowance" class="wf-dialog" aria-labelledby="leave-allowance-title" data-reopen="{{ old('_form') === 'allowance' ? 'true' : 'false' }}">
 <div class="wf-dialog-head"><h2 id="leave-allowance-title">Annual leave allowance</h2><button type="button" class="button button-ghost" data-wf-close aria-label="Close allowance form">@include('partials.icon',['name'=>'close'])</button></div>
 <form method="POST" action="{{ route('leave.allowance') }}" class="wf-form" id="leave-allowance-form">@csrf<input type="hidden" name="_form" value="allowance"><input type="hidden" name="version" value="{{ old('version',0) }}">
 @if(old('_form') === 'allowance')@include('workflows.alerts')@endif

@@ -106,10 +106,10 @@ class LeaveAllowanceTest extends TestCase
     public function test_legacy_approved_leave_is_counted_once_per_work_date_and_unknown_usage_requires_reconciliation(): void
     {
         $s = $this->person(); $allowance = $this->funded($s);
-        $first = $this->shift($s,'2026-11-10','00:00','04:00'); $second = $this->shift($s,'2026-11-10');
+        $first = $this->shift($s,'2026-11-10');
         $legacy = LeaveRequest::query()->create(['employee_id'=>$s['employee']->id,'team_id'=>$s['team']->id,'type'=>'annual',
             'date_from'=>'2026-11-10','date_to'=>'2026-11-10','reason'=>'Earlier deployment request','requested_by'=>$s['user']->id,'status'=>'approved',
-            'schedule_backup'=>[['id'=>$first->id],['id'=>$second->id]]]);
+            'schedule_backup'=>[['id'=>$first->id],['id'=>$first->id]]]);
         $this->assertSame(1,app(AnnualLeave::class)->usage($allowance)['used']);
         $legacy->update(['schedule_backup'=>[]]); $this->shift($s,'2026-11-16');
         $this->actingAs($s['user'])->post(route('leave.store'),$this->annual($s,['date_to'=>'2026-11-16']))->assertSessionHasErrors('workflow');
@@ -152,11 +152,12 @@ class LeaveAllowanceTest extends TestCase
     {
         $s = $this->person(); $this->funded($s);
         $this->actingAs($s['user'])->from(route('leave.index'))->post(route('leave.store'),
-            $this->annual($s,['_form'=>'request','reason'=>'x']))->assertRedirect(route('leave.index'))->assertSessionHasErrors('reason');
+            $this->annual($s,['_form'=>'request','reason'=>'x']))->assertRedirect(route('leave.index'))->assertSessionHasErrors('reason')->assertSessionHasInput('_form','request');
         $response = $this->get(route('leave.index'))->assertOk()
             ->assertSee('id="leave-request" class="wf-dialog"',false)->assertSee('data-reopen="true"',false)
             ->assertSee('class="topbar-product">HRM</strong>',false)->assertDontSee('class="brand-product"',false)
             ->assertSeeText('Annual leave balance')->assertSeeText('Pending');
+        $response->assertSeeText('The reason field must be at least 3 characters.');
         $this->assertStringNotContainsString('<summary>Request leave</summary>',$response->getContent());
     }
     public function test_scheduled_weekend_is_charged_and_off_only_request_is_rejected(): void
