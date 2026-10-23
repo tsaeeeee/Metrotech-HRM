@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('content')
-<link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=3">
+<link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=4">
 <header class="page-header page-header-actions"><h1>Leave</h1><div class="wf-actions">
 <button type="button" class="button button-outline" data-wf-open="leave-policy">Leave policy</button>
 @if($employees->isNotEmpty())<button type="button" class="button button-primary" data-wf-open="leave-request">Request leave</button>@endif
@@ -8,7 +8,16 @@
 @include('workflows.alerts')
 <section class="panel wf-balance-panel">
 <div class="wf-balance-heading"><h2>{{ $balanceType === 'annual' ? 'Annual leave balance' : 'Leave balance' }}</h2>
-<div class="wf-actions">@if(auth()->user()->hasRole('hr_admin'))<button type="button" class="button button-outline" data-new-allowance="{{ $balanceType }}">Set allowance</button>@endif</div><form method="GET" class="wf-balance-date"><input type="hidden" name="status" value="{{ request('status') }}"><label for="balance-type" class="visually-hidden">Type of leave</label><select id="balance-type" name="balance_type" onchange="this.form.requestSubmit()">@foreach(\App\Models\LeaveRequest::TYPES as $key=>$label)<option value="{{ $key }}" @selected($balanceType === $key)>{{ $label }}</option>@endforeach</select>@if($balanceType === 'annual')<label for="balance-date">As of</label>@endif<input id="balance-date" type="{{ $balanceType === 'annual' ? 'date' : 'hidden' }}" name="balance_date" value="{{ $balanceDate }}" required onchange="if(this.form.checkValidity()) this.form.requestSubmit()"><noscript><button class="button button-outline">View</button></noscript></form></div>
+<form method="GET" class="wf-balance-filters">
+<input type="hidden" name="status" value="{{ request('status') }}">
+<div class="field wf-type-filter"><label for="balance-type" class="visually-hidden">Type of leave</label><select id="balance-type" name="balance_type" onchange="this.form.requestSubmit()">@foreach(\App\Models\LeaveRequest::TYPES as $key=>$label)<option value="{{ $key }}" @selected($balanceType === $key)>{{ $label }}</option>@endforeach</select></div>
+@if($balanceType === 'annual')
+<div class="field wf-date-filter"><label for="balance-date">As of</label><input id="balance-date" type="date" name="balance_date" value="{{ $balanceDate }}" required onchange="if(this.form.checkValidity()) this.form.requestSubmit()"></div>
+@else
+<input type="hidden" name="balance_date" value="{{ $balanceDate }}">
+@endif
+<noscript><button class="button button-outline">View</button></noscript>
+</form></div>
 @if($balanceType === 'annual')
 <div class="table-scroll" tabindex="0" aria-label="Annual leave balances"><table class="module-table management-table wf-balances"><thead><tr><th>Employee</th><th>Period</th><th>Allowance</th><th>Used</th><th>Pending</th><th>Available</th>@if(auth()->user()->hasRole('hr_admin'))<th></th>@endif</tr></thead><tbody>
 @forelse($balances as $balance)
@@ -18,7 +27,7 @@
     $ready = $eligibleOn && $eligibleOn->toDateString() <= $balanceDate && $allowance && (!$usage['unknown'] || $allowance->legacy_reviewed);
     $edit = ['type'=>'annual','event_date'=>'','employee_id'=>$person->id,'version'=>$allowance?->version ?? 0,'period_from'=>$allowance?->period_from->toDateString() ?? '',
         'period_to'=>$allowance?->period_to->toDateString() ?? '', 'entitlement'=>$allowance?->entitlement ?? 12,'carryover'=>$allowance?->carryover ?? 0,
-        'opening_used'=>$allowance?->opening_used ?? 0,'legacy_reviewed'=>$allowance?->legacy_reviewed ?? false];
+        'opening_used'=>$allowance?->opening_used ?? 0,'legacy_reviewed'=>$allowance?->legacy_reviewed ?? false,'reconcile_required'=>($usage['unknown'] ?? 0) > 0];
 @endphp
 <tr><td><div class="wf-person"><strong>{{ $person->full_name }}</strong><span class="row-secondary">NIK {{ $person->employee_number }}</span></div></td>
 <td><div class="wf-person">@if($allowance)<span>{{ $allowance->period_from->format('d M Y') }} – {{ $allowance->period_to->format('d M Y') }}</span>@else<span class="row-secondary">Not configured</span>@endif
@@ -43,15 +52,15 @@
 <form method="POST" action="{{ route('leave.store') }}" class="wf-form" id="leave-request-form" data-preview="{{ route('leave.preview') }}">@csrf<input type="hidden" name="_form" value="request">
 @if(old('_form') === 'request')@include('workflows.alerts')@endif
 <div class="form-grid">
-<div class="field"><label for="leave-employee">Employee</label><select id="leave-employee" name="employee_id" required>@foreach($employees as $employee)<option value="{{ $employee->id }}" @selected((int) old('employee_id') === $employee->id)>{{ $employee->full_name }} · {{ $employee->employee_number }}</option>@endforeach</select></div>
-<div class="field"><label for="leave-type">Type</label><select id="leave-type" name="type" required>@foreach(\App\Models\LeaveRequest::TYPES as $key=>$label)<option value="{{ $key }}" data-rule="{{ json_encode(\App\Domain\Workflows\LeavePolicy::RULES[$key]) }}" @selected(old('type','annual') === $key)>{{ $label }}</option>@endforeach</select></div>
-<p class="wf-rule field-full" id="leave-rule" aria-live="polite"></p>
+<div class="field field-full"><label for="leave-employee">Employee</label><select id="leave-employee" name="employee_id" required>@foreach($employees as $employee)<option value="{{ $employee->id }}" @selected((int) old('employee_id') === $employee->id)>{{ $employee->full_name }} · {{ $employee->employee_number }}</option>@endforeach</select></div>
+<div class="field field-full"><label for="leave-type">Type of leave</label><select id="leave-type" name="type" required>@foreach(\App\Models\LeaveRequest::TYPES as $key=>$label)<option value="{{ $key }}" data-rule="{{ json_encode(\App\Domain\Workflows\LeavePolicy::RULES[$key]) }}" @selected(old('type','annual') === $key)>{{ $label }}</option>@endforeach</select></div>
+<details class="wf-inline-help field-full"><summary>View policy</summary><p class="wf-rule" id="leave-rule"></p></details>
+<div class="field field-full" data-event-field hidden><label for="leave-event">Event / case date</label><input id="leave-event" type="date" name="event_date" value="{{ old('event_date') }}"><span class="wf-rule">Use the same event date for split requests.</span></div>
 <div class="field"><label for="leave-from">From</label><input id="leave-from" type="date" name="date_from" value="{{ old('date_from') }}" required></div>
 <div class="field"><label for="leave-to">Through</label><input id="leave-to" type="date" name="date_to" value="{{ old('date_to') }}" required></div>
-<div class="field" data-event-field hidden><label for="leave-event">Event / case date</label><input id="leave-event" type="date" name="event_date" value="{{ old('event_date') }}"><span class="row-secondary">Reuse the same event date when splitting a request.</span></div>
-<div class="field field-full" data-reference-field hidden><label for="leave-reference">Supporting reference <span class="row-secondary">(if applicable)</span></label><input id="leave-reference" name="supporting_reference" value="{{ old('supporting_reference') }}" maxlength="255" placeholder="Document reference shared with HR; avoid medical details"></div>
-<p class="wf-rule field-full" id="leave-preview" role="status" hidden></p>
-<div class="field field-full"><label for="leave-reason">Reason</label><textarea id="leave-reason" name="reason" required minlength="3" maxlength="2000">{{ old('reason') }}</textarea></div>
+<p class="wf-balance-preview field-full" id="leave-preview" role="status" hidden></p>
+<div class="field field-full"><label for="leave-reason">Reason</label><textarea id="leave-reason" name="reason" rows="3" required minlength="3" maxlength="2000">{{ old('reason') }}</textarea></div>
+<details class="wf-form-extra field-full" data-reference-field hidden><summary>Supporting reference <span data-reference-optional>(optional)</span></summary><div class="field"><label for="leave-reference">Document reference</label><input id="leave-reference" name="supporting_reference" value="{{ old('supporting_reference') }}" maxlength="255" placeholder="Reference shared with HR"><span class="wf-rule">Avoid including medical details.</span></div></details>
 </div><div class="wf-dialog-actions"><button type="button" class="button button-outline" data-wf-close>Cancel</button><button id="leave-submit" class="button button-primary">Submit request</button></div>
 </form></dialog>
 @endif
@@ -61,18 +70,24 @@
 <form method="POST" action="{{ route('leave.allowance') }}" class="wf-form" id="leave-allowance-form" data-lookup="{{ route('leave.allowance.lookup') }}">@csrf<input type="hidden" name="_form" value="allowance"><input type="hidden" name="version" value="{{ old('version',0) }}">
 @if(old('_form') === 'allowance')@include('workflows.alerts')@endif
 <div class="form-grid">
-<div class="field"><label for="allowance-employee">Employee</label><select id="allowance-employee" name="employee_id" required>@foreach($employees as $employee)<option value="{{ $employee->id }}" @selected((int) old('employee_id') === $employee->id)>{{ $employee->full_name }} · {{ $employee->employee_number }}</option>@endforeach</select></div>
-<div class="field"><label for="allowance-type">Type of leave</label><select id="allowance-type" name="type" required>@foreach(\App\Models\LeaveRequest::TYPES as $key=>$label)<option value="{{ $key }}" data-fixed="{{ \App\Domain\Workflows\CaseLeave::FIXED[$key] ?? '' }}" data-unit="{{ \App\Domain\Workflows\CaseLeave::unit($key) }}" data-rule="{{ \App\Domain\Workflows\LeavePolicy::RULES[$key]['rule'] }}" @selected(old('type','annual') === $key)>{{ $label }}</option>@endforeach</select></div>
-<p class="wf-rule field-full" id="allowance-rule" role="status"></p>
-<div class="field field-full" data-case-field hidden><label for="allowance-event">Event / case date</label><input id="allowance-event" type="date" name="event_date" value="{{ old('event_date') }}"><span class="row-secondary">Use the same date for every request belonging to this event.</span></div>
-<div class="field"><label for="allowance-from">Allowance starts</label><input id="allowance-from" type="date" name="period_from" value="{{ old('period_from') }}" required></div>
-<div class="field"><label for="allowance-to">Allowance ends</label><input id="allowance-to" type="date" name="period_to" value="{{ old('period_to') }}" required></div>
-<div class="field"><label for="allowance-days" id="allowance-days-label">Entitlement · working days</label><input id="allowance-days" type="number" name="entitlement" min="12" max="366" value="{{ old('entitlement',12) }}" required></div>
-<div class="field" data-annual-only><label for="allowance-carried">Carryover</label><input id="allowance-carried" type="number" name="carryover" min="0" max="366" value="{{ old('carryover',0) }}" required></div>
-<div class="field field-full"><label for="allowance-used">Already used outside recorded requests</label><input id="allowance-used" type="number" name="opening_used" min="0" max="732" value="{{ old('opening_used',0) }}" required><span class="row-secondary">Exclude usage already counted from requests in this system.</span></div>
-<label class="wf-check field-full" data-annual-only><input type="checkbox" name="legacy_reviewed" value="1" @checked(old('legacy_reviewed'))><span>Earlier annual leave with missing roster data has been reconciled in the opening usage.</span></label>
-<div class="field field-full" data-case-field hidden><label for="allowance-reference">Medical / agreement reference (if applicable)</label><input id="allowance-reference" name="supporting_reference" maxlength="255" value="{{ old('supporting_reference') }}"></div>
-<div class="field field-full"><label for="allowance-reason">Reason / source of balance</label><textarea id="allowance-reason" name="reason" required minlength="3" maxlength="2000">{{ old('reason') }}</textarea></div>
+<div class="field field-full"><label for="allowance-employee">Employee</label><select id="allowance-employee" name="employee_id" required>@foreach($employees as $employee)<option value="{{ $employee->id }}" @selected((int) old('employee_id') === $employee->id)>{{ $employee->full_name }} · {{ $employee->employee_number }}</option>@endforeach</select></div>
+<div class="field field-full"><label for="allowance-type">Type of leave</label><select id="allowance-type" name="type" required>@foreach(\App\Models\LeaveRequest::TYPES as $key=>$label)<option value="{{ $key }}" data-fixed="{{ \App\Domain\Workflows\CaseLeave::FIXED[$key] ?? '' }}" data-unit="{{ \App\Domain\Workflows\CaseLeave::unit($key) }}" data-rule="{{ \App\Domain\Workflows\LeavePolicy::RULES[$key]['rule'] }}" @selected(old('type','annual') === $key)>{{ $label }}</option>@endforeach</select></div>
+<details class="wf-inline-help field-full"><summary>View policy</summary><p class="wf-rule" id="allowance-rule"></p></details>
+<p id="allowance-feedback" class="wf-rule wf-warning field-full" role="alert" hidden></p>
+<div class="field field-full" data-case-field hidden><label for="allowance-event">Event / case date</label><input id="allowance-event" type="date" name="event_date" value="{{ old('event_date') }}"><span class="wf-rule">Use the same date for every request in this event.</span></div>
+<div class="field"><label for="allowance-from">Period starts</label><input id="allowance-from" type="date" name="period_from" value="{{ old('period_from') }}" required></div>
+<div class="field"><label for="allowance-to">Period ends</label><input id="allowance-to" type="date" name="period_to" value="{{ old('period_to') }}" required></div>
+<div class="field field-full"><label for="allowance-days" id="allowance-days-label">Allowance · working days</label><input id="allowance-days" type="number" name="entitlement" min="12" max="366" value="{{ old('entitlement',12) }}" required></div>
+<details id="allowance-opening" class="wf-form-extra field-full" @if(old('_form') === 'allowance' && (old('carryover') || old('opening_used') || old('legacy_reviewed') || $errors->any())) open @endif>
+<summary>Opening balance adjustments</summary>
+<div class="form-grid">
+<div class="field" data-annual-only><label for="allowance-carried">Carried over (days)</label><input id="allowance-carried" type="number" name="carryover" min="0" max="366" value="{{ old('carryover',0) }}" required></div>
+<div class="field"><label for="allowance-used">Previously used (days)</label><input id="allowance-used" type="number" name="opening_used" min="0" max="732" value="{{ old('opening_used',0) }}" required></div>
+<p class="wf-rule field-full">Only enter usage outside this system. Recorded requests are counted automatically.</p>
+<label class="wf-check field-full" data-annual-only><input type="checkbox" name="legacy_reviewed" value="1" @checked(old('legacy_reviewed'))><span>Earlier leave without roster records is included in previously used days.</span></label>
+</div></details>
+<div class="field field-full"><label for="allowance-reason">Reason for setting this balance</label><textarea id="allowance-reason" name="reason" rows="3" required minlength="3" maxlength="2000">{{ old('reason') }}</textarea></div>
+<details id="allowance-support" class="wf-form-extra field-full" data-case-field hidden><summary>Supporting reference <span id="allowance-reference-optional">(optional)</span></summary><div class="field"><label for="allowance-reference">Medical / agreement reference</label><input id="allowance-reference" name="supporting_reference" maxlength="255" value="{{ old('supporting_reference') }}"></div></details>
 </div><div class="wf-dialog-actions"><button type="button" class="button button-outline" data-wf-close>Cancel</button><button type="submit" class="button button-primary">Save allowance</button></div></form>
 </dialog>
 @endif
@@ -80,5 +95,5 @@
 <div class="wf-policy-body" tabindex="0" aria-label="Leave policy list"><table class="wf-policy-table"><thead><tr><th>Leave</th><th>Entitlement / basis</th></tr></thead><tbody>@foreach(\App\Domain\Workflows\LeavePolicy::RULES as $key=>$rule)<tr><td>{{ \App\Models\LeaveRequest::TYPES[$key] }}</td><td>{{ $rule['rule'] }}<span class="row-secondary">{{ $rule['basis'] }}</span></td></tr>@endforeach</tbody></table>
 <p class="wf-rule">Statutory references are minimum rights, not caps on better company benefits. HR verifies event dates, supporting documents and company terms. Annual periods and carryover follow company policy.</p>
 <p class="wf-policy-sources"><a href="https://jdih.kemnaker.go.id/asset/data_puu/2023UU06_Naker.pdf" target="_blank" rel="noopener">UU 6/2023</a> · <a href="https://jdih.kemnaker.go.id/asset/data_puu/peraturan_file_13.pdf" target="_blank" rel="noopener">UU 13/2003</a> · <a href="https://peraturan.bpk.go.id/Download/349268/UU%20Nomor%204%20Tahun%202024.pdf" target="_blank" rel="noopener">UU 4/2024</a></p></div></dialog>
-<script defer src="{{ asset('assets/leave.js') }}?v=2"></script>
+<script defer src="{{ asset('assets/leave.js') }}?v=3"></script>
 @endsection

@@ -4,6 +4,9 @@
     document.querySelectorAll('[data-wf-open]').forEach(b => b.addEventListener('click', () => show(b.dataset.wfOpen)));
     document.querySelectorAll('[data-wf-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
     document.querySelectorAll('.wf-dialog').forEach(dialog => {
+        dialog.addEventListener('invalid', e => {
+            for (let detail = e.target.closest('details'); detail; detail = detail.parentElement.closest('details')) detail.open = true;
+        }, true);
         dialog.addEventListener('click', e => {
             if (e.target !== dialog) return;
             const r = dialog.getBoundingClientRect();
@@ -14,6 +17,10 @@
     const allowance = document.getElementById('leave-allowance-form');
     if (allowance) {
         const field = name => allowance.elements.namedItem(name);
+        const feedback = document.getElementById('allowance-feedback');
+        const opening = document.getElementById('allowance-opening');
+        const support = document.getElementById('allowance-support');
+        const showOpening = needed => { opening.open = Boolean(needed || Number(field('carryover').value) || Number(field('opening_used').value) || field('legacy_reviewed').checked); };
         let filling = false, lookup;
         const set = data => {
             filling = true;
@@ -40,13 +47,16 @@
             });
             field('entitlement').min = annual ? 12 : option.dataset.fixed || 1;
             field('supporting_reference').required = type === 'miscarriage';
-            document.getElementById('allowance-days-label').textContent = `Entitlement · ${annual ? 'working' : option.dataset.unit} days`;
+            if (!annual && (medical || field('supporting_reference').value)) support.open = true;
+            document.getElementById('allowance-reference-optional').hidden = type === 'miscarriage';
+            document.getElementById('allowance-days-label').textContent = `Allowance · ${annual ? 'working' : option.dataset.unit} days`;
             document.getElementById('allowance-rule').textContent = option.dataset.rule;
         }
         async function load() {
             if (filling) return;
             lookup?.abort(); lookup = new AbortController(); const signal = lookup.signal;
             allowance.querySelector('[type=submit]').disabled = false;
+            feedback.hidden = true; opening.open = false; support.open = false;
             field('version').value = 0;
             const type = field('type').value;
             set({entitlement: type === 'annual' ? 12 : field('type').selectedOptions[0].dataset.fixed || '', opening_used: 0, carryover: 0, legacy_reviewed: false, supporting_reference: ''});
@@ -62,9 +72,9 @@
                 if (!response.ok) throw new Error();
                 const data = await response.json();
                 if (!signal.aborted && data.allowance) set(data.allowance);
-                if (!signal.aborted) { layout(); loaded = true; }
+                if (!signal.aborted) { layout(); showOpening(false); loaded = true; }
             } catch (e) {
-                if (e.name !== 'AbortError') document.getElementById('allowance-rule').textContent = 'Unable to load existing allowance. Close and reopen this form before saving.';
+                if (e.name !== 'AbortError') { feedback.textContent = 'Unable to load existing allowance. Close and reopen this form before saving.'; feedback.hidden = false; }
                 return;
             } finally {
                 if (!signal.aborted) allowance.querySelector('[type=submit]').disabled = !loaded;
@@ -72,15 +82,17 @@
         }
         function open(data) {
             lookup?.abort(); allowance.reset(); allowance.querySelector('[type=submit]').disabled = false;
+            feedback.hidden = true; allowance.querySelectorAll('details').forEach(detail => detail.open = false);
             set({version: 0, period_from: '', period_to: '', event_date: '', opening_used: 0, carryover: 0, legacy_reviewed: false, reason: '', supporting_reference: '', ...data});
             if (!('entitlement' in data)) field('entitlement').value = data.type === 'annual' ? 12 : field('type').selectedOptions[0].dataset.fixed || '';
-            layout(); show('leave-allowance');
+            layout(); showOpening(data.reconcile_required); show('leave-allowance');
         }
         document.querySelectorAll('[data-allowance]').forEach(b => b.addEventListener('click', () => open(JSON.parse(b.dataset.allowance))));
         document.querySelectorAll('[data-new-allowance]').forEach(b => b.addEventListener('click', () => open({type: b.dataset.newAllowance})));
         field('type').addEventListener('change', () => {
             if (filling) return;
             lookup?.abort(); allowance.querySelector('[type=submit]').disabled = false;
+            feedback.hidden = true; opening.open = false; support.open = false;
             set({version: 0, period_from: '', period_to: '', event_date: '', opening_used: 0, carryover: 0, legacy_reviewed: false, supporting_reference: '',
                 entitlement: field('type').value === 'annual' ? 12 : field('type').selectedOptions[0].dataset.fixed || ''});
             layout();
@@ -109,7 +121,7 @@
     const field = name => form.elements.namedItem(name);
     const preview = document.getElementById('leave-preview');
     const submit = document.getElementById('leave-submit');
-    let controller;
+    let controller, referenceType;
     async function update() {
         controller?.abort(); submit.disabled = false;
         const type = field('type').value, annual = type === 'annual';
@@ -117,11 +129,15 @@
         document.getElementById('leave-rule').textContent = rule.rule;
         form.querySelector('[data-event-field]').hidden = annual;
         field('event_date').required = rule.event; field('event_date').disabled = annual;
-        form.querySelector('[data-reference-field]').hidden = annual;
+        const reference = form.querySelector('[data-reference-field]');
+        reference.hidden = annual;
+        if (referenceType !== type) reference.open = type === 'miscarriage' || Boolean(field('supporting_reference').value);
+        referenceType = type;
+        form.querySelector('[data-reference-optional]').hidden = type === 'miscarriage';
         field('supporting_reference').disabled = annual; field('supporting_reference').required = type === 'miscarriage';
         field('date_to').min = field('date_from').value; preview.hidden = false;
         if (!field('date_from').value || !field('date_to').value || field('date_to').value < field('date_from').value || (rule.event && !field('event_date').value)) {
-            preview.textContent = 'Select dates and the event / case date to check the remaining entitlement.'; return;
+            preview.hidden = true; preview.textContent = ''; return;
         }
         preview.textContent = 'Checking entitlement…'; submit.disabled = true;
         controller = new AbortController(); const signal = controller.signal;
