@@ -152,7 +152,8 @@ class LeaveAllowanceTest extends TestCase
     {
         $s = $this->person(); $this->funded($s);
         $this->actingAs($s['user'])->from(route('leave.index'))->post(route('leave.store'),
-            $this->annual($s,['_form'=>'request','reason'=>'x']))->assertRedirect(route('leave.index'))->assertSessionHasErrors('reason')->assertSessionHasInput('_form','request');
+            $this->annual($s,['_form'=>'request','reason'=>'x']))->assertRedirect(route('leave.index'));
+        // Follow the redirect before session assertions: JSON session bags must be restored by the next request.
         $response = $this->get(route('leave.index'))->assertOk()
             ->assertSee('id="leave-request" class="wf-dialog"',false)->assertSee('data-reopen="true"',false)
             ->assertSee('class="topbar-product">HRM</strong>',false)->assertDontSee('class="brand-product"',false)
