@@ -58,7 +58,13 @@
 <details class="wf-correction" @if(old('action')==='request_change') open @endif><summary>Request an attendance change</summary>
 <form method="POST" action="{{ route('timesheets.transition',[$employee,$team]) }}" class="wf-form">@csrf
 <input type="hidden" name="action" value="request_change"><input type="hidden" name="week" value="{{ $week->toDateString() }}"><input type="hidden" name="version" value="{{ $sheet?->version ?? 0 }}"><input type="hidden" name="correction_revision" value="{{ $sheet?->corrections->max('id') ?? 0 }}"><input type="hidden" name="source_hash" value="{{ $summary['hash'] }}">
-<div class="field"><label for="change-date">Shift date</label><select id="change-date" name="work_date" required>@foreach($rows as $row)@if($row['shift_id'])<option value="{{ $row['date'] }}" @selected(old('work_date')===$row['date'])>{{ \Carbon\CarbonImmutable::parse($row['date'])->format('D, d M') }} · {{ $row['timezone'] }}</option>@endif@endforeach</select></div>
+<div class="field"><label for="change-date">Shift date</label><select id="change-date" name="work_date" required>
+@foreach($rows as $row)
+    @if($row['shift_id'])
+        <option value="{{ $row['date'] }}" @selected(old('work_date')===$row['date'])>{{ \Carbon\CarbonImmutable::parse($row['date'])->format('D, d M') }} · {{ $row['timezone'] }}</option>
+    @endif
+@endforeach
+</select></div>
 <div class="field"><label for="change-reason">Reason</label><textarea id="change-reason" name="reason" required minlength="3" maxlength="2000">{{ old('action')==='request_change' ? old('reason') : '' }}</textarea></div>
 <div class="form-grid"><div class="field"><label for="change-in">Proposed clock in (optional)</label><input id="change-in" type="datetime-local" name="proposed_in" value="{{ old('proposed_in') }}"></div><div class="field"><label for="change-out">Proposed clock out (optional)</label><input id="change-out" type="datetime-local" name="proposed_out" value="{{ old('proposed_out') }}"></div></div>
 <span class="row-secondary">Use the shift timezone. Leave both times blank to explain the recorded hours.</span><button class="button button-outline" @disabled(!$summary['ready'])>Save change request</button></form></details></section>
