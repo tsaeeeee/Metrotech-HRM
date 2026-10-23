@@ -64,6 +64,10 @@
                     </select>
                 </div>
             </div>
+            <div class="field">
+                <label for="employment_started_on">Employment start date</label>
+                <input type="date" id="employment_started_on" name="employment_started_on" max="{{ now('Asia/Jakarta')->toDateString() }}" value="{{ old('employment_started_on', $employee->employment_started_on?->toDateString()) }}">
+            </div>
             <div class="field field-full">
                 <label for="is_active">Status</label>
                 <div class="toggle-row">

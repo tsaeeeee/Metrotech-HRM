@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-<link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=1">
+<link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=2">
 <header class="page-header page-header-actions">
     <h1>Schedule</h1>
     <div class="roster-header-actions">

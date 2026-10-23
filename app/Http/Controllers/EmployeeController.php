@@ -77,6 +77,7 @@ class EmployeeController extends Controller
 
         DB::transaction(function () use ($employee, $data, $teamId): void {
             $locked = Employee::query()->lockForUpdate()->findOrFail($employee->id);
+            if (array_key_exists('employment_started_on',$data)) \App\Domain\Workflows\AllowanceManager::guardEmploymentDate($locked,$data['employment_started_on']);
             $before = $locked->getAttributes();
             $login = $locked->user()->lockForUpdate()->first();
             if ($login) {
@@ -143,6 +144,7 @@ class EmployeeController extends Controller
             'position_id' => ['required', 'integer', Rule::exists('positions', 'id')],
             'team_id' => ['nullable', 'integer', Rule::exists('teams', 'id')],
             'is_active' => ['required', 'boolean'],
+            'employment_started_on'=>['nullable','date_format:Y-m-d','before_or_equal:today'],
         ]);
 
         $position = Position::query()->with('department')->findOrFail($data['position_id']);

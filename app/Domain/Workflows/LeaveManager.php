@@ -22,13 +22,17 @@ final class LeaveManager
             if (!$employee->is_active || !$team?->is_active) WorkflowGuard::reject('An active employee and team are required.');
             $start = CarbonImmutable::parse($data['date_from'], 'Asia/Jakarta');
             $end = CarbonImmutable::parse($data['date_to'], 'Asia/Jakarta');
-            if ($end->lessThan($start) || $start->diffInDays($end) > 89 || $start->lessThan(CarbonImmutable::today('Asia/Jakarta')->subDays(90))) WorkflowGuard::reject('Choose a range of up to 90 calendar days, starting no more than 90 days ago.');
+            if ($end->lessThan($start) || $start->diffInDays($end) > ($data['type'] === 'annual' ? 89 : 365) || $start->lessThan(CarbonImmutable::today('Asia/Jakarta')->subDays(90))) WorkflowGuard::reject('Choose up to 90 calendar days for annual leave or 366 for other leave, starting no more than 90 days ago.');
             if (LeaveRequest::query()->where('employee_id', $employee->id)->whereIn('status', ['pending','reviewed','approved'])
                 ->whereDate('date_from', '<=', $data['date_to'])->whereDate('date_to', '>=', $data['date_from'])->exists()) WorkflowGuard::reject('An active leave request overlaps these dates.');
             foreach ($this->dates($data['date_from'], $data['date_to']) as $date) WorkflowGuard::period($employee->id, $date);
+            LeavePolicy::validate($data);
+            $annual = $data['type'] === 'annual' ? app(AnnualLeave::class)->check($employee,$data['date_from'],$data['date_to']) : null;
             $leave = LeaveRequest::query()->create([
                 'employee_id'=>$employee->id, 'team_id'=>$team->id, 'type'=>$data['type'],
                 'date_from'=>$data['date_from'], 'date_to'=>$data['date_to'], 'reason'=>$data['reason'], 'requested_by'=>$actor->id, 'status'=>'pending', 'version'=>1,
+                'annual_work_dates'=>$annual['dates'] ?? null, 'event_date'=>$data['event_date'] ?? null,
+                'supporting_reference'=>$data['supporting_reference'] ?? null,
             ]);
             $this->event($leave, $actor, 'requested', $data['reason']);
             return $leave;
@@ -50,6 +54,12 @@ final class LeaveManager
                 abort_unless($reviewer, 403);
                 if ($leave->status !== 'pending') WorkflowGuard::reject('Only pending requests can be reviewed.');
                 $this->teamUnchanged($employee, $leave);
+                if (LeavePolicy::needsVerification($leave->type) && !($data['basis_verified'] ?? false)) WorkflowGuard::reject('Confirm the event, duration and supporting basis before sending this request for approval.');
+                if ($leave->type === 'annual') {
+                    $annual = app(AnnualLeave::class)->check($employee,$leave->date_from->toDateString(),$leave->date_to->toDateString(),$leave);
+                    $leave->annual_work_dates = $annual['dates'];
+                }
+                $leave->basis_verified = (bool) ($data['basis_verified'] ?? false);
                 $leave->status = 'reviewed';
                 $leave->reviewed_by = $actor->id;
             } elseif ($action === 'approve') {
@@ -61,6 +71,11 @@ final class LeaveManager
                     ->whereDate('work_date', '>=', $leave->date_from->toDateString())->whereDate('work_date', '<=', $leave->date_to->toDateString())->exists()) WorkflowGuard::reject('Attendance already exists on these dates. Resolve the attendance exception instead of replacing it with leave.');
                 $shifts = ShiftAssignment::query()->where('employee_id', $employee->id)->where('status', 'scheduled')
                     ->whereDate('work_date', '>=', $leave->date_from->toDateString())->whereDate('work_date', '<=', $leave->date_to->toDateString())->orderBy('id')->lockForUpdate()->get();
+                if ($leave->type === 'annual') {
+                    $annual = app(AnnualLeave::class)->check($employee,$leave->date_from->toDateString(),$leave->date_to->toDateString(),$leave);
+                    $leave->annual_work_dates = $annual['dates'];
+                }
+                if (LeavePolicy::needsVerification($leave->type) && !$leave->basis_verified) WorkflowGuard::reject('The reviewer must verify the event and leave basis first.');
                 $backup = [];
                 foreach ($shifts as $shift) {
                     if ((int) $shift->team_id !== (int) $leave->team_id) WorkflowGuard::reject('The roster contains another team. Ask HR to reconcile the team assignment first.');
@@ -119,6 +134,6 @@ final class LeaveManager
     private function event(LeaveRequest $leave, User $actor, string $action, string $note): void
     {
         WorkflowEvent::query()->create(['leave_request_id'=>$leave->id, 'actor_id'=>$actor->id, 'action'=>$action,
-            'note'=>$note, 'payload'=>['status'=>$leave->status, 'version'=>$leave->version, 'schedule_backup'=>$leave->schedule_backup], 'created_at'=>now()]);
+            'note'=>$note, 'payload'=>['status'=>$leave->status, 'version'=>$leave->version, 'schedule_backup'=>$leave->schedule_backup, 'annual_work_dates'=>$leave->annual_work_dates, 'basis_verified'=>$leave->basis_verified], 'created_at'=>now()]);
     }
 }

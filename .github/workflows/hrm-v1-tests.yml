@@ -37,6 +37,7 @@ jobs:
           node --check public/assets/attendance-trend.js
           node --check public/assets/attendance-evidence.js
           node --check public/assets/worksite-map.js
+          node --check public/assets/leave.js
 
       - name: Run Laravel feature tests
         run: php artisan test

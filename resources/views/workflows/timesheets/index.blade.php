@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('content')
-<link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=1">
+<link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=2">
 <header class="page-header"><h1>Timesheets</h1></header>
 @include('workflows.alerts')
 @if($queue->isNotEmpty())
@@ -24,7 +24,7 @@
 <section class="panel"><div class="table-scroll" tabindex="0" aria-label="Weekly timesheets">
 <table class="module-table management-table"><thead><tr><th>Employee</th><th>Team</th><th>Status</th><th></th></tr></thead><tbody>
 @forelse($items as $item)
-<tr><td><strong>{{ $item['employee']->full_name }}</strong><span class="row-secondary">{{ $item['employee']->employee_number }}</span></td><td>{{ $item['team']->name }}</td>
+<tr><td><div class="wf-person"><strong>{{ $item['employee']->full_name }}</strong><span class="row-secondary">NIK {{ $item['employee']->employee_number }}</span></div></td><td>{{ $item['team']->name }}</td>
 <td><span class="status {{ $item['sheet']?->status === 'approved' ? 'status-ok' : '' }}">{{ ucfirst($item['sheet']?->status ?? 'Unsubmitted') }}</span></td>
 <td><a class="button button-outline" href="{{ route('timesheets.show', [$item['employee'], $item['team'], 'week'=>$week->toDateString()]) }}">Open week</a></td></tr>
 @empty<tr><td colspan="4" class="table-empty">No employees or records in your scope.</td></tr>@endforelse

@@ -41,6 +41,8 @@ Route::middleware(['auth', 'active.account'])->group(function (): void {
         Route::post('/timesheet-corrections/{timesheet}', [\App\Http\Controllers\TimesheetController::class, 'correct'])->name('timesheets.correct');
         Route::get('/leave', [\App\Http\Controllers\LeaveController::class, 'index'])->name('leave.index');
         Route::post('/leave', [\App\Http\Controllers\LeaveController::class, 'store'])->name('leave.store');
+        Route::get('/leave-preview', [\App\Http\Controllers\LeaveController::class, 'preview'])->name('leave.preview');
+        Route::post('/leave-allowances', [\App\Http\Controllers\LeaveController::class, 'allowance'])->middleware('role:hr_admin')->name('leave.allowance');
         Route::get('/leave/{leave}', [\App\Http\Controllers\LeaveController::class, 'show'])->name('leave.show');
         Route::post('/leave/{leave}', [\App\Http\Controllers\LeaveController::class, 'transition'])->name('leave.transition');
     });

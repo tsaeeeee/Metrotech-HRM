@@ -34,10 +34,10 @@ class LeaveWorkflowTest extends TestCase
         $this->assertDatabaseCount('shift_assignments',1);
         $this->assertDatabaseCount('workflow_events',3);
         $summary = app(WeekSummary::class)->build($s['employee']->id,$s['team']->id,'2026-11-16');
-        $this->assertSame('Annual leave',$summary['rows'][0]['label']);
+        $this->assertSame('Permission',$summary['rows'][0]['label']);
         $this->assertSame([], $summary['rows'][0]['flags']);
         $this->assertSame(0,collect($summary['rows'])->sum('minutes'));
-        $this->actingAs($s['user'])->get(route('my.schedule',['week'=>'2026-11-16']))->assertOk()->assertSeeText('Approved leave')->assertSeeText('Annual leave');
+        $this->actingAs($s['user'])->get(route('my.schedule',['week'=>'2026-11-16']))->assertOk()->assertSeeText('Approved leave')->assertSeeText('Permission');
         $this->actingAs($this->role('hr_admin'))->get(route('roster-planner.index',['month'=>'2026-11']))->assertOk()->assertSee('tone-leave')->assertSee(route('leave.show',$leave));
         $this->actingAs($s['user'])->get(route('leave.show',$leave))->assertOk()->assertSeeText('2 calendar days');
     }
@@ -112,7 +112,7 @@ class LeaveWorkflowTest extends TestCase
     {
         $s = $this->person(); $hr = $this->role('hr_admin');
         $this->actingAs($hr)->get(route('leave.index'))->assertOk()->assertSeeText('Request leave');
-        $this->post(route('leave.store'),$this->leavePayload($s,['date_to'=>'2027-05-01']))->assertSessionHasErrors('workflow');
+        $this->post(route('leave.store'),$this->leavePayload($s,['date_to'=>'2027-12-01']))->assertSessionHasErrors('workflow');
         $this->post(route('leave.store'),$this->leavePayload($s))->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame($hr->id,LeaveRequest::query()->sole()->requested_by);
     }

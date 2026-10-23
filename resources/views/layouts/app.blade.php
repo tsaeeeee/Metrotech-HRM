@@ -20,7 +20,6 @@
             <div class="sidebar-head">
                 <a href="{{ route('dashboard') }}" class="brand" aria-label="Metrotech HRM Dashboard">
                     <img src="{{ asset('assets/metrotech-logo.png') }}" alt="Metrotech" class="brand-logo">
-                    <span class="brand-product">HRM</span>
                 </a>
                 <span class="brand-caption">People & Operations</span>
             </div>
@@ -38,7 +37,7 @@
                 <div class="topbar-inner">
                     <div class="topbar-heading">
                         <div class="topbar-eyebrow">METROTECH / HUMAN RESOURCES</div>
-                        <strong>{{ $title ?? 'Dashboard' }}</strong>
+                        <strong class="topbar-product">HRM</strong>
                     </div>
                     <div class="topbar-right">
                         @if(in_array($role, [\App\Support\Roles::HR_ADMIN, \App\Support\Roles::EXECUTIVE], true))

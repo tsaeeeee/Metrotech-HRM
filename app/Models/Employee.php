@@ -10,12 +10,12 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Employee extends Model
 {
     protected $fillable = [
-        'employee_number', 'full_name', 'work_email', 'position_id', 'is_active',
+        'employee_number', 'full_name', 'work_email', 'position_id', 'is_active', 'employment_started_on',
     ];
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return ['is_active' => 'boolean', 'employment_started_on'=>'immutable_date'];
     }
 
     public function position(): BelongsTo

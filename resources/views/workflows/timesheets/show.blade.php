@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('content')
-<link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=1">
+<link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=2">
 <header class="page-header page-header-actions"><h1>{{ $employee->full_name }}</h1><a class="button button-outline" href="{{ route('timesheets.index', ['week'=>$week->toDateString()]) }}">Timesheets</a></header>
 @include('workflows.alerts')
 @php

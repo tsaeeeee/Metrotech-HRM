@@ -53,7 +53,7 @@ trait WorkflowFixtures
     private function weekUrl(array $s): string { return route('timesheets.transition', [$s['employee'],$s['team']]); }
     private function leavePayload(array $s, array $extra = []): array
     {
-        return [...['employee_id'=>$s['employee']->id,'type'=>'annual','date_from'=>'2026-11-16','date_to'=>'2026-11-17','reason'=>'Family event'],...$extra];
+        return [...['employee_id'=>$s['employee']->id,'type'=>'permission','date_from'=>'2026-11-16','date_to'=>'2026-11-17','reason'=>'Family event'],...$extra];
     }
     private function leaveAction($user, $leave, string $action, array $extra = [])
     {
