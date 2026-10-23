@@ -1,13 +1,14 @@
 @extends('layouts.app')
 @section('content')
-<link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=2">
+<link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=3">
 <header class="page-header page-header-actions"><h1>{{ $employee->full_name }}</h1><a class="button button-outline" href="{{ route('timesheets.index', ['week'=>$week->toDateString()]) }}">Timesheets</a></header>
 @include('workflows.alerts')
 @php
     $status = $sheet?->status ?? 'unsubmitted';
-    $canReturn = ($reviewer && in_array($status, ['unsubmitted','returned','reopened'])) || ($owner && $status === 'pending');
-    $latestCorrections = $sheet?->corrections->where('return_version', $sheet->version)->keyBy(fn($c) => $c->work_date->toDateString()) ?? collect();
+    $canReturn = ($reviewer && in_array($status, ['unsubmitted','submitted','returned','reopened'])) || ($owner && $status === 'pending');
+    $latestCorrections = $sheet?->corrections->where('return_version', $sheet->correction_cycle ?? $sheet->version)->keyBy(fn($c) => $c->work_date->toDateString()) ?? collect();
 @endphp
+<p class="wf-flow">Employee <span aria-hidden="true">→</span> Team Lead / HR <span aria-hidden="true">→</span> Executive</p>
 <div class="wf-toolbar"><strong>{{ $week->format('d M') }} – {{ $week->addDays(6)->format('d M Y') }} · {{ $team->name }}</strong><span class="status {{ $status === 'approved' ? 'status-ok' : '' }}">{{ ucfirst($status) }}</span></div>
 @if(!$summary['ready'])<div class="message warning">Week open until {{ $summary['ready_at']->setTimezone('Asia/Jakarta')->format('d M H:i') }} WIB.</div>@endif
 @if($sheet && $sheet->source_hash !== $summary['hash'])<div class="message warning">Source records changed since the last review. Review the current records before resubmitting.</div>@endif
@@ -33,13 +34,13 @@
 </td></tr>
 @endforeach
 </tbody></table></div></section>
-@if($status === 'returned')
+@if($sheet && $sheet->returned_dates)
 <section class="panel wf-card"><h2>Returned dates</h2>
 @foreach($sheet->returned_dates as $date)
 @php $row = collect($rows)->firstWhere('date', $date); $proposal = $latestCorrections->get($date); @endphp
 <div class="wf-correction"><strong>{{ \Carbon\CarbonImmutable::parse($date)->format('D, d M') }} · {{ $row['timezone'] }}</strong>
 @if($proposal)<p>{{ $proposal->reason }}</p><span class="row-secondary">Proposed by {{ $proposal->actor?->name }}@if($proposal->proposed_in_utc) · {{ $proposal->proposed_in_utc->setTimezone($row['timezone'])->format('d M H:i') }} → {{ $proposal->proposed_out_utc->setTimezone($row['timezone'])->format('d M H:i') }}@else · Keep recorded hours @endif</span>@else<span class="row-secondary">Awaiting explanation</span>@endif
-@if($canCorrect)<details @if(!$proposal) open @endif><summary>{{ $proposal ? 'Revise correction' : 'Add correction' }}</summary>
+@if($canCorrect && $status === 'returned')<details @if(!$proposal) open @endif><summary>{{ $proposal ? 'Revise correction' : 'Add correction' }}</summary>
 <form method="POST" action="{{ route('timesheets.correct', $sheet) }}" class="wf-form">@csrf
 <input type="hidden" name="version" value="{{ $sheet->version }}"><input type="hidden" name="work_date" value="{{ $date }}">
 <div class="field"><label for="reason-{{ $date }}">Explanation</label><textarea id="reason-{{ $date }}" name="reason" required minlength="3" maxlength="2000">{{ old('work_date') === $date ? old('reason') : '' }}</textarea></div>
@@ -50,7 +51,19 @@
 </div>@endforeach
 </section>
 @endif
-@if(($reviewer && in_array($status, ['unsubmitted','returned','reopened'])) || ($owner && in_array($status, ['pending','approved'])))
+@if($own && in_array($status,['unsubmitted','returned','reopened'],true))
+<section class="panel wf-card">
+<div class="wf-toolbar"><strong>My weekly submission</strong><form method="POST" action="{{ route('timesheets.transition',[$employee,$team]) }}">@csrf
+<input type="hidden" name="week" value="{{ $week->toDateString() }}"><input type="hidden" name="version" value="{{ $sheet?->version ?? 0 }}"><input type="hidden" name="correction_revision" value="{{ $sheet?->corrections->max('id') ?? 0 }}"><input type="hidden" name="source_hash" value="{{ $summary['hash'] }}"><button class="button button-primary" name="action" value="send_review" @disabled(!$summary['ready'])>Submit week for review</button></form></div>
+<details class="wf-correction" @if(old('action')==='request_change') open @endif><summary>Request an attendance change</summary>
+<form method="POST" action="{{ route('timesheets.transition',[$employee,$team]) }}" class="wf-form">@csrf
+<input type="hidden" name="action" value="request_change"><input type="hidden" name="week" value="{{ $week->toDateString() }}"><input type="hidden" name="version" value="{{ $sheet?->version ?? 0 }}"><input type="hidden" name="correction_revision" value="{{ $sheet?->corrections->max('id') ?? 0 }}"><input type="hidden" name="source_hash" value="{{ $summary['hash'] }}">
+<div class="field"><label for="change-date">Shift date</label><select id="change-date" name="work_date" required>@foreach($rows as $row)@if($row['shift_id'])<option value="{{ $row['date'] }}" @selected(old('work_date')===$row['date'])>{{ \Carbon\CarbonImmutable::parse($row['date'])->format('D, d M') }} · {{ $row['timezone'] }}</option>@endif@endforeach</select></div>
+<div class="field"><label for="change-reason">Reason</label><textarea id="change-reason" name="reason" required minlength="3" maxlength="2000">{{ old('action')==='request_change' ? old('reason') : '' }}</textarea></div>
+<div class="form-grid"><div class="field"><label for="change-in">Proposed clock in (optional)</label><input id="change-in" type="datetime-local" name="proposed_in" value="{{ old('proposed_in') }}"></div><div class="field"><label for="change-out">Proposed clock out (optional)</label><input id="change-out" type="datetime-local" name="proposed_out" value="{{ old('proposed_out') }}"></div></div>
+<span class="row-secondary">Use the shift timezone. Leave both times blank to explain the recorded hours.</span><button class="button button-outline" @disabled(!$summary['ready'])>Save change request</button></form></details></section>
+@endif
+@if(($reviewer && in_array($status, ['unsubmitted','submitted','returned','reopened'])) || ($owner && in_array($status, ['pending','approved'])))
 <form method="POST" action="{{ route('timesheets.transition', [$employee, $team]) }}" id="week-action" class="panel wf-card wf-form">@csrf
 <input type="hidden" name="week" value="{{ $week->toDateString() }}"><input type="hidden" name="version" value="{{ $sheet?->version ?? 0 }}">
 <input type="hidden" name="correction_revision" value="{{ $sheet?->corrections->max('id') ?? 0 }}"><input type="hidden" name="source_hash" value="{{ $summary['hash'] }}">

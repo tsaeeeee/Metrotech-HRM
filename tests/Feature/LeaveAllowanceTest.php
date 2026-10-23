@@ -120,6 +120,7 @@ class LeaveAllowanceTest extends TestCase
     public function test_special_leave_has_event_verification_and_does_not_consume_annual_balance(): void
     {
         $s = $this->person(); $allowance = $this->funded($s);
+        foreach (['2026-11-16','2026-11-17','2026-11-18'] as $date) $this->shift($s,$date);
         $data = $this->leavePayload($s,['type'=>'marriage','date_to'=>'2026-11-18']);
         $this->actingAs($s['user'])->post(route('leave.store'),$data)->assertSessionHasErrors('workflow');
         $this->post(route('leave.store'),[...$data,'event_date'=>'2026-11-16'])->assertSessionHasNoErrors();
@@ -130,16 +131,20 @@ class LeaveAllowanceTest extends TestCase
         $this->assertSame(12,app(AnnualLeave::class)->usage($allowance)['available']);
         $this->assertNull($leave->annual_work_dates);
     }
-    public function test_maternity_accepts_three_months_and_requires_a_doctor_reference_for_extension(): void
+    public function test_maternity_grants_three_calendar_months_and_extension_needs_hr_medical_confirmation(): void
     {
-        $s = $this->person();
-        $data = $this->leavePayload($s,['type'=>'maternity','event_date'=>'2026-12-01','date_from'=>'2026-11-16','date_to'=>'2027-02-14']);
-        $this->actingAs($s['user'])->post(route('leave.store'),$data)->assertSessionHasErrors('workflow');
-        $this->post(route('leave.store'),[...$data,'date_to'=>'2027-05-15'])->assertSessionHasErrors('workflow');
-        $this->post(route('leave.store'),[...$data,'date_to'=>'2027-02-15'])->assertSessionHasNoErrors();
-        $leave = LeaveRequest::query()->sole();
-        $this->leaveAction($s['user'],$leave,'cancel',['note'=>'Doctor recommended extension'])->assertSessionHasNoErrors();
-        $this->post(route('leave.store'),[...$data,'date_to'=>'2027-05-15','supporting_reference'=>'HR medical reference 123'])->assertSessionHasNoErrors();
+        $s=$this->person();
+        $data=$this->leavePayload($s,['type'=>'maternity','event_date'=>'2026-12-01','date_from'=>'2026-11-16','date_to'=>'2026-12-15']);
+        $this->actingAs($s['user'])->post(route('leave.store'),$data)->assertSessionHasNoErrors();
+        $grant=\App\Models\LeaveCaseAllowance::query()->sole();
+        $this->assertSame('2027-02-15',$grant->period_to->toDateString());
+        $this->assertSame(92,$grant->entitlement);
+        $this->post(route('leave.store'),[...$data,'date_from'=>'2026-12-16','date_to'=>'2027-05-15','supporting_reference'=>'Doctor reference'])->assertSessionHasErrors('workflow');
+        $allowance=['employee_id'=>$s['employee']->id,'type'=>'maternity','event_date'=>'2026-12-01','version'=>1,
+            'period_from'=>'2026-11-16','period_to'=>'2027-05-15','entitlement'=>181,'opening_used'=>0,'reason'=>'Doctor-approved special condition'];
+        $this->actingAs($this->role('hr_admin'))->post(route('leave.allowance'),$allowance)->assertSessionHasErrors('workflow');
+        $this->post(route('leave.allowance'),[...$allowance,'supporting_reference'=>'HR medical reference 123'])->assertSessionHasNoErrors();
+        $this->actingAs($s['user'])->post(route('leave.store'),[...$data,'date_from'=>'2026-12-16','date_to'=>'2027-05-15'])->assertSessionHasNoErrors();
     }
     public function test_employment_date_cannot_invalidate_existing_annual_leave(): void
     {

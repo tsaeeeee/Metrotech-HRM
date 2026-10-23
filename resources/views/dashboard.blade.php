@@ -13,6 +13,8 @@
             <div class="hero-overline">METROTECH / HR MANAGEMENT</div>
             <h1>{{ $greeting }}, {{ $displayName }} <span class="hero-wave" aria-hidden="true">✦</span></h1>
             <div class="hero-chips">
+                @if($approvalCount !== null)<a class="hero-chip" href="{{ route('approvals.index') }}">@include('partials.icon',['name'=>'shield']) {{ $approvalCount }} {{ $role === \App\Support\Roles::EXECUTIVE ? 'Awaiting approval' : 'Awaiting review' }}</a>
+                @else<a class="hero-chip" href="{{ route('leave.index',['request'=>1]) }}">@include('partials.icon',['name'=>'calendar']) Request leave</a>@endif
                 @if($isManagement)
                     <span class="hero-chip">@include('partials.icon', ['name' => 'users']) {{ number_format($overview[0]['count']) }} Employees</span>
                     <span class="hero-chip">@include('partials.icon', ['name' => 'calendar']) {{ number_format($todayShiftCount) }} Shifts Today</span>
@@ -214,4 +216,5 @@
     @endif
 </div>
 @endsection
+
 

@@ -1,12 +1,14 @@
 @extends('layouts.app')
 @section('content')
-<link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=2">
+<link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=3">
 <header class="page-header page-header-actions"><h1>{{ $leave->employee->full_name }}</h1><a class="button button-outline" href="{{ route('leave.index') }}">Leave</a></header>
 @include('workflows.alerts')
+<p class="wf-flow">Employee <span aria-hidden="true">→</span> Team Lead / HR <span aria-hidden="true">→</span> Executive</p>
 <section class="panel wf-card">
 <div class="wf-toolbar"><strong>{{ \App\Models\LeaveRequest::TYPES[$leave->type] }}</strong><span class="status {{ $leave->status === 'approved' ? 'status-ok' : '' }}">{{ ucfirst($leave->status) }}</span></div>
 <p>{{ $leave->date_from->format('d M Y') }} – {{ $leave->date_to->format('d M Y') }} · {{ (int) $leave->date_from->diffInDays($leave->date_to) + 1 }} calendar days</p>
 @if($leave->annual_work_dates !== null)<p>{{ count($leave->annual_work_dates) }} working days · Annual allowance</p>@endif
+@if($caseBalance)<p>{{ count($leave->entitlement_dates ?? []) }} {{ \App\Domain\Workflows\CaseLeave::unit($leave->type) }} days requested · {{ $caseBalance['available'] === null ? 'Duration awaiting review confirmation' : $caseBalance['available'].' days available for this event' }}</p>@endif
 @if($leave->event_date)<p>Event date: {{ $leave->event_date->format('d M Y') }}</p>@endif
 @if($leave->supporting_reference)<p class="wf-reason">Supporting reference: {{ $leave->supporting_reference }}</p>@endif
 <p class="wf-rule">{{ \App\Domain\Workflows\LeavePolicy::RULES[$leave->type]['rule'] }}</p>
@@ -24,6 +26,7 @@
 @if($reviewer && $leave->status === 'pending' && \App\Domain\Workflows\LeavePolicy::needsVerification($leave->type))
 <label class="wf-check"><input type="checkbox" name="basis_verified" value="1" @checked(old('basis_verified'))><span>I have verified the event, leave duration and supporting documents / company terms.</span></label>
 @endif
+@if($caseBalance && $caseBalance['total'] === null && $reviewer && $leave->status === 'pending')<p class="wf-rule">Review confirms the requested duration for this case. Check the supporting basis before sending it to Executive.</p>@endif
 <div class="wf-actions">
 @if($reviewer && $leave->status === 'pending')<button class="button button-primary" name="action" value="review">Reviewed · Send to Executive</button>@endif
 @if($owner && $leave->status === 'reviewed')<button class="button button-primary" name="action" value="approve">Approve leave</button>@endif

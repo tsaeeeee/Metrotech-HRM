@@ -35,12 +35,14 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 
 Route::middleware(['auth', 'active.account'])->group(function (): void {
     Route::middleware('role:employee,team_lead,hr_admin,executive')->group(function (): void {
+        Route::get('/approvals', [\App\Http\Controllers\ApprovalController::class, 'index'])->middleware('role:hr_admin,team_lead,executive')->name('approvals.index');
         Route::get('/timesheets', [\App\Http\Controllers\TimesheetController::class, 'index'])->name('timesheets.index');
         Route::get('/timesheets/{employee}/{team}', [\App\Http\Controllers\TimesheetController::class, 'show'])->name('timesheets.show');
         Route::post('/timesheets/{employee}/{team}', [\App\Http\Controllers\TimesheetController::class, 'transition'])->name('timesheets.transition');
         Route::post('/timesheet-corrections/{timesheet}', [\App\Http\Controllers\TimesheetController::class, 'correct'])->name('timesheets.correct');
         Route::get('/leave', [\App\Http\Controllers\LeaveController::class, 'index'])->name('leave.index');
         Route::post('/leave', [\App\Http\Controllers\LeaveController::class, 'store'])->name('leave.store');
+        Route::get('/leave-allowances/lookup', [\App\Http\Controllers\LeaveController::class, 'allowanceLookup'])->middleware('role:hr_admin')->name('leave.allowance.lookup');
         Route::get('/leave-preview', [\App\Http\Controllers\LeaveController::class, 'preview'])->name('leave.preview');
         Route::post('/leave-allowances', [\App\Http\Controllers\LeaveController::class, 'allowance'])->middleware('role:hr_admin')->name('leave.allowance');
         Route::get('/leave/{leave}', [\App\Http\Controllers\LeaveController::class, 'show'])->name('leave.show');

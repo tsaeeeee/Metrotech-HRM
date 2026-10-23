@@ -75,6 +75,9 @@
 
 
 <div class="nav-label">Requests & Reviews</div>
+@if(in_array($role,[\App\Support\Roles::EXECUTIVE,\App\Support\Roles::HR_ADMIN,\App\Support\Roles::TEAM_LEAD],true))
+<a href="{{ route('approvals.index') }}" class="nav-link {{ request()->routeIs('approvals.*') ? 'current' : '' }}" @if(request()->routeIs('approvals.*')) aria-current="page" @endif>@include('partials.icon',['name'=>'shield']) <span>{{ $role === \App\Support\Roles::EXECUTIVE ? 'Approvals' : 'Reviews' }}</span></a>
+@endif
 <a href="{{ route('timesheets.index') }}" class="nav-link {{ request()->routeIs('timesheets.*') ? 'current' : '' }}" @if(request()->routeIs('timesheets.*')) aria-current="page" @endif>
     @include('partials.icon', ['name'=>'clock']) <span>Timesheets</span>
 </a>

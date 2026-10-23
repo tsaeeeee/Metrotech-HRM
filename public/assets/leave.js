@@ -1,81 +1,137 @@
 (() => {
     'use strict';
     const show = id => document.getElementById(id)?.showModal();
-    document.querySelectorAll('[data-wf-open]').forEach(button => button.addEventListener('click', () => show(button.dataset.wfOpen)));
-    document.querySelectorAll('[data-wf-close]').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
+    document.querySelectorAll('[data-wf-open]').forEach(b => b.addEventListener('click', () => show(b.dataset.wfOpen)));
+    document.querySelectorAll('[data-wf-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
     document.querySelectorAll('.wf-dialog').forEach(dialog => {
-        dialog.addEventListener('click', event => {
-            if (event.target !== dialog) return;
+        dialog.addEventListener('click', e => {
+            if (e.target !== dialog) return;
             const r = dialog.getBoundingClientRect();
-            if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close();
+            if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
         });
         if (dialog.dataset.reopen === 'true') dialog.showModal();
     });
     const allowance = document.getElementById('leave-allowance-form');
-    document.querySelectorAll('[data-allowance]').forEach(button => button.addEventListener('click', () => {
-        allowance.reset();
-        const data = JSON.parse(button.dataset.allowance);
-        Object.entries(data).forEach(([name, value]) => {
-            const input = allowance.elements.namedItem(name);
-            if (input.type === 'checkbox') input.checked = Boolean(value); else input.value = value;
-        });
-        allowance.elements.namedItem('reason').value = '';
-        ['period_from', 'period_to'].forEach(name => { allowance.elements.namedItem(name).readOnly = data.version > 0; });
-        show('leave-allowance');
-    }));
     if (allowance) {
-        const from = allowance.elements.namedItem('period_from');
-        from.addEventListener('change', () => {
-            if (!from.value || from.readOnly) return;
-            const [year, month, day] = from.value.split('-').map(Number);
-            // Match Carbon addYearNoOverflow, then subtract one day.
-            const lastDay = new Date(Date.UTC(year + 1, month, 0)).getUTCDate();
-            const end = new Date(Date.UTC(year + 1, month - 1, Math.min(day, lastDay)));
-            end.setUTCDate(end.getUTCDate() - 1);
-            allowance.elements.namedItem('period_to').value = end.toISOString().slice(0, 10);
+        const field = name => allowance.elements.namedItem(name);
+        let filling = false, lookup;
+        const set = data => {
+            filling = true;
+            Object.entries(data).forEach(([name, value]) => {
+                const input = field(name); if (!input) return;
+                if (input.type === 'checkbox') input.checked = Boolean(value); else input.value = value ?? '';
+                if (input.tagName === 'SELECT') input.dispatchEvent(new Event('change', {bubbles: true}));
+            });
+            filling = false;
+        };
+        function layout() {
+            const type = field('type').value, annual = type === 'annual', option = field('type').selectedOptions[0];
+            allowance.querySelectorAll('[data-annual-only]').forEach(el => {
+                el.hidden = !annual; el.querySelectorAll('input').forEach(input => input.disabled = !annual);
+            });
+            allowance.querySelectorAll('[data-case-field]').forEach(el => {
+                el.hidden = annual; el.querySelectorAll('input').forEach(input => input.disabled = annual);
+            });
+            field('event_date').required = !annual;
+            const medical = ['maternity', 'miscarriage'].includes(type);
+            ['period_from', 'period_to'].forEach(name => {
+                field(name).required = annual || medical;
+                field(name).readOnly = annual && Number(field('version').value) > 0;
+            });
+            field('entitlement').min = annual ? 12 : option.dataset.fixed || 1;
+            field('supporting_reference').required = type === 'miscarriage';
+            document.getElementById('allowance-days-label').textContent = `Entitlement · ${annual ? 'working' : option.dataset.unit} days`;
+            document.getElementById('allowance-rule').textContent = option.dataset.rule;
+        }
+        async function load() {
+            if (filling) return;
+            lookup?.abort(); lookup = new AbortController(); const signal = lookup.signal;
+            field('version').value = 0;
+            const type = field('type').value;
+            set({entitlement: type === 'annual' ? 12 : field('type').selectedOptions[0].dataset.fixed || '', opening_used: 0, carryover: 0, legacy_reviewed: false, supporting_reference: ''});
+            if (type !== 'annual') set({period_from: '', period_to: ''});
+            layout();
+            if (!(type === 'annual' ? field('period_from').value : field('event_date').value)) return;
+            const url = new URL(allowance.dataset.lookup, location.origin);
+            ['employee_id', 'type', 'event_date', 'period_from'].forEach(name => {if (field(name).value) url.searchParams.set(name, field(name).value);});
+            allowance.querySelector('[type=submit]').disabled = true;
+            let loaded = false;
+            try {
+                const response = await fetch(url, {headers: {'Accept': 'application/json'}, signal});
+                if (!response.ok) throw new Error();
+                const data = await response.json();
+                if (!signal.aborted && data.allowance) set(data.allowance);
+                if (!signal.aborted) { layout(); loaded = true; }
+            } catch (e) {
+                if (e.name !== 'AbortError') document.getElementById('allowance-rule').textContent = 'Unable to load existing allowance. Close and reopen this form before saving.';
+                return;
+            } finally {
+                if (!signal.aborted) allowance.querySelector('[type=submit]').disabled = !loaded;
+            }
+        }
+        function open(data) {
+            lookup?.abort(); allowance.reset(); allowance.querySelector('[type=submit]').disabled = false;
+            set({version: 0, period_from: '', period_to: '', event_date: '', opening_used: 0, carryover: 0, legacy_reviewed: false, reason: '', supporting_reference: '', ...data});
+            if (!('entitlement' in data)) field('entitlement').value = data.type === 'annual' ? 12 : field('type').selectedOptions[0].dataset.fixed || '';
+            layout(); show('leave-allowance');
+        }
+        document.querySelectorAll('[data-allowance]').forEach(b => b.addEventListener('click', () => open(JSON.parse(b.dataset.allowance))));
+        document.querySelectorAll('[data-new-allowance]').forEach(b => b.addEventListener('click', () => open({type: b.dataset.newAllowance})));
+        field('type').addEventListener('change', () => {
+            if (filling) return;
+            set({version: 0, period_from: '', period_to: '', event_date: '', opening_used: 0, carryover: 0, legacy_reviewed: false, supporting_reference: '',
+                entitlement: field('type').value === 'annual' ? 12 : field('type').selectedOptions[0].dataset.fixed || ''});
+            layout();
         });
+        ['employee_id', 'event_date'].forEach(name => field(name).addEventListener('change', load));
+        field('period_from').addEventListener('change', () => {
+            const from = field('period_from');
+            if (field('type').value === 'annual' && from.value && !from.readOnly) {
+                const [y, m, d] = from.value.split('-').map(Number);
+                const end = new Date(Date.UTC(y + 1, m - 1, Math.min(d, new Date(Date.UTC(y + 1, m, 0)).getUTCDate())));
+                end.setUTCDate(end.getUTCDate() - 1); field('period_to').value = end.toISOString().slice(0, 10); load();
+            }
+        });
+        ['period_from', 'period_to'].forEach(name => field(name).addEventListener('change', () => {
+            if (['maternity', 'miscarriage'].includes(field('type').value) && field('period_from').value && field('period_to').value) {
+                field('entitlement').value = Math.round((new Date(field('period_to').value) - new Date(field('period_from').value)) / 86400000) + 1;
+            }
+        }));
+        layout();
     }
     const form = document.getElementById('leave-request-form');
     if (!form) return;
-    const type = form.elements.namedItem('type');
-    const from = form.elements.namedItem('date_from');
-    const to = form.elements.namedItem('date_to');
+    const field = name => form.elements.namedItem(name);
     const preview = document.getElementById('leave-preview');
+    const submit = document.getElementById('leave-submit');
     let controller;
     async function update() {
-        controller?.abort();
-        const rule = JSON.parse(type.selectedOptions[0].dataset.rule);
+        controller?.abort(); submit.disabled = false;
+        const type = field('type').value, annual = type === 'annual';
+        const rule = JSON.parse(field('type').selectedOptions[0].dataset.rule);
         document.getElementById('leave-rule').textContent = rule.rule;
-        form.querySelector('[data-event-field]').hidden = !rule.event;
-        form.elements.namedItem('event_date').required = rule.event;
-        form.elements.namedItem('event_date').disabled = !rule.event;
-        const reference = type.value !== 'annual' && type.value !== 'unpaid';
-        form.querySelector('[data-reference-field]').hidden = !reference;
-        form.elements.namedItem('supporting_reference').disabled = !reference;
-        form.elements.namedItem('supporting_reference').required = type.value === 'miscarriage';
-        to.min = from.value;
-        preview.hidden = type.value !== 'annual';
-        if (preview.hidden) return;
-        if (!from.value || !to.value || to.value < from.value) {
-            preview.textContent = 'Select dates to calculate working days and remaining balance.';
-            return;
+        form.querySelector('[data-event-field]').hidden = annual;
+        field('event_date').required = rule.event; field('event_date').disabled = annual;
+        form.querySelector('[data-reference-field]').hidden = annual;
+        field('supporting_reference').disabled = annual; field('supporting_reference').required = type === 'miscarriage';
+        field('date_to').min = field('date_from').value; preview.hidden = false;
+        if (!field('date_from').value || !field('date_to').value || field('date_to').value < field('date_from').value || (rule.event && !field('event_date').value)) {
+            preview.textContent = 'Select dates and the event / case date to check the remaining entitlement.'; return;
         }
-        preview.textContent = 'Checking working days and balance…';
-        controller = new AbortController();
-        const signal = controller.signal;
+        preview.textContent = 'Checking entitlement…'; submit.disabled = true;
+        controller = new AbortController(); const signal = controller.signal;
         const url = new URL(form.dataset.preview, location.origin);
-        ['employee_id', 'date_from', 'date_to'].forEach(name => url.searchParams.set(name, form.elements.namedItem(name).value));
+        ['employee_id', 'type', 'date_from', 'date_to', 'event_date'].forEach(name => {if (field(name).value && !field(name).disabled) url.searchParams.set(name, field(name).value);});
         try {
             const response = await fetch(url, {headers: {'Accept': 'application/json'}, credentials: 'same-origin', signal});
-            const data = await response.json();
-            if (signal.aborted) return;
+            const data = await response.json(); if (signal.aborted) return;
+            submit.disabled = !response.ok;
             preview.textContent = response.ok
-                ? `${data.days} working day${data.days === 1 ? '' : 's'} · ${data.available} available · ${data.available - data.days} after this request`
-                : Object.values(data.errors || {}).flat().join(' ') || 'Unable to calculate the balance. Refresh and try again.';
-        } catch (error) {
-            if (error.name !== 'AbortError') preview.textContent = 'Unable to check the balance. Your request will be validated when submitted.';
-        }
+                ? data.requires_confirmation ? `${data.days} ${data.unit} days requested · Duration will be confirmed during review; no fixed statutory quota.`
+                    : `${data.days} ${data.unit} days · ${data.available} available · ${data.available - data.days} after this request${annual ? '' : ' for this event'}`
+                : Object.values(data.errors || {}).flat().join(' ') || 'Unable to check this entitlement.';
+        } catch (e) {if (e.name !== 'AbortError') { submit.disabled = false; preview.textContent = 'Unable to check entitlement. Submission will validate the request again.'; }}
     }
-    ['employee_id', 'type', 'date_from', 'date_to'].forEach(name => form.elements.namedItem(name).addEventListener('change', update));
+    ['employee_id', 'type', 'date_from', 'date_to', 'event_date'].forEach(name => field(name).addEventListener('change', update));
     update();
 })();

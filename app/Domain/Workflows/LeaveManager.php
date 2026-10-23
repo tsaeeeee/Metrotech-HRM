@@ -28,10 +28,12 @@ final class LeaveManager
             foreach ($this->dates($data['date_from'], $data['date_to']) as $date) WorkflowGuard::period($employee->id, $date);
             LeavePolicy::validate($data);
             $annual = $data['type'] === 'annual' ? app(AnnualLeave::class)->check($employee,$data['date_from'],$data['date_to']) : null;
+            $case = $data['type'] !== 'annual' ? app(CaseLeave::class)->check($employee,$data) : null;
+            if ($case) app(CaseLeave::class)->remember($employee,$data,$case,$actor);
             $leave = LeaveRequest::query()->create([
                 'employee_id'=>$employee->id, 'team_id'=>$team->id, 'type'=>$data['type'],
                 'date_from'=>$data['date_from'], 'date_to'=>$data['date_to'], 'reason'=>$data['reason'], 'requested_by'=>$actor->id, 'status'=>'pending', 'version'=>1,
-                'annual_work_dates'=>$annual['dates'] ?? null, 'event_date'=>$data['event_date'] ?? null,
+                'annual_work_dates'=>$annual['dates'] ?? null, 'event_date'=>$case['event_date'] ?? $data['event_date'] ?? null, 'entitlement_dates'=>$case['dates'] ?? null,
                 'supporting_reference'=>$data['supporting_reference'] ?? null,
             ]);
             $this->event($leave, $actor, 'requested', $data['reason']);
@@ -59,6 +61,7 @@ final class LeaveManager
                     $annual = app(AnnualLeave::class)->check($employee,$leave->date_from->toDateString(),$leave->date_to->toDateString(),$leave);
                     $leave->annual_work_dates = $annual['dates'];
                 }
+                if ($leave->type !== 'annual') $this->checkCase($employee,$leave,true,$actor);
                 $leave->basis_verified = (bool) ($data['basis_verified'] ?? false);
                 $leave->status = 'reviewed';
                 $leave->reviewed_by = $actor->id;
@@ -76,6 +79,7 @@ final class LeaveManager
                     $leave->annual_work_dates = $annual['dates'];
                 }
                 if (LeavePolicy::needsVerification($leave->type) && !$leave->basis_verified) WorkflowGuard::reject('The reviewer must verify the event and leave basis first.');
+                if ($leave->type !== 'annual') $this->checkCase($employee,$leave,false,$actor);
                 $backup = [];
                 foreach ($shifts as $shift) {
                     if ((int) $shift->team_id !== (int) $leave->team_id) WorkflowGuard::reject('The roster contains another team. Ask HR to reconcile the team assignment first.');
@@ -120,6 +124,13 @@ final class LeaveManager
             $this->event($leave, $actor, $action, $note);
         });
     }
+    private function checkCase(Employee $employee, LeaveRequest $leave, bool $confirm, User $actor): void
+    {
+        $case=app(CaseLeave::class)->check($employee,['type'=>$leave->type,'date_from'=>$leave->date_from->toDateString(),
+            'date_to'=>$leave->date_to->toDateString(),'event_date'=>$leave->event_date?->toDateString() ?? $leave->date_from->toDateString(),
+            'supporting_reference'=>$leave->supporting_reference],$leave,$confirm,$actor);
+        $leave->entitlement_dates=$case['dates']; $leave->event_date=$case['event_date'];
+    }
     private function teamUnchanged(Employee $employee, LeaveRequest $leave): void
     {
         $team = $employee->currentMembership()->with('team')->first()?->team;
@@ -134,6 +145,6 @@ final class LeaveManager
     private function event(LeaveRequest $leave, User $actor, string $action, string $note): void
     {
         WorkflowEvent::query()->create(['leave_request_id'=>$leave->id, 'actor_id'=>$actor->id, 'action'=>$action,
-            'note'=>$note, 'payload'=>['status'=>$leave->status, 'version'=>$leave->version, 'schedule_backup'=>$leave->schedule_backup, 'annual_work_dates'=>$leave->annual_work_dates, 'basis_verified'=>$leave->basis_verified], 'created_at'=>now()]);
+            'note'=>$note, 'payload'=>['status'=>$leave->status, 'version'=>$leave->version, 'schedule_backup'=>$leave->schedule_backup, 'annual_work_dates'=>$leave->annual_work_dates, 'basis_verified'=>$leave->basis_verified, 'entitlement_dates'=>$leave->entitlement_dates, 'event_date'=>$leave->event_date?->toDateString()], 'created_at'=>now()]);
     }
 }

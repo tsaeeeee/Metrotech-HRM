@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-<link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=2">
+<link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=3">
 <header class="page-header page-header-actions">
     <h1>{{ $title }}</h1>
     @if($type === 'team')

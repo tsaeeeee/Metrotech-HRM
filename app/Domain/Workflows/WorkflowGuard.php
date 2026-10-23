@@ -12,7 +12,7 @@ final class WorkflowGuard
     {
         $week = CarbonImmutable::parse($date, 'Asia/Jakarta')->startOfWeek()->toDateString();
         if (WeeklyTimesheet::query()->where('employee_id', $employeeId)->whereDate('week_start', $week)
-            ->whereIn('status', ['pending', 'approved'])->exists()) {
+            ->whereIn('status', ['submitted', 'pending', 'approved'])->exists()) {
             self::reject('This week is under approval or approved. Return or reopen the timesheet first.');
         }
     }

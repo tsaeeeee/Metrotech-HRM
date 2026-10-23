@@ -28,12 +28,7 @@ final class LeavePolicy
         $rule = self::RULES[$data['type']];
         if ($rule['event'] && empty($data['event_date'])) WorkflowGuard::reject('Enter the event date (expected date for childbirth).');
         if ($data['type'] === 'miscarriage' && empty($data['supporting_reference'])) WorkflowGuard::reject('Provide the doctor or midwife recommendation reference.');
-        if ($data['type'] === 'maternity') {
-            $start = \Carbon\CarbonImmutable::parse($data['date_from']);
-            $end = \Carbon\CarbonImmutable::parse($data['date_to']);
-            if ($end->lessThan($start->addMonthsNoOverflow(3)->subDay())) WorkflowGuard::reject('Maternity leave must provide at least three months.');
-            if ($end->greaterThan($start->addMonthsNoOverflow(3)->subDay()) && empty($data['supporting_reference'])) WorkflowGuard::reject('Additional maternity leave needs a doctor’s certificate reference for the special condition.');
-        }
+
     }
     public static function needsVerification(string $type): bool { return self::RULES[$type]['event']; }
 }

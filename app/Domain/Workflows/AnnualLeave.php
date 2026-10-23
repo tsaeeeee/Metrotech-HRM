@@ -40,7 +40,7 @@ final class AnnualLeave
         $total = (int) $allowance->entitlement + (int) $allowance->carryover;
         return ['total'=>$total,'used'=>$used,'pending'=>$pending,'available'=>$total-$used-$pending,'unknown'=>$unknown];
     }
-    public function workDates(Employee $employee, string $from, string $to): array
+    public function workDates(Employee $employee, string $from, string $to, string $label = 'Annual leave'): array
     {
         $shifts = ShiftAssignment::query()->where('employee_id',$employee->id)->where('status','scheduled')
             ->whereDate('work_date','>=',$from)->whereDate('work_date','<=',$to)->get();
@@ -48,7 +48,7 @@ final class AnnualLeave
         $off = RosterDayMark::query()->where('employee_id',$employee->id)->whereIn('mark',['off','oncall'])
             ->whereDate('work_date','>=',$from)->whereDate('work_date','<=',$to)->get()->map(fn ($m) => $m->work_date->toDateString())->all();
         for ($date = CarbonImmutable::parse($from); $date->toDateString() <= $to; $date = $date->addDay()) {
-            if (!in_array($date->toDateString(), $working, true) && !in_array($date->toDateString(),$off,true)) WorkflowGuard::reject('Complete the roster for '.$date->format('d M Y').' first (shift, OFF or ONCALL). Annual leave counts working days.');
+            if (!in_array($date->toDateString(), $working, true) && !in_array($date->toDateString(),$off,true)) WorkflowGuard::reject('Complete the roster for '.$date->format('d M Y').' first (shift, OFF or ONCALL). '.$label.' counts working days.');
         }
         if (!$working) WorkflowGuard::reject('The selected dates contain no scheduled working days.');
         return $working;

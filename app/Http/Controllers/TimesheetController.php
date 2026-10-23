@@ -41,7 +41,7 @@ class TimesheetController extends Controller
         $items = $visible->map(fn ($p) => ['employee'=>$employees[$p->employee_id], 'team'=>$teams[$p->team_id], 'sheet'=>$sheets->get($p->employee_id.'-'.$p->team_id)]);
         $queue = WeeklyTimesheet::query()->with(['employee','team']);
         WorkflowAccess::scope($queue, $request->user());
-        $queue->whereIn('status', $request->user()->hasRole('executive') ? ['pending'] : ['returned','reopened']);
+        $queue->whereIn('status', $request->user()->hasRole('executive') ? ['pending'] : ['submitted','returned','reopened']);
         return view('workflows.timesheets.index', [
             'title'=>'Timesheets', 'week'=>CarbonImmutable::parse($week),
             'items'=>new LengthAwarePaginator($items, $pairs->count(), 30, $page, ['path'=>route('timesheets.index'), 'query'=>['week'=>$week]]),
@@ -55,12 +55,13 @@ class TimesheetController extends Controller
         $summary = $builder->build($employee->id, $team->id, $week);
         $sheet = WeeklyTimesheet::query()->with(['events.actor','corrections.actor'])->where('employee_id', $employee->id)
             ->where('team_id', $team->id)->whereDate('week_start', $week)->first();
-        $rows = $sheet && (in_array($sheet->status, ['pending','approved']) || hash_equals($sheet->source_hash, $summary['hash'])) ? $sheet->snapshot : $summary['rows'];
+        $rows = $sheet && (in_array($sheet->status, ['submitted','pending','approved']) || hash_equals($sheet->source_hash, $summary['hash'])) ? $sheet->snapshot : $summary['rows'];
         return view('workflows.timesheets.show', [
             'title'=>'Weekly Timesheet', 'employee'=>$employee, 'team'=>$team, 'week'=>CarbonImmutable::parse($week),
             'summary'=>$summary, 'sheet'=>$sheet, 'rows'=>$rows,
             'reviewer'=>WorkflowAccess::review($request->user(), $employee->id, $team->id),
             'owner'=>WorkflowAccess::decide($request->user(), $employee->id),
+            'own'=>WorkflowAccess::own($request->user(),$employee->id),
             'canCorrect'=>WorkflowAccess::own($request->user(), $employee->id) || $request->user()->hasRole('hr_admin'),
         ]);
     }
@@ -70,9 +71,11 @@ class TimesheetController extends Controller
         $data = $request->validate([
             'version'=>['required','integer','min:0'], 'correction_revision'=>['required','integer','min:0'],
             'source_hash'=>['required','string','size:64'],
-            'action'=>['required',Rule::in(['submit','return','approve','reopen'])],
+            'action'=>['required',Rule::in(['send_review','request_change','submit','return','approve','reopen'])],
             'note'=>['nullable','string','max:2000'], 'dates'=>['nullable','array','max:7'],
             'dates.*'=>['required','date_format:Y-m-d'],
+            'work_date'=>['nullable','date_format:Y-m-d'], 'reason'=>['nullable','string','min:3','max:2000'],
+            'proposed_in'=>['nullable','date_format:Y-m-d\\TH:i'], 'proposed_out'=>['nullable','date_format:Y-m-d\\TH:i'],
         ]);
         $manager->transition($request->user(), $employee, $team->id, $week, $data);
         return redirect()->route('timesheets.show', [$employee, $team, 'week'=>$week])->with('success', 'Timesheet updated.');
