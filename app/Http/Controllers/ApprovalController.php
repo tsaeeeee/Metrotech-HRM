@@ -13,7 +13,7 @@ class ApprovalController extends Controller
         if ($kind==='changes') $query->where('kind','timesheet')->where('changes','>',0);
         elseif ($kind) $query->where('kind',$kind);
         $pending=$inbox->query($request->user());
-        return view('workflows.approvals.index',['title'=>$request->user()->hasRole('executive') ? 'Approvals' : 'Reviews',
+        return view('workflows.approvals.index',['title'=>'Task Review',
             'items'=>$query->orderBy('queue.updated_at')->orderBy('kind')->orderBy('queue.id')->paginate(25)->withQueryString(),
             'counts'=>['leave'=>(clone $pending)->where('kind','leave')->count(),'timesheet'=>(clone $pending)->where('kind','timesheet')->count()]]);
     }

@@ -4,10 +4,6 @@
 </a>
 @if(in_array($role, [\App\Support\Roles::HR_ADMIN, \App\Support\Roles::EXECUTIVE], true))
     <div class="nav-label">Organization</div>
-    <a href="{{ route('employees.index') }}" class="nav-link {{ request()->routeIs('employees.*') ? 'current' : '' }}"
-       @if(request()->routeIs('employees.*')) aria-current="page" @endif>
-        @include('partials.icon', ['name' => 'users']) <span>Employees</span>
-    </a>
     <a href="{{ route('departments.index') }}" class="nav-link {{ request()->routeIs('departments.*') ? 'current' : '' }}"
        @if(request()->routeIs('departments.*')) aria-current="page" @endif>
         @include('partials.icon', ['name' => 'layers']) <span>Departments</span>
@@ -16,7 +12,14 @@
        @if(request()->routeIs('positions.*')) aria-current="page" @endif>
         @include('partials.icon', ['name' => 'briefcase']) <span>Positions</span>
     </a>
+    <a href="{{ route('employees.index') }}" class="nav-link {{ request()->routeIs('employees.*') ? 'current' : '' }}"
+       @if(request()->routeIs('employees.*')) aria-current="page" @endif>
+        @include('partials.icon', ['name' => 'users']) <span>Employees</span>
+    </a>
+@endif
+@if(in_array($role, [\App\Support\Roles::HR_ADMIN, \App\Support\Roles::EXECUTIVE, \App\Support\Roles::TEAM_LEAD], true))
     <div class="nav-label">Operations</div>
+    @if(in_array($role, [\App\Support\Roles::HR_ADMIN, \App\Support\Roles::EXECUTIVE], true))
     <a href="{{ route('teams.index') }}" class="nav-link {{ request()->routeIs('teams.*') ? 'current' : '' }}"
        @if(request()->routeIs('teams.*')) aria-current="page" @endif>
         @include('partials.icon', ['name' => 'users']) <span>Teams</span>
@@ -25,26 +28,16 @@
        @if(request()->routeIs('worksites.*')) aria-current="page" @endif>
         @include('partials.icon', ['name' => 'map-pin']) <span>Worksites</span>
     </a>
-    <a href="{{ route('attendance.review') }}" class="nav-link {{ request()->routeIs('attendance.review') ? 'current' : '' }}"
-       @if(request()->routeIs('attendance.review')) aria-current="page" @endif>
-        @include('partials.icon', ['name' => 'activity']) <span>Attendance Records</span>
-    </a>
-    <div class="nav-label">Scheduling</div>
-    <a href="{{ route('shift-templates.index') }}" class="nav-link {{ request()->routeIs('shift-templates.*') ? 'current' : '' }}"
-       @if(request()->routeIs('shift-templates.*')) aria-current="page" @endif>
-        @include('partials.icon', ['name' => 'clock']) <span>Shift Roster</span>
-    </a>
-    <a href="{{ route('roster-planner.index') }}" class="nav-link {{ request()->routeIs('roster-planner.*') || request()->routeIs('shift-assignments.*') ? 'current' : '' }}"
-       @if(request()->routeIs('roster-planner.*') || request()->routeIs('shift-assignments.*')) aria-current="page" @endif>
-        @include('partials.icon', ['name' => 'calendar']) <span>Schedule</span>
-    </a>
-@endif
-
-@if($role === \App\Support\Roles::HR_ADMIN)
-    <div class="nav-label">Administration</div>
+    @endif
+    @if($role === \App\Support\Roles::HR_ADMIN)
     <a href="{{ route('access.index') }}" class="nav-link {{ request()->routeIs('access.*') ? 'current' : '' }}"
        @if(request()->routeIs('access.*')) aria-current="page" @endif>
         @include('partials.icon', ['name' => 'shield']) <span>User Access</span>
+    </a>
+    @endif
+    <a href="{{ route('approvals.index') }}" class="nav-link {{ request()->routeIs('approvals.*') ? 'current' : '' }}"
+       @if(request()->routeIs('approvals.*')) aria-current="page" @endif>
+        @include('partials.icon', ['name'=>'shield']) <span>Task Review</span>
     </a>
 @endif
 @if(in_array($role, [\App\Support\Roles::EMPLOYEE, \App\Support\Roles::TEAM_LEAD], true))
@@ -72,11 +65,20 @@
         </a>
     @endif
 @endif
-
-
-<div class="nav-label">Requests & Reviews</div>
-@if(in_array($role,[\App\Support\Roles::EXECUTIVE,\App\Support\Roles::HR_ADMIN,\App\Support\Roles::TEAM_LEAD],true))
-<a href="{{ route('approvals.index') }}" class="nav-link {{ request()->routeIs('approvals.*') ? 'current' : '' }}" @if(request()->routeIs('approvals.*')) aria-current="page" @endif>@include('partials.icon',['name'=>'shield']) <span>{{ $role === \App\Support\Roles::EXECUTIVE ? 'Approvals' : 'Reviews' }}</span></a>
+<div class="nav-label">Scheduling</div>
+@if(in_array($role, [\App\Support\Roles::HR_ADMIN, \App\Support\Roles::EXECUTIVE], true))
+    <a href="{{ route('shift-templates.index') }}" class="nav-link {{ request()->routeIs('shift-templates.*') ? 'current' : '' }}"
+       @if(request()->routeIs('shift-templates.*')) aria-current="page" @endif>
+        @include('partials.icon', ['name' => 'clock']) <span>Shift Roster</span>
+    </a>
+    <a href="{{ route('roster-planner.index') }}" class="nav-link {{ request()->routeIs('roster-planner.*') || request()->routeIs('shift-assignments.*') ? 'current' : '' }}"
+       @if(request()->routeIs('roster-planner.*') || request()->routeIs('shift-assignments.*')) aria-current="page" @endif>
+        @include('partials.icon', ['name' => 'calendar']) <span>Schedule</span>
+    </a>
+    <a href="{{ route('attendance.review') }}" class="nav-link {{ request()->routeIs('attendance.review') ? 'current' : '' }}"
+       @if(request()->routeIs('attendance.review')) aria-current="page" @endif>
+        @include('partials.icon', ['name' => 'activity']) <span>Attendance Records</span>
+    </a>
 @endif
 <a href="{{ route('timesheets.index') }}" class="nav-link {{ request()->routeIs('timesheets.*') ? 'current' : '' }}" @if(request()->routeIs('timesheets.*')) aria-current="page" @endif>
     @include('partials.icon', ['name'=>'clock']) <span>Timesheets</span>
