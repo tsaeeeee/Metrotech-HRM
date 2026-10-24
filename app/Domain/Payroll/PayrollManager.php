@@ -23,7 +23,7 @@ final class PayrollManager
             $employee = Employee::query()->where('is_active', true)->findOrFail($data['employee_id']);
             if (PayrollEntry::where('employee_id', $employee->id)->where('period', $data['period'])->exists()) self::reject('Payroll already exists for this employee and month.');
             $entry = PayrollEntry::create(['employee_id'=>$employee->id, 'period'=>$data['period'], 'created_by'=>$actor->id,
-                'payload'=>$this->payload($employee, $data['lines']), 'status'=>'draft']);
+                'payload'=>$this->payload($employee, $data['lines']), 'status'=>'draft', 'version'=>1]);
             $this->event($entry, $actor, 'created');
             return $entry;
         });

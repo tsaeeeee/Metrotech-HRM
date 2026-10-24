@@ -208,4 +208,50 @@ class PayrollWorkflowTest extends TestCase
         $this->assertStringContainsString('no-store',$response->headers->get('Cache-Control'));
         $this->get(route('payroll.show',$entry))->assertOk()->assertSeeText('Submit to Executive');
     }
+    public function test_long_unicode_slip_paginates_and_views_render_in_each_workflow_state(): void
+    {
+        $s=$this->person(); $hr=$this->role('hr_admin'); $exec=$this->role('executive');
+        $s['employee']->update(['full_name'=>'Éka Pratama — Payroll Preview']);
+        $lines=[];
+        for ($i=0;$i<40;$i++) $lines[]=['kind'=>$i<30 ? 'income' : 'deduction','label'=>'Component '.($i+1).' · Approved monthly adjustment with a long readable description','amount'=>100000];
+        $entry=app(PayrollManager::class)->create($hr,['employee_id'=>$s['employee']->id,'period'=>'2026-10','lines'=>$lines]);
+        $this->actingAs($hr);
+        $this->preview('form',$this->get(route('payroll.edit',$entry))->assertOk()->getContent());
+        $this->preview('index',$this->get(route('payroll.index',['period'=>'2026-10']))->assertOk()->getContent());
+        $this->action($hr,$entry,'submit');
+        $this->actingAs($exec);
+        $this->preview('review',$this->get(route('payroll.show',$entry))->assertOk()->assertSeeText('Approve payroll')->getContent());
+        $this->action($exec,$entry,'approve');
+        $this->actingAs($hr);
+        $this->get(route('payroll.show',$entry))->assertOk()->assertSeeText('Confirm payment');
+        $this->action($hr,$entry,'paid',['payment_date'=>now('Asia/Jakarta')->toDateString(),'payment_reference'=>'PREVIEW-ONLY','payment_confirmed'=>1]);
+        $this->actingAs($s['user']);
+        $this->preview('slip',$this->get(route('payroll.show',$entry))->assertOk()->getContent());
+        $entry->refresh();
+        $file=tmpfile(); $path=stream_get_meta_data($file)['uri'];
+        try {
+            fwrite($file,app(PayslipPdf::class)->generate($entry));
+            $process=new Process([config('payroll.qpdf'),'@-']);
+            $process->setInput('--password='.$entry->payload['pdf_password']."\n--show-npages\n$path\n"); $process->run();
+            $this->assertSame(0,$process->getExitCode());
+            $this->assertGreaterThan(1,(int) trim($process->getOutput()));
+            if ($dir=getenv('PAYROLL_PREVIEW_DIR')) {
+                $process=new Process([config('payroll.qpdf'),'@-']);
+                $process->setInput('--password='.$entry->payload['pdf_password']."\n--decrypt\n$path\n-\n"); $process->run();
+                $this->assertSame(0,$process->getExitCode());
+                file_put_contents($dir.'/synthetic-slip.pdf',$process->getOutput());
+            }
+        } finally { fclose($file); }
+    }
+    private function preview(string $name, string $html): void
+    {
+        $dir=getenv('PAYROLL_PREVIEW_DIR');
+        if (!$dir) return;
+        if (!is_dir($dir)) mkdir($dir,0700,true);
+        // Self-contained test-only HTML; no live employee data or application credentials.
+        $html=preg_replace_callback('~<link rel="stylesheet" href="[^"]*/assets/([^"?]+)(?:\?[^" ]*)?">~',fn ($m)=>'<style>'.file_get_contents(public_path('assets/'.$m[1])).'</style>',$html);
+        $html=preg_replace_callback('~<script defer src="[^"]*/assets/([^"?]+)(?:\?[^" ]*)?"></script>~',fn ($m)=>'<script>'.file_get_contents(public_path('assets/'.$m[1])).'</script>',$html);
+        file_put_contents($dir.'/'.$name.'.html',$html);
+    }
+
 }

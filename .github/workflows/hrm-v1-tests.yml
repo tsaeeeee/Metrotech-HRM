@@ -48,7 +48,24 @@ jobs:
           node --check public/assets/payroll.js
 
       - name: Run Laravel feature tests
+        env:
+          PAYROLL_PREVIEW_DIR: storage/framework/testing/payroll-preview
         run: php artisan test
+
+      - name: Check payroll desktop and mobile layouts
+        run: |
+          npm install --prefix "$RUNNER_TEMP/hrm-browser" playwright
+          NODE_PATH="$RUNNER_TEMP/hrm-browser/node_modules" node tests/browser/payroll.cjs
+          pdftoppm -scale-to 1400 -png storage/framework/testing/payroll-preview/synthetic-slip.pdf storage/framework/testing/payroll-preview/pdf-page
+
+      - name: Keep synthetic payroll previews
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: payroll-previews
+          path: storage/framework/testing/payroll-preview/
+          retention-days: 3
+
 
   docker-build:
     needs: laravel
