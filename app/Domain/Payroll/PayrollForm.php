@@ -51,7 +51,7 @@ final class PayrollForm
             }
             while ($y<562) { $height=min(20,562-$y); $this->grid($pdf,$y,$height); $y+=$height; }
             if ($page===count($pages)-1) {
-                foreach (['TOTAL INCOME'=>$p['income'],'TOTAL DEDUCTIONS'=>$p['deductions'],'TAKE HOME PAY'=>$p['net']] as $label=>$amount) {
+                foreach (['TOTAL'=>$p['net']] as $label=>$amount) {
                     $pdf->rect(42,$y,417,23,PayrollPdfCanvas::PALE); $pdf->rect(459,$y,94,23);
                     $pdf->text($label,449,$y+16,8,true,PayrollPdfCanvas::NAVY,'right');
                     $pdf->text('Rp'.number_format($amount,0,',','.'),465,$y+16,8,true); $y+=23;

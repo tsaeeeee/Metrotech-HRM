@@ -278,7 +278,7 @@ class PayrollWorkflowTest extends TestCase
                 file_put_contents($dir.'/synthetic-prf.pdf',$process->getOutput());
             }
             $text=new Process(['pdftotext','-layout',$out,'-']); $text->mustRun(); $text=$text->getOutput();
-            foreach (['PAYROLL REQUEST FORM',$reference,'EMPLOYEE INFORMATION','Prepared By','Reviewed By','Approved By','Operations','TAKE HOME PAY','Rp7.400.000','-Rp100.000',$originalApprover] as $expected) $this->assertStringContainsString($expected,$text);
+            foreach (['PAYROLL REQUEST FORM',$reference,'EMPLOYEE INFORMATION','Prepared By','Reviewed By','Approved By','Operations','TOTAL','Rp7.400.000','-Rp100.000',$originalApprover] as $expected) $this->assertStringContainsString($expected,$text);
             foreach (['ERF-2026','tsabit.personal','Renamed after approval','Renamed employee'] as $absent) $this->assertStringNotContainsString($absent,$text);
         } finally { fclose($input); fclose($output); }
         $this->assertSame($reference,$entry->fresh()->reference);
