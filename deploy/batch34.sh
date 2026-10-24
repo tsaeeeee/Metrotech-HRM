@@ -51,4 +51,4 @@ exit(1);
 '
 trap - ERR
 "${compose[@]}" ps app
-echo 'HRM deployed with the patched PHP baseline. Run the role and PWA checks in docs/BATCH3_4_TIMESHEETS_LEAVE.md.'
+echo 'HRM deployed with the patched PHP baseline. Run the role/PWA checks in docs/BATCH3_4_TIMESHEETS_LEAVE.md and Payroll checks in docs/BATCH5_PAYROLL.md.'

@@ -79,11 +79,21 @@ final class PayslipPdf
 
     private function wrap(string $text, int $width): array
     {
+        $text = trim(preg_replace('/[\x00-\x1F\x7F]/u',' ',$text));
         $lines = []; $line = '';
-        foreach (mb_str_split(preg_replace('/[\x00-\x1F\x7F]/u',' ',$text)) as $char) {
-            $box = imagettfbbox(21,0,config('payroll.font'),$line.$char);
-            if ($box[2]-$box[0] > $width && $line !== '') { $lines[] = $line; $line = ''; }
-            $line .= $char;
+        $fits = function (string $value) use ($width): bool {
+            $box = imagettfbbox(21,0,config('payroll.font'),$value);
+            return $box[2]-$box[0] <= $width;
+        };
+        foreach (preg_split('/\s+/u',$text) as $word) {
+            $candidate = $line === '' ? $word : $line.' '.$word;
+            if ($fits($candidate)) { $line = $candidate; continue; }
+            if ($line !== '') { $lines[] = $line; $line = ''; }
+            // Split only unusually long unbroken values; ordinary text wraps at words.
+            foreach (mb_str_split($word) as $char) {
+                if ($line !== '' && !$fits($line.$char)) { $lines[] = $line; $line = ''; }
+                $line .= $char;
+            }
         }
         $lines[] = $line;
         return $lines;
