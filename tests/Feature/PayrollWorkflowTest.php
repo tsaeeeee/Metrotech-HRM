@@ -244,6 +244,59 @@ class PayrollWorkflowTest extends TestCase
             }
         } finally { fclose($file); }
     }
+    public function test_prf_reference_template_attachment_and_approval_snapshots_are_consistent(): void
+    {
+        $s=$this->person(); [$entry,$hr,$exec]=$this->paid($s);
+        $reference='PRF-'.$entry->created_at->copy()->setTimezone('Asia/Jakarta')->format('Y-md').'-'.str_pad((string)$entry->id,4,'0',STR_PAD_LEFT);
+        $this->assertSame($reference,$entry->reference);
+        $this->assertSame('Operations',$entry->payload['department']);
+        $this->assertSame($hr->name,$entry->payload['form_actors']['prepared']['name']);
+        $this->assertSame($hr->name,$entry->payload['form_actors']['reviewed']['name']);
+        $this->assertSame($exec->name,$entry->payload['form_actors']['approved']['name']);
+        $originalApprover=$exec->name;
+        $exec->update(['name'=>'Renamed after approval']);
+        $s['employee']->update(['full_name'=>'Renamed employee']);
+        $this->assertSame($originalApprover,$entry->fresh()->payload['form_actors']['approved']['name']);
+        $response=$this->actingAs($s['user'])->get(route('payroll.download',$entry))->assertOk();
+        $response->assertHeader('Content-Disposition','attachment; filename="'.$reference.'.pdf"');
+        $pdf=$response->getContent();
+        $mail=(new PayslipMail($entry->period,$pdf,$reference))->build();
+        $this->assertSame($reference.' · Payroll '.$entry->period,$mail->subject);
+        $this->assertTrue($mail->hasFrom('noreply@metrotech.id'));
+        $this->assertTrue($mail->hasAttachedData($pdf,$reference.'.pdf',['mime'=>'application/pdf']));
+        $this->assertStringContainsString($reference,$mail->render());
+        $this->assertStringNotContainsString($entry->payload['pdf_password'],$mail->render());
+        $input=tmpfile(); $output=tmpfile();
+        try {
+            fwrite($input,$pdf); $path=stream_get_meta_data($input)['uri']; $out=stream_get_meta_data($output)['uri'];
+            $process=new Process([config('payroll.qpdf'),'@-']);
+            $process->setInput('--password='.$entry->payload['pdf_password']."\n--decrypt\n$path\n-\n"); $process->run();
+            $this->assertSame(0,$process->getExitCode());
+            fwrite($output,$process->getOutput());
+            if ($dir=getenv('PAYROLL_PREVIEW_DIR')) {
+                if (!is_dir($dir)) mkdir($dir,0700,true);
+                file_put_contents($dir.'/synthetic-prf.pdf',$process->getOutput());
+            }
+            $text=new Process(['pdftotext','-layout',$out,'-']); $text->mustRun(); $text=$text->getOutput();
+            foreach (['PAYROLL REQUEST FORM',$reference,'EMPLOYEE INFORMATION','Prepared By','Reviewed By','Approved By','Operations','TAKE HOME PAY','Rp7.400.000','-Rp100.000',$originalApprover] as $expected) $this->assertStringContainsString($expected,$text);
+            foreach (['ERF-2026','tsabit.personal','Renamed after approval','Renamed employee'] as $absent) $this->assertStringNotContainsString($absent,$text);
+        } finally { fclose($input); fclose($output); }
+        $this->assertSame($reference,$entry->fresh()->reference);
+    }
+
+    public function test_prf_reference_uses_jakarta_creation_date_and_stays_after_edit(): void
+    {
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-10-24T18:00:00Z'));
+        $s=$this->person(); $hr=$this->role('hr_admin'); $entry=$this->draft($s,$hr);
+        $this->assertSame('PRF-2026-1025-'.str_pad((string)$entry->id,4,'0',STR_PAD_LEFT),$entry->reference);
+        $reference=$entry->reference;
+        $this->travel(2)->days();
+        $this->actingAs($hr)->patch(route('payroll.update',$entry),['version'=>$entry->version,'lines'=>[['kind'=>'income','label'=>'Updated salary','amount'=>8000000]]])->assertSessionHasNoErrors();
+        $this->assertSame($reference,$entry->fresh()->reference);
+        $this->assertSame($hr->name,$entry->fresh()->payload['form_actors']['prepared']['name']);
+        $this->travelBack();
+    }
+
     private function preview(string $name, string $html): void
     {
         $dir=getenv('PAYROLL_PREVIEW_DIR');

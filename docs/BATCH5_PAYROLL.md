@@ -47,3 +47,11 @@ The shared deployment script builds/verifies PHP before maintenance, backs up SQ
 - UI: month/status filters apply automatically; components fit a narrow mobile screen; shared select controls and sidebar Payroll link work.
 
 Run `php artisan test`. Payroll tests cover permissions, state transitions, amounts, duplicate records, stale versions, encryption at rest, PDF AES-256/password verification, approved corrected-timesheet snapshots, SMTP opt-in/idempotency and uncertain delivery reconciliation. CI also builds the image with required PDF tools and retains the existing PHP/HTTP checks.
+
+## PRF document template — 2026-10-24
+
+The download and email attachment use the same EMS-style A4 Payroll Request Form: logo, navy employee/table headings, EMS column geometry, three sign-off cells, and navy/yellow footer. The reference is `PRF-YYYY-MMDD-NNNN`, using the record's creation date in Asia/Jakarta and its unique database ID (minimum four digits, not a daily resetting counter). It stays the same across edits, approval, payment and resend. Existing records receive the same deterministic reference without migrating salary data. The email subject and PDF attachment filename include this reference.
+
+The five identity rows follow the supplied EMS template. Department is captured from the employee's position at submission; unavailable Location/Division data is displayed as a dash. No EMS sample employee data or handwriting is imported. Prepared By records the preparer, Reviewed By records the HR submission, and Approved By records Executive approval, with names/times frozen in the encrypted payload. These are recorded HRM actions, not handwritten/digital-certificate signatures; there is no new review step. Already paid legacy records without these snapshots display a dash rather than inferring past approvals. Income and deductions retain their categories and signs; the final page shows income, deductions and take-home totals. Long rows remain intact across pages.
+
+The form uses vector tables and selectable Helvetica text, matching the EMS source. Names outside WinAnsi use the existing Unicode font fallback. qpdf password protection and paid-only release still apply. No real email is sent during tests.

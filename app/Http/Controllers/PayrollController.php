@@ -67,7 +67,7 @@ class PayrollController extends Controller
         abort_unless($manager->canView($request->user(),$payroll) && $payroll->status === 'paid',404);
         try { $bytes = $pdf->generate($payroll); }
         catch (\Throwable) { PayrollManager::reject('Protected PDF unavailable. Please contact HR.'); }
-        return response($bytes,200,['Content-Type'=>'application/pdf','Content-Disposition'=>'attachment; filename="payslip-'.$payroll->period.'-'.$payroll->id.'.pdf"']);
+        return response($bytes,200,['Content-Type'=>'application/pdf','Content-Disposition'=>'attachment; filename="'.$payroll->reference.'.pdf"']);
     }
     public function email(Request $request, PayrollEntry $payroll, PayslipDelivery $delivery)
     {

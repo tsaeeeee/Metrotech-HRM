@@ -23,7 +23,7 @@ final class PayrollManager
             $employee = Employee::query()->where('is_active', true)->findOrFail($data['employee_id']);
             if (PayrollEntry::where('employee_id', $employee->id)->where('period', $data['period'])->exists()) self::reject('Payroll already exists for this employee and month.');
             $entry = PayrollEntry::create(['employee_id'=>$employee->id, 'period'=>$data['period'], 'created_by'=>$actor->id,
-                'payload'=>$this->payload($employee, $data['lines']), 'status'=>'draft', 'version'=>1]);
+                'payload'=>[...$this->payload($employee, $data['lines']), 'form_actors'=>['prepared'=>['name'=>$actor->name,'at'=>now()->toIso8601String()]]], 'status'=>'draft', 'version'=>1]);
             $this->event($entry, $actor, 'created');
             return $entry;
         });
@@ -34,7 +34,7 @@ final class PayrollManager
         abort_unless($actor->hasRole('hr_admin'), 403);
         $this->mutate($entry, $data['version'], $actor, 'updated', function ($locked) use ($data) {
             if ($locked->status !== 'draft') self::reject('Only a draft can be edited.');
-            $locked->payload = $this->payload($locked->employee, $data['lines']);
+            $locked->payload = [...$this->payload($locked->employee, $data['lines']), 'form_actors'=>['prepared'=>$locked->payload['form_actors']['prepared'] ?? null]];
         });
     }
 
@@ -49,7 +49,7 @@ final class PayrollManager
         }
         if ($income <= 0 || $deductions > $income) self::reject('Income must be positive and deductions cannot exceed income.');
         return ['name'=>$employee->full_name, 'number'=>$employee->employee_number, 'email'=>$employee->work_email,
-            'position'=>$employee->position?->name, 'lines'=>$items, 'income'=>$income, 'deductions'=>$deductions, 'net'=>$income-$deductions];
+            'department'=>$employee->position?->department?->name, 'position'=>$employee->position?->name, 'lines'=>$items, 'income'=>$income, 'deductions'=>$deductions, 'net'=>$income-$deductions];
     }
 
     public function transition(User $actor, PayrollEntry $entry, array $data): void
@@ -62,14 +62,19 @@ final class PayrollManager
                 if ($locked->status !== 'draft') self::reject('Only a draft can be submitted.');
                 if (!$locked->employee->is_active) self::reject('Employee is inactive.');
                 // Refresh employee identity and recipient before the immutable approval snapshot.
+                $prepared = $payload['form_actors']['prepared'] ?? ['name'=>User::find($locked->created_by)?->name ?? '-', 'at'=>$locked->created_at->toIso8601String()];
                 $payload = $this->payload($locked->employee, $payload['lines']);
+                $payload['form_actors'] = ['prepared'=>$prepared, 'reviewed'=>['name'=>$actor->name, 'at'=>now()->toIso8601String()]];
                 $payload['timesheets'] = $this->timesheets($locked);
                 $locked->status = 'submitted';
             } elseif ($action === 'approve' || $action === 'return') {
                 if ($locked->status !== 'submitted') self::reject('This payroll is not awaiting approval.');
                 if ($actor->id === $locked->created_by || $actor->employee?->id === $locked->employee_id) self::reject('You cannot approve or return your own payroll.');
                 $locked->status = $action === 'approve' ? 'approved' : 'draft';
-                if ($action === 'approve') { $locked->approved_by = $actor->id; $locked->approved_at = now(); }
+                if ($action === 'approve') {
+                    $locked->approved_by = $actor->id; $locked->approved_at = now();
+                    $payload['form_actors']['approved'] = ['name'=>$actor->name, 'at'=>$locked->approved_at->toIso8601String()];
+                }
             } elseif ($action === 'paid') {
                 if ($locked->status !== 'approved') self::reject('Executive approval is required before payment confirmation.');
                 $payload['payment_date'] = $data['payment_date'];
@@ -87,6 +92,7 @@ final class PayrollManager
                 if ($locked->status !== 'void') self::reject('Only a void payroll can be reopened.');
                 $locked->status = 'draft';
                 $locked->approved_at = $locked->approved_by = null;
+                unset($payload['form_actors']['approved'], $payload['form_actors']['reviewed']);
             }
             $locked->payload = $payload;
         }, $data['note'] ?? null);

@@ -28,7 +28,7 @@ final class PayslipDelivery
         try {
             // Dedicated SMTP only: no log/failover transport can silently expose a salary slip.
             config(['mail.mailers.payroll'=>[...config('mail.mailers.smtp'), 'transport'=>'smtp', 'timeout'=>20]]);
-            Mail::mailer('payroll')->to($recipient)->send(new PayslipMail($entry->period,$pdf));
+            Mail::mailer('payroll')->to($recipient)->send(new PayslipMail($entry->period,$pdf,$entry->reference));
         } catch (\Throwable) {
             $manager->mutate($claimed,$claimed->version,$actor,'email_uncertain',fn ($locked) => $locked->delivery_status = 'uncertain');
             PayrollManager::reject('SMTP did not confirm delivery. Check the mail server before retrying; the message may have been accepted.');
