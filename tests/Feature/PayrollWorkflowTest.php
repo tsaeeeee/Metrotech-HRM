@@ -122,6 +122,7 @@ class PayrollWorkflowTest extends TestCase
         foreach ([0,-1,'1.5',1000000000] as $amount) $this->actingAs($hr)->post(route('payroll.store'),['employee_id'=>$s['employee']->id,'period'=>'2026-10','lines'=>[['kind'=>'income','label'=>'Salary','amount'=>$amount]]])->assertSessionHasErrors('lines.0.amount');
         $this->post(route('payroll.store'),['employee_id'=>$s['employee']->id,'period'=>'2026-10','lines'=>[['kind'=>'income','label'=>'Salary','amount'=>1],['kind'=>'deduction','label'=>'Deduction','amount'=>2]]])->assertSessionHasErrors('payroll');
         $this->assertSame(0,PayrollEntry::count());
+        $this->assertNull(session()->get('_old_input.lines'));
         $entry=$this->draft($s,$hr);
         $this->post(route('payroll.store'),['employee_id'=>$s['employee']->id,'period'=>'2026-10','lines'=>[['kind'=>'income','label'=>'Salary','amount'=>5]]])->assertSessionHasErrors('payroll');
         $this->action($hr,$entry,'submit'); $this->action($this->role('executive'),$entry,'approve');
@@ -251,6 +252,7 @@ class PayrollWorkflowTest extends TestCase
         // Self-contained test-only HTML; no live employee data or application credentials.
         $html=preg_replace_callback('~<link rel="stylesheet" href="[^"]*/assets/([^"?]+)(?:\?[^" ]*)?">~',fn ($m)=>'<style>'.file_get_contents(public_path('assets/'.$m[1])).'</style>',$html);
         $html=preg_replace_callback('~<script defer src="[^"]*/assets/([^"?]+)(?:\?[^" ]*)?"></script>~',fn ($m)=>'<script>'.file_get_contents(public_path('assets/'.$m[1])).'</script>',$html);
+        $html=preg_replace_callback('~src="[^"]*/assets/([^"]+\.png)"~',fn ($m)=>'src="data:image/png;base64,'.base64_encode(file_get_contents(public_path('assets/'.$m[1]))).'"',$html);
         file_put_contents($dir.'/'.$name.'.html',$html);
     }
 

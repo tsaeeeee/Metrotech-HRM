@@ -71,7 +71,7 @@ class PayrollController extends Controller
     }
     public function email(Request $request, PayrollEntry $payroll, PayslipDelivery $delivery)
     {
-        $data = $request->validate(['version'=>['required','integer','min:1'],'retry_confirmed'=>['nullable','accepted'],'note'=>['nullable','string','max:1000']]);
+        $data = $request->validate(['version'=>['required','integer','min:1'],'retry_confirmed'=>['sometimes','accepted'],'note'=>['nullable','string','max:1000']]);
         $delivery->send($request->user(),$payroll,$data);
         return back()->with('success','Payslip accepted by SMTP.');
     }
