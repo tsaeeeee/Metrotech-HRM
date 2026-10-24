@@ -44,7 +44,7 @@ class AccessController extends Controller
     public function provision(Request $request, Employee $employee): RedirectResponse
     {
         $data = $request->validate([
-            'role' => ['required', Rule::in([Roles::EMPLOYEE, Roles::TEAM_LEAD])],
+            'role' => ['required', Rule::in([Roles::EMPLOYEE, Roles::TEAM_LEAD, Roles::EXECUTIVE])],
             'teams' => ['sometimes', 'array', 'max:50'],
             'teams.*' => ['integer', 'distinct', Rule::exists('teams', 'id')],
         ]);
@@ -84,7 +84,7 @@ class AccessController extends Controller
     public function update(Request $request, Employee $employee): RedirectResponse
     {
         $data = $request->validate([
-            'role' => ['required', Rule::in([Roles::EMPLOYEE, Roles::TEAM_LEAD])],
+            'role' => ['required', Rule::in([Roles::EMPLOYEE, Roles::TEAM_LEAD, Roles::EXECUTIVE])],
             'is_active' => ['required', 'boolean'],
             'teams' => ['sometimes', 'array'],
             'teams.*' => ['integer', 'distinct', Rule::exists('teams', 'id')],

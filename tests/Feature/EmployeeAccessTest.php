@@ -143,6 +143,87 @@ class EmployeeAccessTest extends TestCase
         $this->assertFalse($employee->fresh()->user->is_active);
     }
 
+    public function test_hr_provisions_executive_without_team_or_personal_timesheet(): void
+    {
+        $hr = $this->hr();
+        $employee = $this->employee();
+        $other = $this->employee(2);
+        $team = $this->team('EXEC');
+        $other->memberships()->create(['team_id' => $team->id, 'started_at' => now()]);
+        $this->actingAs($hr);
+        $page = $this->get(route('access.edit', $employee))->assertOk()
+            ->assertSeeText('Account role')->assertSee('value="executive"', false);
+        $this->accessPreview('access-create', $page->getContent());
+        $link = $this->provision($employee, ['role' => 'executive']);
+        auth()->logout();
+        $password = 'ExecutivePassword934!';
+        $this->post($link, ['password' => $password, 'password_confirmation' => $password])
+            ->assertRedirect(route('login'))->assertSessionHasNoErrors();
+        $user = $employee->fresh()->user;
+        $this->post(route('login.submit'), ['email' => $user->email, 'password' => $password])
+            ->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($user);
+        $this->get(route('dashboard'))->assertRedirect(route('dashboard.executive'));
+        foreach (['dashboard.executive', 'approvals.index', 'timesheets.index', 'leave.index', 'payroll.index'] as $route) {
+            $this->get(route($route))->assertOk();
+        }
+        $this->get(route('timesheets.show', [$other, $team]))->assertOk();
+        $this->assertTrue(\App\Domain\Workflows\WorkflowAccess::decide($user, $other->id));
+        $this->assertFalse(\App\Domain\Workflows\WorkflowAccess::decide($user, $employee->id));
+        $this->get(route('access.index'))->assertForbidden();
+        $this->get(route('attendance.index'))->assertForbidden();
+        $this->post(route('access.provision', $other), ['role' => 'executive'])->assertForbidden();
+        $this->patch(route('access.update', $employee), ['role' => 'employee', 'is_active' => 1])->assertForbidden();
+        $this->assertSame(0, $user->leadTeams()->count());
+        $this->assertSame(0, $employee->memberships()->count());
+        $this->assertDatabaseMissing('weekly_timesheets', ['employee_id' => $employee->id]);
+        $this->assertDatabaseMissing('shift_assignments', ['employee_id' => $employee->id]);
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'role' => 'executive', 'is_active' => true]);
+        $page = $this->actingAs($hr)->get(route('access.edit', $employee))->assertOk()
+            ->assertSee('value="executive" selected', false);
+        $this->accessPreview('access-executive', $page->getContent());
+    }
+
+    public function test_hr_can_change_pending_employee_and_active_lead_to_executive(): void
+    {
+        $hr = $this->hr();
+        $employee = $this->employee();
+        $team = $this->team('MANAGED');
+        $this->actingAs($hr);
+        $link = $this->provision($employee);
+        $this->patch(route('access.update', $employee), ['role' => 'executive', 'is_active' => 0])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        auth()->logout();
+        $this->post($link, ['password' => 'ExecutivePassword934!', 'password_confirmation' => 'ExecutivePassword934!'])
+            ->assertRedirect(route('login'))->assertSessionHasNoErrors();
+        $user = $employee->fresh()->user;
+        $this->assertSame('executive', $user->role);
+        $this->actingAs($hr)->patch(route('access.update', $employee), [
+            'role' => 'team_lead', 'is_active' => 1, 'teams' => [$team->id],
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(1, $user->leadTeams()->count());
+        $this->patch(route('access.update', $employee), [
+            'role' => 'executive', 'is_active' => 1, 'teams' => [$team->id],
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('executive', $user->fresh()->role);
+        $this->assertSame(0, $user->leadTeams()->count());
+        $this->patch(route('access.update', $employee), ['role' => 'hr_admin', 'is_active' => 1])
+            ->assertSessionHasErrors('role');
+        $this->assertSame('executive', $user->fresh()->role);
+    }
+
+    private function accessPreview(string $name, string $html): void
+    {
+        $dir = getenv('PAYROLL_PREVIEW_DIR');
+        if (!$dir) return;
+        if (!is_dir($dir)) mkdir($dir, 0700, true);
+        // Never export the one-time invitation from the activation flow into CI artifacts.
+        $html = preg_replace('~<div class="invite-reveal".*?<h2 class="access-section-title">~s', '<h2 class="access-section-title">', $html);
+        $html = preg_replace_callback('~<link rel="stylesheet" href="[^"]*/assets/([^"?]+)(?:\?[^" ]*)?">~', fn ($m) => '<style>'.file_get_contents(public_path('assets/'.$m[1])).'</style>', $html);
+        $html = preg_replace_callback('~<script defer src="[^"]*/assets/([^"?]+)(?:\?[^" ]*)?"></script>~', fn ($m) => '<script>'.file_get_contents(public_path('assets/'.$m[1])).'</script>', $html);
+        file_put_contents($dir.'/'.$name.'.html', $html);
+    }
+
     public function test_hr_can_deactivate_and_restore_account_without_erasing_records(): void
     {
         $hr = $this->hr();

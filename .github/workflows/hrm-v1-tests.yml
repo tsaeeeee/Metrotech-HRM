@@ -46,6 +46,7 @@ jobs:
           node --check public/assets/worksite-map.js
           node --check public/assets/leave.js
           node --check public/assets/payroll.js
+          node --check public/assets/access.js
 
       - name: Run Laravel feature tests
         env:
@@ -56,6 +57,7 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/hrm-browser" playwright
           NODE_PATH="$RUNNER_TEMP/hrm-browser/node_modules" node tests/browser/payroll.cjs
+          NODE_PATH="$RUNNER_TEMP/hrm-browser/node_modules" node tests/browser/access.cjs
           pdftoppm -scale-to 1400 -png storage/framework/testing/payroll-preview/synthetic-slip.pdf storage/framework/testing/payroll-preview/pdf-page
           pdftoppm -scale-to 1800 -png storage/framework/testing/payroll-preview/synthetic-prf.pdf storage/framework/testing/payroll-preview/prf-page
 

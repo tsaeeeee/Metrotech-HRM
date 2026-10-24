@@ -36,16 +36,17 @@
                 <form method="POST" action="{{ route('access.provision', $employee) }}">
                     @csrf
                     <div class="form-stack">
-                        <div class="field"><label for="role">Application role</label>
+                        <div class="field"><label for="role">Account role</label>
                             <div class="select-wrap">
-                                <select name="role" id="role" required>
+                                <select data-access-role name="role" id="role" required>
                                     <option value="employee" @selected(old('role') === 'employee')>Employee</option>
                                     <option value="team_lead" @selected(old('role') === 'team_lead')>Team Lead</option>
+                                    <option value="executive" @selected(old('role') === 'executive')>Executive</option>
                                 </select>
                             </div>
                         </div>
-                        <fieldset class="access-team-fieldset">
-                            <legend>Teams managed (Team Lead only)</legend>
+                        <fieldset class="access-team-fieldset" data-access-teams @if(old('role', $employee->user?->role ?? 'employee') !== 'team_lead') hidden disabled @endif>
+                            <legend>Teams managed</legend>
                             <div class="access-team-options">
                                 @forelse($teams as $team)
                                     <label><input type="checkbox" name="teams[]" value="{{ $team->id }}" @checked(in_array($team->id, old('teams', [])))> {{ $team->name }} <span>({{ strtoupper($team->policy_type) }})</span></label>
@@ -65,14 +66,15 @@
                 @csrf @method('PATCH')
                 <div class="form-stack">
                     <div class="field">
-                        <label for="role">Application role</label>
-                        <div class="select-wrap"><select name="role" id="role">
+                        <label for="role">Account role</label>
+                        <div class="select-wrap"><select data-access-role name="role" id="role">
                             <option value="employee" @selected(old('role', $employee->user->role) === 'employee')>Employee</option>
                             <option value="team_lead" @selected(old('role', $employee->user->role) === 'team_lead')>Team Lead</option>
+                            <option value="executive" @selected(old('role', $employee->user->role) === 'executive')>Executive</option>
                         </select></div>
                     </div>
-                    <fieldset class="access-team-fieldset">
-                        <legend>Teams managed (Team Lead only)</legend>
+                    <fieldset class="access-team-fieldset" data-access-teams @if(old('role', $employee->user?->role ?? 'employee') !== 'team_lead') hidden disabled @endif>
+                        <legend>Teams managed</legend>
                         <div class="access-team-options">
                             @forelse($teams as $team)
                                 <label><input type="checkbox" name="teams[]" value="{{ $team->id }}" @checked(in_array($team->id, old('teams', $employee->user->leadTeams->pluck('id')->all())))> {{ $team->name }} <span>({{ strtoupper($team->policy_type) }})</span></label>
@@ -105,9 +107,11 @@
         <div class="access-help-body">
             <p><strong>Employee</strong> — own profile, schedule and attendance.</p>
             <p><strong>Team Lead</strong> — own workspace plus assigned team rosters and attendance.</p>
+            <p><strong>Executive</strong> — company-wide timesheet, leave and payroll approvals. No managed team required.</p>
             <p><strong>HR / Admin</strong> — manages user access. Password and invitation secrets are not stored in audit logs.</p>
             <p>Disabling access revokes sessions without deleting employee or shift history.</p>
         </div>
     </details>
 </div>
+<script defer src="{{ asset('assets/access.js') }}?v=1"></script>
 @endsection
