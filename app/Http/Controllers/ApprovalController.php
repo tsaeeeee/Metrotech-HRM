@@ -15,6 +15,7 @@ class ApprovalController extends Controller
         $pending=$inbox->query($request->user());
         return view('workflows.approvals.index',['title'=>'Task Review',
             'items'=>$query->orderBy('queue.updated_at')->orderBy('kind')->orderBy('queue.id')->paginate(25)->withQueryString(),
+            'payrollCount'=>in_array($request->user()->role,['hr_admin','executive'],true) ? \App\Models\PayrollEntry::where('status','submitted')->count() : null,
             'counts'=>['leave'=>(clone $pending)->where('kind','leave')->count(),'timesheet'=>(clone $pending)->where('kind','timesheet')->count()]]);
     }
 }

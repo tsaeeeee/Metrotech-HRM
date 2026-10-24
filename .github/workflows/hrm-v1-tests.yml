@@ -26,6 +26,9 @@ jobs:
       - name: Verify patched PHP baseline
         run: php deploy/php-security-check.php
 
+      - name: Install payslip PDF tools
+        run: sudo apt-get update && sudo apt-get install -y qpdf fonts-dejavu-core poppler-utils
+
       - name: Install dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
 
@@ -42,6 +45,7 @@ jobs:
           node --check public/assets/attendance-evidence.js
           node --check public/assets/worksite-map.js
           node --check public/assets/leave.js
+          node --check public/assets/payroll.js
 
       - name: Run Laravel feature tests
         run: php artisan test
@@ -66,6 +70,8 @@ jobs:
           docker run --rm --network none metrotech-hrm-v1:ci php /usr/local/bin/hrm-php-security-check.php
           docker run --rm --network none metrotech-hrm-v1:ci php -r 'exit(filter_var(ini_get("session.upload_progress.enabled"), FILTER_VALIDATE_BOOLEAN) ? 1 : 0);'
           docker run --rm metrotech-hrm-v1:ci php artisan --version
+          docker run --rm --network none metrotech-hrm-v1:ci qpdf --version
+          docker run --rm --network none metrotech-hrm-v1:ci php -r 'exit(function_exists("imagettftext") && is_file("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf") ? 0 : 1);'
           docker run --rm metrotech-hrm-v1:ci sh -c 'test ! -e /app/storage/backups'
 
       - name: Smoke test the patched HTTP server

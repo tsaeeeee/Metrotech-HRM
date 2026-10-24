@@ -34,6 +34,19 @@ Route::post('/activate/{token}/switch', [ActivationController::class, 'switchAcc
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 Route::middleware(['auth', 'active.account'])->group(function (): void {
+    Route::middleware([\App\Http\Middleware\PrivatePayroll::class, 'role:hr_admin,executive,employee,team_lead'])->prefix('payroll')->name('payroll.')->group(function (): void {
+        Route::get('/', [\App\Http\Controllers\PayrollController::class, 'index'])->name('index');
+        Route::get('/create', [\App\Http\Controllers\PayrollController::class, 'create'])->middleware('role:hr_admin')->name('create');
+        Route::post('/', [\App\Http\Controllers\PayrollController::class, 'store'])->middleware('role:hr_admin')->name('store');
+        Route::get('/{payroll}', [\App\Http\Controllers\PayrollController::class, 'show'])->name('show');
+        Route::get('/{payroll}/pdf', [\App\Http\Controllers\PayrollController::class, 'download'])->middleware('throttle:20,1')->name('download');
+        Route::get('/{payroll}/edit', [\App\Http\Controllers\PayrollController::class, 'edit'])->middleware('role:hr_admin')->name('edit');
+        Route::patch('/{payroll}', [\App\Http\Controllers\PayrollController::class, 'update'])->middleware('role:hr_admin')->name('update');
+        Route::post('/{payroll}/transition', [\App\Http\Controllers\PayrollController::class, 'transition'])->middleware('role:hr_admin,executive')->name('transition');
+        Route::post('/{payroll}/email', [\App\Http\Controllers\PayrollController::class, 'email'])->middleware(['role:hr_admin','throttle:5,1'])->name('email');
+        Route::post('/{payroll}/email/confirm', [\App\Http\Controllers\PayrollController::class, 'confirmEmail'])->middleware('role:hr_admin')->name('email.confirm');
+    });
+
     Route::middleware('role:employee,team_lead,hr_admin,executive')->group(function (): void {
         Route::get('/approvals', [\App\Http\Controllers\ApprovalController::class, 'index'])->middleware('role:hr_admin,team_lead,executive')->name('approvals.index');
         Route::get('/timesheets', [\App\Http\Controllers\TimesheetController::class, 'index'])->name('timesheets.index');
@@ -77,7 +90,6 @@ Route::middleware(['auth', 'active.account'])->group(function (): void {
         ->middleware('role:employee')->name('dashboard.employee');
 
     Route::middleware('role:hr_admin,executive')->group(function (): void {
-        Route::view('/payroll', 'payroll.index', ['title' => 'Payroll'])->name('payroll.index');
         Route::get('/management/departments', [DepartmentController::class, 'index'])->name('departments.index');
         Route::get('/management/positions', [PositionController::class, 'index'])->name('positions.index');
         Route::get('/management/worksites', [WorksiteController::class, 'index'])->name('worksites.index');

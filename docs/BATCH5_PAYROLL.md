@@ -1,0 +1,49 @@
+# Batch 5 — Payroll
+
+Monthly payroll with manually entered IDR components. HR creates a draft per employee/month, submits to Executive, and confirms payment after approval. Every Executive account has full Payroll visibility and approval access, per the owner's October 24 decision. Team leads and employees only see their own paid slips. No bank transfer, automatic statutory calculation, or attendance deduction is performed.
+
+## Workflow
+
+1. HR opens Payroll → Create payroll. Choose employee/month and add income/deduction rows. Only whole positive rupiah amounts are accepted; deductions cannot exceed income. One record per employee/month prevents accidental duplicates.
+2. Save and review the draft; submit to Executive. Approved weekly timesheet references are captured, clipped to the month's logical work dates, using accepted correction minutes. They do not alter salary. Missing approved weeks do not block manually prepared payroll.
+3. Executive approves or returns with a reason. Self approval is blocked, including when the preparer changes roles. All actions reject stale form versions.
+4. HR confirms actual payment date/reference and checks the payment confirmation box. This operation releases the slip to the employee and is final. Paid amounts cannot be edited/voided. Corrections to a paid salary must be handled as clearly labelled adjustments in a later period.
+5. HR may explicitly email the slip after payment. Employee can independently download the password-protected PDF and view its random password in their signed-in Payroll page. No password is included in email.
+
+Unpaid drafts/approved records may be voided with a reason. Reopening clears approval and requires a new submission/approval. Submitted records may be withdrawn to draft. Payroll history is retained in its own table; confidential notes are encrypted.
+
+## SMTP setup
+
+Email stays off until approved SMTP is configured. In the VM's existing `.env`, configure `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, and `MAIL_SCHEME` as required by the provider; the provider must authorize `noreply@metrotech.id`. Set `PAYROLL_EMAIL_ENABLED=true` only after validating that configuration. Do not paste credentials into chat or commit them. Recreate the app container using the normal deployment script when changing environment variables.
+
+Payroll uses a dedicated SMTP mailer with a 20-second timeout, regardless of `MAIL_MAILER`. It never falls back to the log transport. Sending is synchronous and needs no queue worker. The database reserves an attempt before SMTP. A successful return means SMTP accepted the message, not that the recipient read it. Unknown/failed delivery remains `uncertain`; a process crash can leave `sending`. Check the SMTP server before a retry. After five minutes, HR may mark delivery confirmed with a note or explicitly acknowledge a potentially duplicate retry. Sent records cannot be resent through the UI. The employee portal remains available if email is disabled or the approved recipient is invalid.
+
+The recipient is the employee work email captured at submission. The detail page shows it before sending. Review it before approval; master employee changes do not silently change an approved payroll.
+
+## Data and PDF
+
+Payloads (identity, amounts, payment reference, random PDF password) and audit notes are encrypted using Laravel's application key. Back up **both** SQLite and `APP_KEY` securely; losing the key makes payroll unreadable. Version/status/employee relationship metadata remains queryable. Payroll responses send `Cache-Control: private, no-store`; validation does not flash salary inputs to sessions. There are no public PDF URLs or stored public exports.
+
+PDF generation uses GD/DejaVu for Unicode layout and qpdf AES-256 protection. PDF pages contain high-resolution raster text; the web slip provides selectable, accessible text. A mode-0600 anonymous temporary file is deleted on completion; passwords are passed over stdin, not shell arguments. Docker installs qpdf, the font and FreeType. No extra Composer dependency is needed.
+
+## Deploy
+
+```bash
+cd /opt/metrotech-hrm-v1
+git pull --ff-only origin feature/hrm-v1-foundation
+bash deploy/batch34.sh
+```
+
+The shared deployment script builds/verifies PHP before maintenance, backs up SQLite, recreates only the HRM app, migrates, caches views, and checks HTTP health. The existing PHP 8.4.27 security baseline remains pinned.
+
+## Acceptance checks
+
+- HR: draft/create/edit, duplicate period, submit, stale tab, withdraw/void/reopen.
+- Executive: all Payroll entries visible; approve/return; cannot edit/pay/email or approve own record.
+- Employee/team lead: no drafts or another employee's entries/downloads; own paid slip visible on web and PWA.
+- Payment: approval/date/reference/confirmation required; paid record immutable; no automatic email or bank transfer.
+- PDF: opening requires the portal password; amounts and long component labels readable over multiple pages.
+- Email: disabled until configured; after paid only; recipient verified; success sends once; uncertain attempt handled manually.
+- UI: month/status filters apply automatically; components fit a narrow mobile screen; shared select controls and sidebar Payroll link work.
+
+Run `php artisan test`. Payroll tests cover permissions, state transitions, amounts, duplicate records, stale versions, encryption at rest, PDF AES-256/password verification, approved corrected-timesheet snapshots, SMTP opt-in/idempotency and uncertain delivery reconciliation. CI also builds the image with required PDF tools and retains the existing PHP/HTTP checks.

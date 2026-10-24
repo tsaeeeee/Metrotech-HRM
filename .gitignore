@@ -33,3 +33,7 @@ payroll/
 .idea/
 .vscode/
 *.log
+
+# Payroll views are source code, not employee payroll exports.
+!resources/views/payroll/
+!resources/views/payroll/**

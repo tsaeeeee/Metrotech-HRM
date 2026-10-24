@@ -48,6 +48,9 @@
 @endif
 @if(in_array($role, [\App\Support\Roles::EMPLOYEE, \App\Support\Roles::TEAM_LEAD], true))
     <div class="nav-label">My Workspace</div>
+    <a href="{{ route('payroll.index') }}" class="nav-link {{ request()->routeIs('payroll.*') ? 'current' : '' }}" @if(request()->routeIs('payroll.*')) aria-current="page" @endif>
+        @include('partials.icon', ['name'=>'wallet']) <span>Payroll</span>
+    </a>
     <a href="{{ route('my.profile') }}" class="nav-link {{ request()->routeIs('my.profile') ? 'current' : '' }}"
        @if(request()->routeIs('my.profile')) aria-current="page" @endif>
         @include('partials.icon', ['name' => 'users']) <span>My Profile</span>

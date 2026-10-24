@@ -59,3 +59,8 @@ Replace business-language `Branch` with `Worksite`: a GPS clock-in/out location 
 - Calendar cutoffs for weekly timesheets; leave/holiday interactions; missed punch escalation.
 - Who can approve a timesheet and access detailed payroll for Executive Corporate.
 - Employee retention/consent policy for photos and coordinates; statutory requirements for payroll retention.
+
+
+## Payroll access decision — 2026-10-24
+
+For the initial small-office rollout, all active Executive accounts explicitly receive Payroll view/approve access. HR prepares/confirms payment/sends slips. Employees and team leads see only their own paid slips. This decision supersedes the pending separate Executive payroll-permission requirement above. Batch 5 implements manually entered monthly components; see `BATCH5_PAYROLL.md`.
