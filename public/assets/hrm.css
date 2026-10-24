@@ -1273,3 +1273,5 @@ button.planner-slot:focus-visible { outline:3px solid #1e64d0; outline-offset:1p
     .hrm-app .evidence-photo-wrap,.hrm-app .evidence-photo-wrap img {height:240px;}
     .hrm-app .evidence-dialog .attendance-map {height:250px;min-height:250px;}
 }
+.hrm-app .sidebar-nav > .nav-label ~ .nav-link,
+.hrm-app .mobile-menu nav > .nav-label ~ .nav-link { margin-left:14px; }

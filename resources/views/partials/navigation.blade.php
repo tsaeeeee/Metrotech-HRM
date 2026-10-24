@@ -39,6 +39,12 @@
        @if(request()->routeIs('approvals.*')) aria-current="page" @endif>
         @include('partials.icon', ['name'=>'shield']) <span>Task Review</span>
     </a>
+    @if(in_array($role, [\App\Support\Roles::HR_ADMIN, \App\Support\Roles::EXECUTIVE], true))
+    <a href="{{ route('payroll.index') }}" class="nav-link {{ request()->routeIs('payroll.*') ? 'current' : '' }}"
+       @if(request()->routeIs('payroll.*')) aria-current="page" @endif>
+        @include('partials.icon', ['name'=>'wallet']) <span>Payroll</span>
+    </a>
+    @endif
 @endif
 @if(in_array($role, [\App\Support\Roles::EMPLOYEE, \App\Support\Roles::TEAM_LEAD], true))
     <div class="nav-label">My Workspace</div>

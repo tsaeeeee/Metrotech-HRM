@@ -77,6 +77,7 @@ Route::middleware(['auth', 'active.account'])->group(function (): void {
         ->middleware('role:employee')->name('dashboard.employee');
 
     Route::middleware('role:hr_admin,executive')->group(function (): void {
+        Route::view('/payroll', 'payroll.index', ['title' => 'Payroll'])->name('payroll.index');
         Route::get('/management/departments', [DepartmentController::class, 'index'])->name('departments.index');
         Route::get('/management/positions', [PositionController::class, 'index'])->name('positions.index');
         Route::get('/management/worksites', [WorksiteController::class, 'index'])->name('worksites.index');
