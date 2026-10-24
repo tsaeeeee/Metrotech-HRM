@@ -18,9 +18,13 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.4'
+          php-version: '8.4.27'
           extensions: mbstring, sqlite3, pdo_sqlite, zip, gd
+          ini-values: session.upload_progress.enabled=Off
           coverage: none
+
+      - name: Verify patched PHP baseline
+        run: php deploy/php-security-check.php
 
       - name: Install dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
@@ -55,17 +59,32 @@ jobs:
           sudo touch storage/backups/build-context-sentinel.sqlite
 
       - name: Build isolated app image
-        run: docker build -f Dockerfile.v1 -t metrotech-hrm-v1:ci .
+        run: docker build --pull -f Dockerfile.v1 -t metrotech-hrm-v1:ci .
 
       - name: Verify Laravel CLI in image
         run: |
+          docker run --rm --network none metrotech-hrm-v1:ci php /usr/local/bin/hrm-php-security-check.php
+          docker run --rm --network none metrotech-hrm-v1:ci php -r 'exit(filter_var(ini_get("session.upload_progress.enabled"), FILTER_VALIDATE_BOOLEAN) ? 1 : 0);'
           docker run --rm metrotech-hrm-v1:ci php artisan --version
           docker run --rm metrotech-hrm-v1:ci sh -c 'test ! -e /app/storage/backups'
 
+      - name: Smoke test the patched HTTP server
+        run: |
+          docker run -d --name hrm-php-smoke --network none metrotech-hrm-v1:ci
+          trap 'docker rm -f hrm-php-smoke >/dev/null' EXIT
+          for attempt in $(seq 1 20); do
+            if docker exec hrm-php-smoke php -r 'exit(@file_get_contents("http://127.0.0.1:8000/up") === false ? 1 : 0);'; then
+              echo 'Patched PHP HTTP health check passed.'
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs --tail 60 hrm-php-smoke
+          exit 1
 
       - name: Validate isolated HTTPS proxy configuration
         run: |
-          bash -n deploy/https/preflight.sh deploy/https/activate.sh
+          bash -n deploy/batch34.sh deploy/https/preflight.sh deploy/https/activate.sh
           cp .env.example .env
           touch database/database.sqlite
           docker compose -f compose.v1.yml -f compose.https.yml config --quiet

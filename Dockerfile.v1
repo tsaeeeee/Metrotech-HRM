@@ -1,4 +1,9 @@
-FROM php:8.4-cli-bookworm
+# PHP2Shell fixes: CVE-2026-109618 and CVE-2026-109619.
+FROM php:8.4.27-cli-bookworm
+
+COPY deploy/php-security-check.php /usr/local/bin/hrm-php-security-check.php
+COPY deploy/php/security.ini /usr/local/etc/php/conf.d/zz-hrm-security.ini
+RUN php /usr/local/bin/hrm-php-security-check.php
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \

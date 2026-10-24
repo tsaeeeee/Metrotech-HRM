@@ -6,8 +6,11 @@ if [[ "$(git branch --show-current)" != 'feature/hrm-v1-foundation' ]]; then
   exit 1
 fi
 compose=(docker compose -f compose.v1.yml)
+# Build and check the candidate before entering maintenance. --pull avoids stale base images.
+"${compose[@]}" build --pull app
+docker run --rm --network none --entrypoint php metrotech-hrm-v1:dev /usr/local/bin/hrm-php-security-check.php
 "${compose[@]}" exec -T app php artisan down
-trap 'echo "Deployment stopped; maintenance remains enabled. Inspect the error before retrying." >&2' ERR
+trap 'echo "Deployment stopped. Inspect the error and the app maintenance/health status before retrying." >&2' ERR
 "${compose[@]}" exec -T app php <<'PHP'
 <?php
 require '/app/vendor/autoload.php';
@@ -28,11 +31,24 @@ $pdo->exec('VACUUM INTO '.$pdo->quote($target));
 chmod($target, 0600);
 echo 'SQLite backup: '.$target.PHP_EOL;
 PHP
-"${compose[@]}" up -d --build --no-deps app
+"${compose[@]}" up -d --no-build --no-deps --force-recreate app
+"${compose[@]}" exec -T app php /usr/local/bin/hrm-php-security-check.php
 "${compose[@]}" exec -T app php artisan migrate --force
 "${compose[@]}" exec -T app php artisan config:clear
 "${compose[@]}" exec -T app php artisan view:cache
 "${compose[@]}" exec -T app php artisan up
+"${compose[@]}" exec -T app php -r '
+$context = stream_context_create(["http" => ["timeout" => 3]]);
+for ($attempt = 0; $attempt < 10; $attempt++) {
+    if (@file_get_contents("http://127.0.0.1:8000/up", false, $context) !== false) {
+        echo "HTTP health check passed.".PHP_EOL;
+        exit(0);
+    }
+    usleep(500000);
+}
+fwrite(STDERR, "HTTP health check failed after deployment.".PHP_EOL);
+exit(1);
+'
 trap - ERR
 "${compose[@]}" ps app
-echo 'Batch 3 + 4 deployed. Run the role and PWA checks in docs/BATCH3_4_TIMESHEETS_LEAVE.md.'
+echo 'HRM deployed with the patched PHP baseline. Run the role and PWA checks in docs/BATCH3_4_TIMESHEETS_LEAVE.md.'
