@@ -261,7 +261,7 @@ class PayrollWorkflowTest extends TestCase
         $response->assertHeader('Content-Disposition','attachment; filename="'.$reference.'.pdf"');
         $pdf=$response->getContent();
         $mail=(new PayslipMail($entry->period,$pdf,$reference))->build();
-        $this->assertSame($reference.' · Payroll '.$entry->period,$mail->subject);
+        $this->assertSame($reference.' · Slip Gaji '.$entry->period,$mail->subject);
         $this->assertTrue($mail->hasFrom('noreply@metrotech.id'));
         $this->assertTrue($mail->hasAttachedData($pdf,$reference.'.pdf',['mime'=>'application/pdf']));
         $this->assertStringContainsString($reference,$mail->render());
@@ -278,8 +278,8 @@ class PayrollWorkflowTest extends TestCase
                 file_put_contents($dir.'/synthetic-prf.pdf',$process->getOutput());
             }
             $text=new Process(['pdftotext','-layout',$out,'-']); $text->mustRun(); $text=$text->getOutput();
-            foreach (['PAYROLL REQUEST FORM',$reference,'EMPLOYEE INFORMATION','Prepared By','Reviewed By','Approved By','Operations','TOTAL','Rp7.400.000','-Rp100.000',$originalApprover] as $expected) $this->assertStringContainsString($expected,$text);
-            foreach (['ERF-2026','tsabit.personal','Renamed after approval','Renamed employee'] as $absent) $this->assertStringNotContainsString($absent,$text);
+            foreach (['SLIP GAJI','Issued Date','Payroll Period','Salary Component','TOTAL INCOME','TOTAL DEDUCTIONS','NET PAY',$reference,'EMPLOYEE INFORMATION','Prepared By','Reviewed By','Approved By','Operations','Rp7.400.000','-Rp100.000',$originalApprover] as $expected) $this->assertStringContainsString($expected,$text);
+            foreach (['PAYROLL REQUEST FORM','Request Date','Purpose of Payment','ERF-2026','tsabit.personal','Renamed after approval','Renamed employee'] as $absent) $this->assertStringNotContainsString($absent,$text);
         } finally { fclose($input); fclose($output); }
         $this->assertSame($reference,$entry->fresh()->reference);
     }

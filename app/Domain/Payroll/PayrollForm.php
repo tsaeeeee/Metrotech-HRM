@@ -22,7 +22,7 @@ final class PayrollForm
         foreach ($pages as $page=>$rows) {
             $pdf->page();
             $this->header($pdf,$entry);
-            $info=['Name'=>$p['name'],'Employee ID'=>$p['number'],'Department'=>$p['department'] ?? '-', 'Location'=>$p['location'] ?? '-', 'Division'=>$p['division'] ?? '-'];
+            $info=['Name'=>$p['name'],'Employee ID'=>$p['number'],'Department'=>$p['department'] ?? '-', 'Position'=>$p['position'] ?? '-', 'Payroll Period'=>CarbonImmutable::createFromFormat('!Y-m',$entry->period)->format('F Y')];
             $pdf->rect(42,77,511,20,PayrollPdfCanvas::NAVY,null);
             $pdf->text('EMPLOYEE INFORMATION',52,91,8,true,[1,1,1]);
             $y=97;
@@ -37,7 +37,7 @@ final class PayrollForm
                 $y+=20;
             }
             $pdf->rect(42,218,511,24,PayrollPdfCanvas::NAVY,null);
-            foreach ([[47,'No.'],[75,'Category'],[175,'Purpose of Payment'],[389,'Payment Date'],[464,'Amount (IDR)']] as [$x,$label]) $pdf->text($label,$x,234,7,true,[1,1,1]);
+            foreach ([[47,'No.'],[75,'Type'],[175,'Salary Component'],[389,'Payment Date'],[464,'Amount (IDR)']] as [$x,$label]) $pdf->text($label,$x,234,7,true,[1,1,1]);
             $y=242;
             foreach ($rows as $row) {
                 $this->grid($pdf,$y,$row['height']);
@@ -51,7 +51,7 @@ final class PayrollForm
             }
             while ($y<562) { $height=min(20,562-$y); $this->grid($pdf,$y,$height); $y+=$height; }
             if ($page===count($pages)-1) {
-                foreach (['TOTAL'=>$p['net']] as $label=>$amount) {
+                foreach (['TOTAL INCOME'=>$p['income'],'TOTAL DEDUCTIONS'=>$p['deductions'],'NET PAY'=>$p['net']] as $label=>$amount) {
                     $pdf->rect(42,$y,417,23,PayrollPdfCanvas::PALE); $pdf->rect(459,$y,94,23);
                     $pdf->text($label,449,$y+16,8,true,PayrollPdfCanvas::NAVY,'right');
                     $pdf->text('Rp'.number_format($amount,0,',','.'),465,$y+16,8,true); $y+=23;
@@ -85,12 +85,12 @@ final class PayrollForm
     {
         $pdf->jpeg(base64_decode(trim(file_get_contents(resource_path('pdf/metrotech-logo.jpg.b64'))),true),42,40.1333,112,15.8667);
         $size=16.5;
-        while ($pdf->width('PAYROLL REQUEST FORM',$size,true)>232) $size-=0.25;
-        $pdf->text('PAYROLL REQUEST FORM',173,47,$size,true);
-        $pdf->text('Operations Division',272,63,7.8,false,PayrollPdfCanvas::MUTED,'center');
+        while ($pdf->width('SLIP GAJI',$size,true)>232) $size-=0.25;
+        $pdf->text('SLIP GAJI',289,47,$size,true,PayrollPdfCanvas::NAVY,'center');
+        $pdf->text('Payroll',289,63,7.8,false,PayrollPdfCanvas::MUTED,'center');
         $pdf->rect(414,29,139,38,PayrollPdfCanvas::PALE); $pdf->line(414,48,553,48);
-        $pdf->text('Request Date',421,41,6.3,true,PayrollPdfCanvas::MUTED);
-        $pdf->text($entry->created_at->copy()->setTimezone('Asia/Jakarta')->format('d-M-y'),546,41,7.2,false,PayrollPdfCanvas::NAVY,'right');
+        $pdf->text('Issued Date',421,41,6.3,true,PayrollPdfCanvas::MUTED);
+        $pdf->text($entry->paid_at->setTimezone('Asia/Jakarta')->format('d-M-y'),546,41,7.2,false,PayrollPdfCanvas::NAVY,'right');
         $pdf->text('Ref No',421,60,6.3,true,PayrollPdfCanvas::MUTED);
         $pdf->text($entry->reference,546,60,6.3,true,PayrollPdfCanvas::NAVY,'right');
     }
