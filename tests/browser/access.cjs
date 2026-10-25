@@ -9,9 +9,9 @@ const path = require('node:path');
                 await page.goto('file://'+path.resolve('storage/framework/testing/payroll-preview/'+name+'.html'));
                 const teams = page.locator('[data-access-teams]');
                 if (await teams.isVisible()) throw new Error('Teams should initially be hidden');
-                for (const role of ['Team Lead','Executive','Employee']) {
+                for (const role of ['Team Lead','Employee','Executive']) {
                     await page.getByRole('button', {name:'Account role',exact:true}).click();
-                    await page.getByRole('option', {name:role,exact:true}).click();
+                    await page.getByRole('listbox', {name:'Account role',exact:true}).getByRole('option', {name:role,exact:true}).click();
                     if (await teams.isVisible() !== (role === 'Team Lead')) throw new Error('Incorrect team visibility for '+role);
                     if (await teams.evaluate(el=>el.disabled) !== (role !== 'Team Lead')) throw new Error('Inactive team inputs submitted');
                 }
