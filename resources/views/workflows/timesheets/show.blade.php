@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('content')
 <link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=3">
-<header class="page-header page-header-actions"><h1>{{ $employee->full_name }}</h1><a class="button button-outline" href="{{ route('timesheets.index', ['week'=>$week->toDateString()]) }}">Timesheets</a></header>
+<header class="page-header page-header-actions"><h1>{{ $employee->full_name }}</h1><a class="button button-outline" href="{{ auth()->user()->hasRole('executive') ? route('approvals.index') : route('timesheets.index', ['week'=>$week->toDateString()]) }}">{{ auth()->user()->hasRole('executive') ? 'Task Review' : 'Timesheets' }}</a></header>
 @include('workflows.alerts')
 @php
     $status = $sheet?->status ?? 'unsubmitted';

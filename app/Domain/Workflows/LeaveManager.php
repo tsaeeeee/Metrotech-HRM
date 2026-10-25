@@ -17,7 +17,7 @@ final class LeaveManager
     {
         return DB::transaction(function () use ($actor, $data) {
             $employee = Employee::query()->lockForUpdate()->findOrFail($data['employee_id']);
-            abort_unless($actor->hasRole('hr_admin') || WorkflowAccess::own($actor, $employee->id), 403);
+            abort_unless($actor->hasRole('hr_admin') || WorkflowAccess::selfService($actor, $employee->id), 403);
             $team = $employee->currentMembership()->with('team')->first()?->team;
             if (!$employee->is_active || !$team?->is_active) WorkflowGuard::reject('An active employee and team are required.');
             $start = CarbonImmutable::parse($data['date_from'], 'Asia/Jakarta');
@@ -113,7 +113,7 @@ final class LeaveManager
                         MasterAudit::record($shift, 'leave_cancelled', $before);
                     }
                 } else {
-                    abort_unless(WorkflowAccess::own($actor, $employee->id) || $actor->hasRole('hr_admin'), 403);
+                    abort_unless(WorkflowAccess::selfService($actor, $employee->id) || $actor->hasRole('hr_admin'), 403);
                     if (!in_array($leave->status, ['pending','reviewed'], true)) WorkflowGuard::reject('This request is already closed.');
                     if (!$note) WorkflowGuard::reject('Provide a cancellation reason.');
                 }

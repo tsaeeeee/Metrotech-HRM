@@ -18,6 +18,17 @@ const path = require('node:path');
                 if (await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1)) throw new Error('Access form overflow');
                 await page.screenshot({path:`storage/framework/testing/payroll-preview/${name}-${width}.png`,fullPage:true});
             }
+            for (const name of ['executive-dashboard','executive-review']) {
+                await page.goto('file://'+path.resolve('storage/framework/testing/payroll-preview/'+name+'.html'));
+                if (width < 600) await page.locator('.mobile-menu > summary').click();
+                const nav = page.locator(width < 600 ? '.mobile-menu nav' : '.sidebar-nav');
+                for (const label of ['My Profile','My Attendance','My Schedule','Timesheets','Leave','User Access']) {
+                    if (await nav.getByRole('link', {name:label,exact:true}).count()) throw new Error('Unexpected Executive link: '+label);
+                }
+                if (!await nav.getByRole('link', {name:'Task Review',exact:true}).isVisible()) throw new Error('Missing approval entry');
+                if (await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1)) throw new Error('Executive page overflow');
+                await page.screenshot({path:`storage/framework/testing/payroll-preview/${name}-${width}.png`,fullPage:true});
+            }
             await page.close();
         }
         console.log('Account role and managed team controls passed on desktop and mobile.');

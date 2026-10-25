@@ -89,9 +89,11 @@
         @include('partials.icon', ['name' => 'activity']) <span>Attendance Records</span>
     </a>
 @endif
+@if($role !== \App\Support\Roles::EXECUTIVE)
 <a href="{{ route('timesheets.index') }}" class="nav-link {{ request()->routeIs('timesheets.*') ? 'current' : '' }}" @if(request()->routeIs('timesheets.*')) aria-current="page" @endif>
     @include('partials.icon', ['name'=>'clock']) <span>Timesheets</span>
 </a>
 <a href="{{ route('leave.index') }}" class="nav-link {{ request()->routeIs('leave.*') ? 'current' : '' }}" @if(request()->routeIs('leave.*')) aria-current="page" @endif>
     @include('partials.icon', ['name'=>'calendar']) <span>Leave</span>
 </a>
+@endif

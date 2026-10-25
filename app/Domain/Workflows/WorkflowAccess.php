@@ -8,6 +8,11 @@ final class WorkflowAccess
     {
         return $user->employee()->whereKey($employeeId)->exists();
     }
+    public static function selfService(User $user, int $employeeId): bool
+    {
+        // Keep ownership separate: Executive must still never approve their own records.
+        return $user->is_active && !$user->hasRole('executive') && self::own($user, $employeeId);
+    }
     public static function view(User $user, int $employeeId, int $teamId): bool
     {
         return $user->is_active && (($user->hasRole('hr_admin') || $user->hasRole('executive')) || self::own($user, $employeeId)

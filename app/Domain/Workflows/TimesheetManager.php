@@ -29,7 +29,7 @@ final class TimesheetManager
             $reviewer = WorkflowAccess::review($actor, $employee->id, $teamId);
             $owner = WorkflowAccess::decide($actor, $employee->id);
             if ($action === 'send_review') {
-                abort_unless(WorkflowAccess::own($actor,$employee->id),403);
+                abort_unless(WorkflowAccess::selfService($actor,$employee->id),403);
                 if ($sheet && !in_array($sheet->status,['returned','reopened'],true)) WorkflowGuard::reject('This week has already been submitted.');
                 if ($sheet?->status === 'returned') {
                     foreach ($sheet->returned_dates ?? [] as $date) {
@@ -41,7 +41,7 @@ final class TimesheetManager
                     'source_hash'=>$summary['hash'],'version'=>($sheet?->version ?? 0)+1,
                 ]);
             } elseif ($action === 'request_change') {
-                abort_unless(WorkflowAccess::own($actor,$employee->id),403);
+                abort_unless(WorkflowAccess::selfService($actor,$employee->id),403);
                 if ($sheet && !in_array($sheet->status,['returned','reopened'],true)) WorkflowGuard::reject('Return or reopen the submitted week before requesting another change.');
                 if (empty($data['reason']) || mb_strlen(trim($data['reason'])) < 3) WorkflowGuard::reject('Explain why this attendance record needs changing.');
                 $date=$data['work_date'] ?? '';
@@ -114,7 +114,7 @@ final class TimesheetManager
         DB::transaction(function () use ($actor, $candidate, $data) {
             Employee::query()->lockForUpdate()->findOrFail($candidate->employee_id);
             $sheet = WeeklyTimesheet::query()->lockForUpdate()->findOrFail($candidate->id);
-            abort_unless(WorkflowAccess::own($actor, $sheet->employee_id) || $actor->hasRole('hr_admin'), 403);
+            abort_unless(WorkflowAccess::selfService($actor, $sheet->employee_id) || $actor->hasRole('hr_admin'), 403);
             if ($sheet->status !== 'returned' || (int) $sheet->version !== (int) $data['version']
                 || !in_array($data['work_date'], $sheet->returned_dates ?? [], true)) WorkflowGuard::reject('This date is not awaiting correction. Refresh the timesheet.');
             $row = collect($sheet->snapshot)->firstWhere('date', $data['work_date']);

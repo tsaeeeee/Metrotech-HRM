@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('content')
 <link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=3">
-<header class="page-header page-header-actions"><h1>{{ $leave->employee->full_name }}</h1><a class="button button-outline" href="{{ route('leave.index') }}">Leave</a></header>
+<header class="page-header page-header-actions"><h1>{{ $leave->employee->full_name }}</h1><a class="button button-outline" href="{{ auth()->user()->hasRole('executive') ? route('approvals.index') : route('leave.index') }}">{{ auth()->user()->hasRole('executive') ? 'Task Review' : 'Leave' }}</a></header>
 @include('workflows.alerts')
 <p class="wf-flow">Employee <span aria-hidden="true">→</span> Team Lead / HR <span aria-hidden="true">→</span> Executive</p>
 <section class="panel wf-card">

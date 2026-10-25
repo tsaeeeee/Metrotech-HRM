@@ -61,8 +61,8 @@ class TimesheetController extends Controller
             'summary'=>$summary, 'sheet'=>$sheet, 'rows'=>$rows,
             'reviewer'=>WorkflowAccess::review($request->user(), $employee->id, $team->id),
             'owner'=>WorkflowAccess::decide($request->user(), $employee->id),
-            'own'=>WorkflowAccess::own($request->user(),$employee->id),
-            'canCorrect'=>WorkflowAccess::own($request->user(), $employee->id) || $request->user()->hasRole('hr_admin'),
+            'own'=>WorkflowAccess::selfService($request->user(),$employee->id),
+            'canCorrect'=>WorkflowAccess::selfService($request->user(), $employee->id) || $request->user()->hasRole('hr_admin'),
         ]);
     }
     public function transition(Request $request, Employee $employee, Team $team, TimesheetManager $manager)

@@ -19,7 +19,7 @@ class LeaveController extends Controller
         $query->when($data['status'] ?? null, fn ($q, $status) => $q->where('status', $status));
         $employees = $request->user()->hasRole('hr_admin')
             ? Employee::query()->where('is_active', true)->whereHas('currentMembership')->orderBy('full_name')->get()
-            : $request->user()->employee()->where('is_active', true)->get();
+            : ($request->user()->hasRole('executive') ? collect() : $request->user()->employee()->where('is_active', true)->get());
         $balanceDate = $data['balance_date'] ?? now('Asia/Jakarta')->toDateString();
         $people = Employee::query()->where('is_active',true)->orderBy('full_name');
         $user = $request->user();
@@ -60,7 +60,7 @@ class LeaveController extends Controller
             'event_date'=>['nullable','date_format:Y-m-d']]);
         $data['type'] ??= 'annual';
         $employee=Employee::query()->findOrFail($data['employee_id']);
-        abort_unless($request->user()->hasRole('hr_admin') || WorkflowAccess::own($request->user(),$employee->id),403);
+        abort_unless($request->user()->hasRole('hr_admin') || WorkflowAccess::selfService($request->user(),$employee->id),403);
         if (\Carbon\CarbonImmutable::parse($data['date_from'])->diffInDays($data['date_to']) > ($data['type']==='annual' ? 89 : 365)) \App\Domain\Workflows\WorkflowGuard::reject('The selected date range is too long.');
         if ($data['type']==='annual') return response()->json([...$annual->check($employee,$data['date_from'],$data['date_to']),'unit'=>'working','requires_confirmation'=>false]);
         if (\App\Domain\Workflows\LeavePolicy::needsVerification($data['type']) && empty($data['event_date'])) \App\Domain\Workflows\WorkflowGuard::reject('Enter the event date to check its remaining entitlement.');
@@ -107,7 +107,7 @@ class LeaveController extends Controller
             'reviewer'=>WorkflowAccess::review($request->user(), $leave->employee_id, $leave->team_id),
             'owner'=>WorkflowAccess::decide($request->user(), $leave->employee_id),
             'caseBalance'=>$leave->type !== 'annual' ? app(CaseLeave::class)->usage($leave->employee_id,$leave->type,$leave->event_date?->toDateString() ?? $leave->date_from->toDateString(),app(CaseLeave::class)->find($leave->employee_id,$leave->type,$leave->event_date?->toDateString() ?? $leave->date_from->toDateString())) : null,
-            'own'=>WorkflowAccess::own($request->user(), $leave->employee_id),
+            'own'=>WorkflowAccess::selfService($request->user(), $leave->employee_id),
         ]);
     }
     public function transition(Request $request, LeaveRequest $leave, LeaveManager $manager)
