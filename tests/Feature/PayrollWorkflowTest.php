@@ -261,6 +261,7 @@ class PayrollWorkflowTest extends TestCase
         $response->assertHeader('Content-Disposition','attachment; filename="'.$reference.'.pdf"');
         $pdf=$response->getContent();
         $mail=(new PayslipMail($entry->period,$pdf,$reference))->build();
+        $this->preview('email-message',$mail->render());
         $this->assertSame($reference.' · Slip Gaji '.$entry->period,$mail->subject);
         $this->assertTrue($mail->hasFrom('noreply@metrotech.id'));
         $this->assertTrue($mail->hasAttachedData($pdf,$reference.'.pdf',['mime'=>'application/pdf']));

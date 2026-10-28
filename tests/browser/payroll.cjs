@@ -6,7 +6,7 @@ const fs = require('node:fs');
     try {
         for (const width of [1440,390]) {
             const page = await browser.newPage({viewport:{width,height:900}});
-            for (const name of ['index','form','review','slip','email-batch']) {
+            for (const name of ['index','form','review','slip','email-batch','email-message']) {
                 await page.goto('file://'+path.resolve('storage/framework/testing/payroll-preview/'+name+'.html'));
                 await page.evaluate(() => document.fonts.ready);
                 const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
