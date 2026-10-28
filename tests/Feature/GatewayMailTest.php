@@ -21,7 +21,7 @@ class GatewayMailTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['mail.default'=>'gateway','mail.mailers.gateway.url'=>self::URL,'mail.mailers.gateway.secret'=>'test-secret-only']);
+        config(['mail.default'=>'gateway','mail.mailers.gateway.endpoint'=>self::URL,'mail.mailers.gateway.secret'=>'test-secret-only']);
         Http::preventStrayRequests();
     }
     private function message(): Email

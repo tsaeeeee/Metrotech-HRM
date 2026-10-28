@@ -18,7 +18,7 @@ class CheckHrmMail extends Command
             return self::FAILURE;
         }
         try {
-            $transport = new EmsGatewayTransport(trim(config('mail.mailers.gateway.url', '')), trim(config('mail.mailers.gateway.secret', '')));
+            $transport = new EmsGatewayTransport(trim(config('mail.mailers.gateway.endpoint', '')), trim(config('mail.mailers.gateway.secret', '')));
             $transport->assertConfigured();
             $recipient = trim((string) $this->option('to'));
             if (!$recipient) {

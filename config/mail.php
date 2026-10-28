@@ -39,7 +39,7 @@ return [
 
         'gateway' => [
             'transport' => 'ems_gateway',
-            'url' => env('MAIL_GATEWAY_URL', ''),
+            'endpoint' => env('MAIL_GATEWAY_URL', ''),
             'secret' => env('MAIL_GATEWAY_SECRET', ''),
         ],
 

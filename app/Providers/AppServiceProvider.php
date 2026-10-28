@@ -20,7 +20,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         \Illuminate\Support\Facades\Mail::extend('ems_gateway', fn (array $config = []) =>
-            new \App\Mail\Transport\EmsGatewayTransport(trim($config['url'] ?? ''), trim($config['secret'] ?? '')));
+            new \App\Mail\Transport\EmsGatewayTransport(trim($config['endpoint'] ?? ''), trim($config['secret'] ?? '')));
         \App\Models\WorkflowEvent::created(fn ($e) => app(\App\Domain\Notifications\WorkflowMail::class)->workflow($e));
         \App\Models\PayrollEvent::created(fn ($e) => app(\App\Domain\Notifications\WorkflowMail::class)->payroll($e));
         \App\Models\MasterAuditLog::created(fn ($e) => app(\App\Domain\Notifications\WorkflowMail::class)->schedule($e));
