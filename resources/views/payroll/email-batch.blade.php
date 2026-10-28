@@ -7,7 +7,7 @@
 <section class="panel wf-card">
 <div class="wf-toolbar"><strong>{{ $entries->count() }} recipients</strong><span class="row-secondary">Metrotech HRM &lt;noreply@metrotech.id&gt;</span></div>
 <p class="wf-rule">Paid, approved payslips awaiting email for this month. Each recipient receives only their own password-protected PDF. Sent, queued and uncertain deliveries are excluded.</p>
-@if(!config('payroll.email_enabled'))<p class="wf-warning">Email is disabled. Configure SMTP and enable Payroll email before sending.</p>@endif
+@if(!config('payroll.email_enabled'))<p class="wf-warning">Email is disabled. Configure the mail provider and enable Payroll email before sending.</p>@endif
 <div class="table-scroll" tabindex="0" aria-label="Payslip recipients"><table class="module-table management-table payroll-email-table"><thead><tr><th>Employee</th><th>Recipient</th><th>Reference</th></tr></thead><tbody>
 @forelse($entries as $entry)
 @php $p=$entry->payload; @endphp

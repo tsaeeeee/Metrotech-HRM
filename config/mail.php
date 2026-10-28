@@ -37,6 +37,12 @@ return [
 
     'mailers' => [
 
+        'gateway' => [
+            'transport' => 'ems_gateway',
+            'url' => env('MAIL_GATEWAY_URL', ''),
+            'secret' => env('MAIL_GATEWAY_SECRET', ''),
+        ],
+
         'smtp' => [
             'transport' => 'smtp',
             'scheme' => env('MAIL_SCHEME'),

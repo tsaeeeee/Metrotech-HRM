@@ -27,7 +27,7 @@ class SendWorkflowDigest implements ShouldQueue {
   },3);
   if (!$ids) return;
   try {
-   config(['mail.mailers.workflow'=>[...config('mail.mailers.smtp'),'transport'=>'smtp','timeout'=>20]]);
+   \App\Mail\HrmMailer::configure('workflow');
    Mail::mailer('workflow')->to($user->email)->send(new WorkflowDigest($this->topic));
    DB::table('workflow_mail')->whereIn('id',$ids)->where('status','sending')->update(['status'=>'sent','updated_at'=>now()]);
   } catch (\Throwable) {

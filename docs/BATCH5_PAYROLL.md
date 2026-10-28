@@ -103,3 +103,54 @@ Set `WORKFLOW_EMAIL_ENABLED=true` alongside the existing SMTP settings to enable
 Messages use Metrotech HRM <noreply@metrotech.id>, contain a short update and authenticated portal link, and no salary amounts, evidence, medical reasons, passwords or attachments. Updates in a two-minute window are grouped per recipient/category. Schedule updates include shift creation/change/cancellation and OFF/ONCALL/CLEAR edits; unchanged schedule fields do not notify. Schedule email asks the employee to check the latest schedule rather than embedding a potentially outdated roster. Review permissions and account activity are rechecked before sending. Requests already past the review stage are skipped. Roles are never changed by notifications.
 
 Outbox and queue insertions occur within the source transaction; rolled-back changes cannot email. Statuses are pending/sending/sent/skipped/uncertain. Sent means SMTP accepted. No automatic resend after SMTP uncertainty or a crash during sending. Inspect SMTP and outbox records for reconciliation; do not blindly retry jobs. Disabled notifications are not queued; disabling the switch before a queued job runs marks its pending entries skipped. Ordinary penetration tests should keep both mail switches false or use an isolated test SMTP sink. Tests never contact a real mail server.
+
+## EMS Apps Script gateway — 2026-10-29
+
+The HRM gateway transport matches the supplied EMS `src/mailer.js` contract: POST JSON
+`secret`, `to`, `cc`, `subject`, `text`, `html`, and `attachments` containing
+`filename`, `mimeType`, `base64`. Each HRM message has one recipient and no CC/BCC.
+Payslip attachments remain password-encrypted PDFs. There is no automatic resend
+or SMTP fallback after a gateway attempt. An ambiguous response retains the existing
+uncertain/sending reconciliation rules. Never log the gateway secret or response body.
+
+On the HRM VM, edit the existing `.env` mail block:
+
+```dotenv
+MAIL_MAILER=gateway
+MAIL_GATEWAY_URL="https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec"
+MAIL_GATEWAY_SECRET="COPY_THE_EXISTING_EMS_GATEWAY_SECRET"
+MAIL_FROM_ADDRESS=noreply@metrotech.id
+MAIL_FROM_NAME="Metrotech HRM"
+WORKFLOW_EMAIL_ENABLED=true
+PAYROLL_EMAIL_ENABLED=true
+```
+
+Copy the complete MAIL_GATEWAY_URL and MAIL_GATEWAY_SECRET values from EMS, privately.
+The URL must be its HTTPS `/exec` deployment URL, not just script.google.com.
+No SMTP username, password or port is needed when MAIL_MAILER=gateway.
+The old SMTP settings can be removed. Keep APP_URL set to the public HRM HTTPS URL.
+Deploy with `bash deploy/batch34.sh`; this recreates the app and worker with the new env.
+
+Run `docker compose -f compose.v1.yml exec -T app php artisan hrm:mail-check` to
+validate configuration without sending. Add `--to=YOUR_TEST_EMAIL` to deliberately
+send one generic test message with no employee/payroll data. A success response means
+the gateway acknowledged the request; check the inbox/spam and sender identity too.
+Automated tests fake HTTP and never send real mail. For an isolated mail test, leave
+both feature switches false until the test arrives, then enable and recreate services.
+
+The supplied EMS client does not include a sender-name/from field in its gateway
+payload. Actual From address and display name are controlled by the Apps Script server.
+HRM renders its own branded subject/body, but MAIL_FROM_NAME cannot override a gateway
+that hardcodes EMS as the sender. Inspect the gateway's doPost/sendEmail implementation
+before changing this; do not change the shared sender globally just to rename HRM.
+Sharing the gateway also shares its existing account quota; this integration does not
+edit the EMS app or its Apps Script deployment.
+
+Only Apps Script's documented 302/303 result redirect to
+https://script.googleusercontent.com/macros/echo is followed, using GET with no POST
+body or secret. Other redirects, non-JSON replies, non-2xx responses or anything
+other than JSON boolean `ok: true` are not treated as confirmed delivery. Attachments
+have a local HRM cap of 10 MiB total before base64 encoding.
+
+References: https://developers.google.com/apps-script/guides/content#redirects
+and https://laravel.com/docs/13.x/mail#custom-transports .

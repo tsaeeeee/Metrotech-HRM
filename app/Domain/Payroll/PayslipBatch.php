@@ -21,7 +21,7 @@ final class PayslipBatch
     public function queue(User $actor, string $token): int
     {
         abort_unless($actor->hasRole('hr_admin'), 403);
-        if (!config('payroll.email_enabled')) PayrollManager::reject('Payroll email is not enabled. Configure SMTP first.');
+        if (!config('payroll.email_enabled')) PayrollManager::reject('Payroll email is not enabled. Configure the mail provider first.');
         try { $batch = json_decode(Crypt::decryptString($token), true, 512, JSON_THROW_ON_ERROR); }
         catch (\Throwable) { PayrollManager::reject('This email batch is invalid. Open a new preview.'); }
         if ($batch['actor'] !== $actor->id || $batch['expires'] <= now()->timestamp || !$batch['entries'] || count($batch['entries']) > 500) {
