@@ -9,6 +9,7 @@ compose=(docker compose -f compose.v1.yml)
 # Build and check the candidate before entering maintenance. --pull avoids stale base images.
 "${compose[@]}" build --pull app
 docker run --rm --network none --entrypoint php metrotech-hrm-v1:dev /usr/local/bin/hrm-php-security-check.php
+"${compose[@]}" stop payroll-worker
 "${compose[@]}" exec -T app php artisan down
 trap 'echo "Deployment stopped. Inspect the error and the app maintenance/health status before retrying." >&2' ERR
 "${compose[@]}" exec -T app php <<'PHP'
@@ -49,6 +50,7 @@ for ($attempt = 0; $attempt < 10; $attempt++) {
 fwrite(STDERR, "HTTP health check failed after deployment.".PHP_EOL);
 exit(1);
 '
+"${compose[@]}" up -d --no-build --no-deps --force-recreate payroll-worker
 trap - ERR
-"${compose[@]}" ps app
+"${compose[@]}" ps app payroll-worker
 echo 'HRM deployed with the patched PHP baseline. Run the role/PWA checks in docs/BATCH3_4_TIMESHEETS_LEAVE.md and Payroll checks in docs/BATCH5_PAYROLL.md.'

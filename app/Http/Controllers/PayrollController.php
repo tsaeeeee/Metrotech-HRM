@@ -1,6 +1,6 @@
 <?php
 namespace App\Http\Controllers;
-use App\Domain\Payroll\{PayrollManager, PayslipDelivery, PayslipPdf};
+use App\Domain\Payroll\{PayrollManager, PayslipDelivery, PayslipPdf, PayslipBatch};
 use App\Models\{Employee, PayrollEntry};
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -17,6 +17,17 @@ class PayrollController extends Controller
         if (!$manager) $query->where('employee_id',$request->user()->employee?->id ?? 0)->where('status','paid');
         elseif ($data['status'] ?? '') $query->where('status',$data['status']);
         return view('payroll.index',['title'=>'Payroll','entries'=>$query->orderBy('id')->paginate(25)->withQueryString(), 'period'=>$period, 'manager'=>$manager]);
+    }
+    public function emailPreview(Request $request, PayslipBatch $batch)
+    {
+        $data = $request->validate(['period'=>['required','date_format:Y-m']]);
+        return view('payroll.email-batch', ['title'=>'Payroll', ...$batch->preview($request->user(), $data['period'])]);
+    }
+    public function emailBatch(Request $request, PayslipBatch $batch)
+    {
+        $data = $request->validate(['token'=>['required','string','max:100000'], 'confirmed'=>['required','accepted']]);
+        $count = $batch->queue($request->user(), $data['token']);
+        return redirect()->route('payroll.index', ['period'=>'all','status'=>'paid'])->with('success', $count.' payslips queued. Each employee receives a separate email. Refresh to check delivery.');
     }
     public function create(Request $request)
     {

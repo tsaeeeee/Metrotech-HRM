@@ -19,7 +19,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4.27'
-          extensions: mbstring, sqlite3, pdo_sqlite, zip, gd
+          extensions: mbstring, sqlite3, pdo_sqlite, zip, gd, pcntl
           ini-values: session.upload_progress.enabled=Off
           coverage: none
 
@@ -91,8 +91,13 @@ jobs:
           docker run --rm --network none metrotech-hrm-v1:ci php -r 'exit(filter_var(ini_get("session.upload_progress.enabled"), FILTER_VALIDATE_BOOLEAN) ? 1 : 0);'
           docker run --rm metrotech-hrm-v1:ci php artisan --version
           docker run --rm --network none metrotech-hrm-v1:ci qpdf --version
+          docker run --rm --network none metrotech-hrm-v1:ci php -r 'exit(extension_loaded("pcntl") ? 0 : 1);'
           docker run --rm --network none metrotech-hrm-v1:ci php -r 'exit(function_exists("imagettftext") && is_file("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf") ? 0 : 1);'
           docker run --rm metrotech-hrm-v1:ci sh -c 'test ! -e /app/storage/backups'
+
+      - name: Smoke test the payroll queue worker
+        run: |
+          docker run --rm --network none -e APP_ENV=testing -e DB_CONNECTION=sqlite -e DB_DATABASE=/tmp/payroll-ci.sqlite -e CACHE_STORE=array -e PAYROLL_EMAIL_ENABLED=false metrotech-hrm-v1:ci sh -c 'touch /tmp/payroll-ci.sqlite && php artisan migrate --force && php artisan queue:work payroll --queue=payroll --stop-when-empty --tries=1 --timeout=90'
 
       - name: Smoke test the patched HTTP server
         run: |

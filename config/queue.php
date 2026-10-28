@@ -31,6 +31,16 @@ return [
 
     'connections' => [
 
+        // Atomic payroll claims and jobs share the application database.
+        'payroll' => [
+            'driver' => 'database',
+            'connection' => null,
+            'table' => 'jobs',
+            'queue' => 'payroll',
+            'retry_after' => 300,
+            'after_commit' => false,
+        ],
+
         'sync' => [
             'driver' => 'sync',
         ],
@@ -84,6 +94,7 @@ return [
         'failover' => [
             'driver' => 'failover',
             'connections' => [
+
                 'database',
                 'deferred',
             ],

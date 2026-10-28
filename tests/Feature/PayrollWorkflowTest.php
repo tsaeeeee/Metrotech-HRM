@@ -297,6 +297,129 @@ class PayrollWorkflowTest extends TestCase
         $this->travelBack();
     }
 
+    private function batchPreview($hr, string $period = '2026-10'): string
+    {
+        return $this->actingAs($hr)->get(route('payroll.email.preview', ['period'=>$period]))
+            ->assertOk()->viewData('token');
+    }
+    private function drainPayslipQueue(): void
+    {
+        while ($job = \Illuminate\Support\Facades\Queue::connection('payroll')->pop('payroll')) {
+            $job->fire(); $job->delete();
+        }
+    }
+    public function test_batch_queues_separate_private_slips_once_using_frozen_recipients(): void
+    {
+        Mail::fake(); config(['payroll.email_enabled'=>true]);
+        $a=$this->person(101); $b=$this->person(102);
+        [$one,$hr]=$this->paid($a); [$two]=$this->paid($b);
+        $original=$a['employee']->work_email;
+        $a['employee']->update(['work_email'=>'changed@example.invalid']);
+        $page=$this->actingAs($hr)->get(route('payroll.email.preview',['period'=>'2026-10']))->assertOk()
+            ->assertSeeText($original)->assertDontSeeText('changed@example.invalid');
+        $this->preview('email-batch',$page->getContent());
+        $token=$page->viewData('token');
+        $this->post(route('payroll.email.batch'),['token'=>$token,'confirmed'=>1])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('jobs',2); Mail::assertNothingSent();
+        $this->assertSame('queued',$one->fresh()->delivery_status);
+        $jobs=DB::table('jobs')->pluck('payload')->implode(' ');
+        foreach ([$original,$b['employee']->work_email,$one->payload['pdf_password'],'Basic salary'] as $secret) $this->assertStringNotContainsString($secret,$jobs);
+        $this->post(route('payroll.email.batch'),['token'=>$token,'confirmed'=>1])->assertSessionHasErrors('payroll');
+        $this->post(route('payroll.email',$one),['version'=>$one->fresh()->version,'retry_confirmed'=>1,'note'=>'Cannot bypass queue'])->assertSessionHasErrors('payroll');
+        $this->assertDatabaseCount('jobs',2);
+        $replay=new \App\Jobs\SendPayslip($one->id,$hr->id,$one->fresh()->version);
+        $this->drainPayslipQueue();
+        $replay->handle(app(\App\Domain\Payroll\PayslipDelivery::class));
+        Mail::assertSentCount(2);
+        foreach ([[$one,$original],[$two,$b['employee']->work_email]] as [$entry,$email]) {
+            $this->assertSame('sent',$entry->fresh()->delivery_status);
+            Mail::assertSent(PayslipMail::class,function ($mail) use ($entry,$email) {
+                $mail->build();
+                $this->assertSame('Metrotech HRM',$mail->from[0]['name']);
+                return $mail->hasTo($email) && count($mail->to)===1 && !$mail->cc && !$mail->bcc
+                    && $mail->hasFrom('noreply@metrotech.id') && $mail->reference===$entry->reference
+                    && $mail->rawAttachments[0]['name']===$entry->reference.'.pdf';
+            });
+        }
+        $this->assertDatabaseCount('jobs',0);
+        $this->assertCount(0,$this->get(route('payroll.email.preview',['period'=>'2026-10']))->viewData('entries'));
+    }
+    public function test_batch_only_includes_paid_approved_ready_records_in_selected_month(): void
+    {
+        $hr=$this->role('hr_admin');
+        foreach (['ready','sent','sending','uncertain','queued'] as $i=>$state) {
+            [$entry]=$this->paid($this->person(110+$i)); $entry->update(['delivery_status'=>$state]);
+        }
+        [$other]=$this->paid($this->person(120)); $other->update(['period'=>'2026-09']);
+        $draft=$this->draft($this->person(121),$hr);
+        $this->action($hr,$draft,'submit'); $this->action($this->role('executive'),$draft,'approve');
+        $page=$this->actingAs($hr)->get(route('payroll.email.preview',['period'=>'2026-10']))->assertOk();
+        $this->assertCount(1,$page->viewData('entries'));
+        $this->assertSame('ready',$page->viewData('entries')->sole()->delivery_status);
+        $this->get(route('payroll.email.preview',['period'=>'all']))->assertSessionHasErrors('period');
+    }
+    public function test_batch_access_confirmation_token_expiry_and_mail_opt_in_are_enforced(): void
+    {
+        Mail::fake(); [$entry,$hr]=$this->paid($this->person(130));
+        $token=$this->batchPreview($hr);
+        foreach (['employee','team_lead','executive'] as $role) {
+            $this->actingAs($this->role($role))->get(route('payroll.email.preview',['period'=>'2026-10']))->assertForbidden();
+            $this->post(route('payroll.email.batch'),['token'=>$token,'confirmed'=>1])->assertForbidden();
+        }
+        $this->actingAs($hr)->post(route('payroll.email.batch'),['token'=>$token,'confirmed'=>1])->assertSessionHasErrors('payroll');
+        config(['payroll.email_enabled'=>true]);
+        $this->post(route('payroll.email.batch'),['token'=>$token])->assertSessionHasErrors('confirmed');
+        $this->post(route('payroll.email.batch'),['token'=>'tampered','confirmed'=>1])->assertSessionHasErrors('payroll');
+        $this->actingAs($this->role('hr_admin'))->post(route('payroll.email.batch'),['token'=>$token,'confirmed'=>1])->assertSessionHasErrors('payroll');
+        $this->travel(31)->minutes();
+        $this->actingAs($hr)->post(route('payroll.email.batch'),['token'=>$token,'confirmed'=>1])->assertSessionHasErrors('payroll');
+        $this->travelBack();
+        $this->assertDatabaseCount('jobs',0); Mail::assertNothingSent();
+    }
+    public function test_stale_batch_rolls_back_all_claims_jobs_and_audits(): void
+    {
+        config(['payroll.email_enabled'=>true]);
+        [$one,$hr]=$this->paid($this->person(140)); [$two]=$this->paid($this->person(141));
+        $token=$this->batchPreview($hr);
+        $two->increment('version');
+        $this->post(route('payroll.email.batch'),['token'=>$token,'confirmed'=>1])->assertSessionHasErrors('payroll');
+        $this->assertDatabaseCount('jobs',0);
+        $this->assertSame('ready',$one->fresh()->delivery_status);
+        $this->assertSame($one->version,$one->fresh()->version);
+        $this->assertDatabaseMissing('payroll_events',['action'=>'email_queued']);
+    }
+    public function test_worker_rechecks_hr_access_and_mail_switch_before_sending(): void
+    {
+        Mail::fake(); config(['payroll.email_enabled'=>true]);
+        [$entry,$hr]=$this->paid($this->person(150));
+        $token=$this->batchPreview($hr);
+        $this->post(route('payroll.email.batch'),['token'=>$token,'confirmed'=>1])->assertSessionHasNoErrors();
+        $hr->update(['is_active'=>false]);
+        $this->drainPayslipQueue();
+        $this->assertSame('ready',$entry->fresh()->delivery_status); Mail::assertNothingSent();
+        $hr->update(['is_active'=>true]);
+        $token=$this->batchPreview($hr);
+        $this->post(route('payroll.email.batch'),['token'=>$token,'confirmed'=>1])->assertSessionHasNoErrors();
+        config(['payroll.email_enabled'=>false]);
+        $this->drainPayslipQueue();
+        $this->assertSame('ready',$entry->fresh()->delivery_status); Mail::assertNothingSent();
+    }
+    public function test_worker_preserves_uncertain_delivery_without_automatic_retry(): void
+    {
+        config(['payroll.email_enabled'=>true]);
+        [$entry,$hr]=$this->paid($this->person(160));
+        $token=$this->batchPreview($hr);
+        $this->post(route('payroll.email.batch'),['token'=>$token,'confirmed'=>1])->assertSessionHasNoErrors();
+        $replay=new \App\Jobs\SendPayslip($entry->id,$hr->id,$entry->fresh()->version);
+        Mail::shouldReceive('mailer')->with('payroll')->once()->andThrow(new \RuntimeException('SMTP secret diagnostic'));
+        $this->drainPayslipQueue();
+        $this->assertSame('uncertain',$entry->fresh()->delivery_status);
+        $replay->handle(app(\App\Domain\Payroll\PayslipDelivery::class));
+        $this->assertDatabaseCount('jobs',0);
+        $this->assertStringNotContainsString('SMTP secret diagnostic',$entry->events()->get()->toJson());
+        $this->assertCount(0,$this->actingAs($hr)->get(route('payroll.email.preview',['period'=>'2026-10']))->viewData('entries'));
+    }
+
     private function preview(string $name, string $html): void
     {
         $dir=getenv('PAYROLL_PREVIEW_DIR');

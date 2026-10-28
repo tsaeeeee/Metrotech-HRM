@@ -36,6 +36,8 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 Route::middleware(['auth', 'active.account'])->group(function (): void {
     Route::middleware([\App\Http\Middleware\PrivatePayroll::class, 'role:hr_admin,executive,employee,team_lead'])->prefix('payroll')->name('payroll.')->group(function (): void {
         Route::get('/', [\App\Http\Controllers\PayrollController::class, 'index'])->name('index');
+        Route::get('/email-batch', [\App\Http\Controllers\PayrollController::class, 'emailPreview'])->middleware('role:hr_admin')->name('email.preview');
+        Route::post('/email-batch', [\App\Http\Controllers\PayrollController::class, 'emailBatch'])->middleware(['role:hr_admin','throttle:5,1'])->name('email.batch');
         Route::get('/create', [\App\Http\Controllers\PayrollController::class, 'create'])->middleware('role:hr_admin')->name('create');
         Route::post('/', [\App\Http\Controllers\PayrollController::class, 'store'])->middleware('role:hr_admin')->name('store');
         Route::get('/{payroll}', [\App\Http\Controllers\PayrollController::class, 'show'])->name('show');

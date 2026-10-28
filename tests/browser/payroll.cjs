@@ -6,11 +6,15 @@ const fs = require('node:fs');
     try {
         for (const width of [1440,390]) {
             const page = await browser.newPage({viewport:{width,height:900}});
-            for (const name of ['index','form','review','slip']) {
+            for (const name of ['index','form','review','slip','email-batch']) {
                 await page.goto('file://'+path.resolve('storage/framework/testing/payroll-preview/'+name+'.html'));
                 await page.evaluate(() => document.fonts.ready);
                 const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
                 if (overflow) throw new Error(`${name} overflows at ${width}px`);
+                if (name === 'email-batch') {
+                    if (await page.getByRole('button',{name:'Send 2 payslips'}).count() !== 1) throw new Error('Missing bulk send confirmation');
+                    if (await page.locator('input[name=confirmed]').isChecked()) throw new Error('Confirmation must be explicit');
+                }
                 if (name === 'form') {
                     const rows = page.locator('[data-payroll-line]');
                     if (await rows.count() !== 40) throw new Error('Expected 40 component rows');

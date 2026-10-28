@@ -8,9 +8,9 @@ services:
     image: metrotech-hrm-v1:dev
     container_name: metrotech-hrm-v1
     restart: unless-stopped
-    env_file:
+    env_file: &hrm-env-file
       - .env
-    environment:
+    environment: &hrm-environment
       APP_ENV: local
       APP_DEBUG: "false"
       DB_CONNECTION: sqlite
@@ -20,7 +20,7 @@ services:
       QUEUE_CONNECTION: database
     ports:
       - "127.0.0.1:18091:8000"
-    volumes:
+    volumes: &hrm-volumes
       - ./database/database.sqlite:/app/database/database.sqlite
       - ./storage:/app/storage
     mem_limit: 384m
@@ -31,3 +31,18 @@ services:
       timeout: 5s
       retries: 3
       start_period: 15s
+
+  payroll-worker:
+    image: metrotech-hrm-v1:dev
+    container_name: metrotech-hrm-v1-payroll-worker
+    restart: unless-stopped
+    env_file: *hrm-env-file
+    environment: *hrm-environment
+    volumes: *hrm-volumes
+    command: ["php", "artisan", "queue:work", "payroll", "--queue=payroll", "--sleep=3", "--rest=1", "--tries=1", "--timeout=90", "--memory=128", "--max-time=3600"]
+    stop_grace_period: 120s
+    mem_limit: 256m
+    cpus: 0.5
+    depends_on:
+      app:
+        condition: service_healthy

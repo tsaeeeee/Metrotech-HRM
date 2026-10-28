@@ -57,3 +57,36 @@ The EMS-style identity block contains Name, Employee ID, Department, Position an
 The form uses vector tables and selectable Helvetica text, matching the EMS source. Names outside WinAnsi use the existing Unicode font fallback. qpdf password protection and paid-only release still apply. No real email is sent during tests.
 
 The PRF prefix remains the requested document reference; it does not mean a payroll request. The document is a paid salary slip. Email wording, document title and component labels use payslip terminology.
+
+
+## Bulk payslip email — 2026-10-28
+
+HR/Admin opens Payroll, selects a month, then **Email payslips**. The preview lists the frozen approved recipient and PRF reference for every eligible slip in that month, across pagination (maximum 500 per batch). Confirming queues exactly that preview, which expires after 30 minutes and is bound to the administrator. A changed record rejects the entire enqueue transaction; refresh the preview. New records are not silently added. No new migration is required.
+
+Eligibility remains Executive-approved **and paid**. Confirm payment in each approved record first. Bulk email does not approve records, confirm payments, or transfer money. Executive, Employee and Team Lead cannot start a bulk send. Each job sends exactly one employee's own password-protected PRF PDF, with no CC/BCC. Sender: **Metrotech HRM <noreply@metrotech.id>**. Passwords stay inside the authenticated Payroll portal.
+
+The Email column shows Ready / Queued / Sending / Sent / Uncertain. Sent means SMTP accepted the message, not proof of inbox delivery. Sent and uncertain records are excluded from batches. An SMTP timeout may have occurred after acceptance: check the provider log and use the existing individual reconciliation/retry action, never blindly repeat a batch. Queued records cannot be sent using the individual action. Pre-send failures return to Ready and record `email_queue_failed`; inspect the individual history, fix SMTP/PDF configuration, and deliberately queue again. A process killed during SMTP leaves Sending or Uncertain for manual review. Do not run `queue:retry all` for payroll.
+
+### SMTP setup on the VM
+
+Edit `/opt/metrotech-hrm-v1/.env` locally. Reuse the SMTP host/port/authentication method approved for EMS, with permission to send as `noreply@metrotech.id`; do not paste credentials into chat, commit them, or copy another app's APP_KEY. Keep the existing HRM APP_KEY, APP_URL and all unrelated settings.
+
+```dotenv
+MAIL_MAILER=smtp
+MAIL_SCHEME=smtp
+MAIL_HOST=your-approved-smtp-host
+MAIL_PORT=587
+MAIL_USERNAME=your-approved-smtp-user
+MAIL_PASSWORD="your-smtp-secret"
+MAIL_FROM_ADDRESS=noreply@metrotech.id
+MAIL_FROM_NAME="Metrotech HRM"
+PAYROLL_EMAIL_ENABLED=true
+```
+
+For implicit TLS on port 465 use `MAIL_SCHEME=smtps` and `MAIL_PORT=465`. For 587, SMTP uses STARTTLS when offered. Remove a stale MAIL_URL if individual settings are used; MAIL_URL overrides them. A relay that authenticates by source IP may not need username/password. Confirm that this VM is permitted to relay and the sender is authorized. Use the actual EMS provider settings rather than guessing Gmail or another service. Correct public HTTPS APP_URL is required for the email's Payroll link. Payroll always uses its dedicated SMTP transport and never falls back to a log mailer.
+
+Deploy using `bash deploy/batch34.sh` after changing env. It stops the worker before maintenance/backup and recreates it after migration and HTTP health checks. `docker compose -f compose.v1.yml ps app payroll-worker` should show both running. The worker uses the same application database and storage, no published ports; jobs contain only payroll ID, actor ID and version, never salary payloads or PDF passwords. One worker processes mail sequentially, pausing one second between jobs. Do not start a worker before migrating a fresh installation.
+
+Keep PAYROLL_EMAIL_ENABLED=false during ordinary penetration testing so tests cannot mail real salary data. To verify real SMTP, deliberately send one test employee's paid slip to an authorized test mailbox first, then confirm the sender, PRF attachment, PDF password protection and portal link before a live batch. No real email is sent by automated tests.
+
+Queue configuration follows Laravel's timeout/retry guidance: https://laravel.com/framework/docs/13.x/queues (90-second worker timeout, 300-second retry interval, one attempt; PCNTL included). The application claim additionally blocks replay after SMTP starts.

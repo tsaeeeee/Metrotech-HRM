@@ -9,7 +9,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         qpdf fonts-dejavu-core libfreetype6-dev git unzip libsqlite3-dev libonig-dev libzip-dev libjpeg62-turbo-dev libpng-dev \
     && docker-php-ext-configure gd --with-jpeg --with-freetype \
-    && docker-php-ext-install pdo_sqlite mbstring zip gd \
+    && docker-php-ext-install pdo_sqlite mbstring zip gd pcntl \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
