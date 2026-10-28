@@ -11,6 +11,13 @@ use App\Mail\WorkflowDigest;
 
 class WorkflowMailTest extends TestCase {
  use RefreshDatabase,WorkflowFixtures;
+ public function test_digest_templates_render_with_authenticated_portal_links(): void {
+  foreach(['schedule'=>'my.schedule','payroll'=>'payroll.index','results'=>'dashboard','approvals'=>'approvals.index'] as $topic=>$route){
+   $html=(new WorkflowDigest($topic))->render();
+   $this->assertStringContainsString('Metrotech HRM',$html);
+   $this->assertStringContainsString(route($route),$html);
+  }
+ }
  public function test_leave_reviewer_and_employee_notifications_never_email_executive(): void {
   config(['workflow_mail.enabled'=>true]); Mail::fake();
   $s=$this->person(); $hr=$this->role('hr_admin'); $exec=$this->role('executive');
