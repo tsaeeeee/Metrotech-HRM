@@ -39,7 +39,7 @@ services:
     env_file: *hrm-env-file
     environment: *hrm-environment
     volumes: *hrm-volumes
-    command: ["php", "artisan", "queue:work", "payroll", "--queue=payroll", "--sleep=3", "--rest=1", "--tries=1", "--timeout=90", "--memory=128", "--max-time=3600"]
+    command: ["php", "artisan", "queue:work", "payroll", "--queue=payroll,notifications", "--sleep=3", "--rest=1", "--tries=1", "--timeout=90", "--memory=128", "--max-time=3600"]
     stop_grace_period: 120s
     mem_limit: 256m
     cpus: 0.5

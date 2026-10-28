@@ -19,6 +19,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        \App\Models\WorkflowEvent::created(fn ($e) => app(\App\Domain\Notifications\WorkflowMail::class)->workflow($e));
+        \App\Models\PayrollEvent::created(fn ($e) => app(\App\Domain\Notifications\WorkflowMail::class)->payroll($e));
+        \App\Models\MasterAuditLog::created(fn ($e) => app(\App\Domain\Notifications\WorkflowMail::class)->schedule($e));
     }
 }

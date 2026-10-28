@@ -90,3 +90,16 @@ Deploy using `bash deploy/batch34.sh` after changing env. It stops the worker be
 Keep PAYROLL_EMAIL_ENABLED=false during ordinary penetration testing so tests cannot mail real salary data. To verify real SMTP, deliberately send one test employee's paid slip to an authorized test mailbox first, then confirm the sender, PRF attachment, PDF password protection and portal link before a live batch. No real email is sent by automated tests.
 
 Queue configuration follows Laravel's timeout/retry guidance: https://laravel.com/framework/docs/13.x/queues (90-second worker timeout, 300-second retry interval, one attempt; PCNTL included). The application claim additionally blocks replay after SMTP starts.
+
+## Role-specific workflow notifications — 2026-10-28
+
+Set `WORKFLOW_EMAIL_ENABLED=true` alongside the existing SMTP settings to enable future event notifications. This switch is separate from PAYROLL_EMAIL_ENABLED. No historical email backfill. Deploy normally; the script migrates the workflow_mail outbox and restarts the worker, which now consumes payroll and notifications queues.
+
+- Employee / Team Lead: their own schedule changes by HR/Admin, and updates to their own leave/weekly review decisions or requested corrections.
+- HR/Admin and the assigned Team Lead: new leave submissions, weekly submissions and correction proposals they can review; never another team's lead or the request owner as reviewer.
+- HR/Admin: payroll approval/return updates.
+- Executive: **no workflow email**. HR-to-Executive handoffs remain in Task Review only, per the agreed preference.
+
+Messages use Metrotech HRM <noreply@metrotech.id>, contain a short update and authenticated portal link, and no salary amounts, evidence, medical reasons, passwords or attachments. Updates in a two-minute window are grouped per recipient/category. Schedule updates include shift creation/change/cancellation and OFF/ONCALL/CLEAR edits; unchanged schedule fields do not notify. Schedule email asks the employee to check the latest schedule rather than embedding a potentially outdated roster. Review permissions and account activity are rechecked before sending. Requests already past the review stage are skipped. Roles are never changed by notifications.
+
+Outbox and queue insertions occur within the source transaction; rolled-back changes cannot email. Statuses are pending/sending/sent/skipped/uncertain. Sent means SMTP accepted. No automatic resend after SMTP uncertainty or a crash during sending. Inspect SMTP and outbox records for reconciliation; do not blindly retry jobs. Disabled notifications are not queued; disabling the switch before a queued job runs marks its pending entries skipped. Ordinary penetration tests should keep both mail switches false or use an isolated test SMTP sink. Tests never contact a real mail server.
