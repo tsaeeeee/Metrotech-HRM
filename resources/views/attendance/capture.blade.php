@@ -114,8 +114,9 @@
         </form>
     </nav>
 </main>
-<script type="module" src="{{ asset('assets/attendance-capture.js') }}?v=4"></script>
+<script type="module" src="{{ asset('assets/attendance-capture.js') }}?v=5"></script>
 </body>
 </html>
+
 
 

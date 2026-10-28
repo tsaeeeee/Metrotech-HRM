@@ -53,6 +53,9 @@ jobs:
           PAYROLL_PREVIEW_DIR: storage/framework/testing/payroll-preview
         run: php artisan test
 
+      - name: Check attendance GPS recovery and validation
+        run: node --test tests/javascript/attendance-gps.test.cjs
+
       - name: Check payroll desktop and mobile layouts
         run: |
           npm install --prefix "$RUNNER_TEMP/hrm-browser" playwright

@@ -31,6 +31,10 @@ const actionName = cfg.type === 'out' ? 'Clock Out' : 'Clock In';
 let stream = null;
 let watch = null;
 let latest = null;
+let gpsFailure = null;
+let gpsGeneration = 0;
+let gpsDeadline = null;
+let cancelFinalFix = null;
 let cameraReady = false;
 let submitting = false;
 let restarting = false;
@@ -87,7 +91,7 @@ function validLocation(p) {
     if (acc > maxAccuracy) {
         return {valid:false,reason:'Improve GPS accuracy',distance};
     }
-    if (Date.now()-p.timestamp > 75000 || p.timestamp > Date.now()+15000) {
+    if (!Number.isFinite(p.timestamp) || Date.now()-p.timestamp > 75000 || p.timestamp > Date.now()+15000) {
         return {valid:false,reason:'GPS outdated — refresh',distance};
     }
     if (ms && distance > site.radius) {
@@ -96,7 +100,7 @@ function validLocation(p) {
     return {valid:true,reason:ms?'Inside geofence':'Location ready',distance};
 }
 function refreshReadiness() {
-    gpsResult = validLocation(latest);
+    gpsResult = gpsFailure ? {valid:false,reason:gpsFailure.title,distance:null} : validLocation(latest);
     if (latest?.coords) {
         accuracyText.textContent = '±'+Math.round(latest.coords.accuracy)+' m';
         if (ms) {
@@ -104,11 +108,12 @@ function refreshReadiness() {
                 ? 'Checking…' : gpsResult.distance.toLocaleString()+' m';
         }
     } else {
-        accuracyText.textContent = 'Waiting…';
-        if (ms) distanceText.textContent = 'Locating…';
+        accuracyText.textContent = gpsFailure ? 'Unavailable' : 'Waiting…';
+        if (ms) distanceText.textContent = gpsFailure ? 'Unavailable' : 'Locating…';
     }
 
-    if (!latest) pill(gpsChip,'GPS locating','');
+    if (gpsFailure) pill(gpsChip,'GPS unavailable','bad');
+    else if (!latest) pill(gpsChip,'GPS locating','');
     else if (gpsResult.valid) pill(gpsChip,'GPS ready','ok');
     else pill(gpsChip,'GPS needs attention','bad');
 
@@ -116,7 +121,7 @@ function refreshReadiness() {
     else pill(cameraChip,'Camera unavailable','bad');
 
     if (gpsResult.valid) verdict(gpsResult.reason,'ok');
-    else if (latest) verdict(gpsResult.reason,'bad');
+    else if (latest || gpsFailure) verdict(gpsResult.reason,'bad');
     else verdict('Checking location','pending');
 
     submit.disabled = submitting || !cameraReady || !gpsResult.valid;
@@ -125,34 +130,74 @@ function refreshReadiness() {
         submit.setAttribute('aria-label', actionName + (!cameraReady ? ': enable camera to continue' : !gpsResult.valid ? ': ' + gpsResult.reason : ''));
     }
 }
+function clearGpsFailure() {
+    const previous = gpsFailure;
+    gpsFailure = null;
+    if (previous && errorBox.textContent === previous.message) showError('');
+}
+function locationFailure(error) {
+    switch (error?.code) {
+        case 1: return {title:'Location permission blocked',message:'Location access was denied (GPS 1). Allow location for this website and browser, then tap Refresh GPS.'};
+        case 2: return {title:'Location unavailable',message:'Your device could not determine its location (GPS 2). Check Location Services and connectivity, or try near a window, then refresh GPS.'};
+        case 3: return {title:'Location timed out',message:'No location was received in time (GPS 3). Check the location prompt, try near a window, then tap Refresh GPS.'};
+        default: return {title:'Location unavailable',message:'The browser could not start location access. Reload this page and retry GPS.'};
+    }
+}
 function gpsReceived(p) {
     if (document.hidden || submitting) return;
+    clearGpsFailure();
     latest = p;
     refreshReadiness();
     repaintMap();
 }
 function stopGPS() {
-    if (watch !== null) navigator.geolocation.clearWatch(watch);
+    ++gpsGeneration;
+    clearTimeout(gpsDeadline);
+    gpsDeadline = null;
+    if (watch !== null) navigator.geolocation?.clearWatch(watch);
     watch = null;
+    if (cancelFinalFix) cancelFinalFix();
 }
 function startGPS() {
-    if (!navigator.geolocation) {
-        showError('Your browser does not support geolocation. Use HTTPS on a compatible phone.');
+    stopGPS();
+    const generation = gpsGeneration;
+    latest = null;
+    fitted = false;
+    clearGpsFailure();
+    const failed = error => {
+        if (generation !== gpsGeneration || document.hidden || submitting) return;
+        stopGPS();
+        latest = null;
+        gpsFailure = locationFailure(error);
+        showError(gpsFailure.message);
+        refreshReadiness();
+    };
+    if (!window.isSecureContext || !navigator.geolocation) {
+        gpsFailure = {title:'Location unavailable',message:'Live location requires HTTPS and a browser that supports geolocation.'};
+        showError(gpsFailure.message);
+        refreshReadiness();
         return;
     }
-    stopGPS();
-    latest = null;
     refreshReadiness();
-    watch = navigator.geolocation.watchPosition(gpsReceived,
-        err => {
-            latest = null;
-            pill(gpsChip,'GPS unavailable','bad');
-            verdict('Enable location access','bad');
-            showError('Allow precise location and retry GPS. '+err.message);
-            refreshReadiness();
-        },
-        {enableHighAccuracy:true,maximumAge:0,timeout:18000}
-    );
+    // An app deadline also covers browsers which never invoke either callback.
+    gpsDeadline = setTimeout(() => failed({code:3}), 25000);
+    const received = p => {
+        if (generation !== gpsGeneration || document.hidden || submitting) return;
+        clearTimeout(gpsDeadline);
+        gpsDeadline = null;
+        gpsReceived(p);
+    };
+    try {
+        // A deliberate one-shot acquisition on each retry, followed by accuracy updates.
+        navigator.geolocation.getCurrentPosition(p => {
+            if (generation !== gpsGeneration || document.hidden || submitting) return;
+            received(p);
+            try {
+                watch = navigator.geolocation.watchPosition(received, failed,
+                    {enableHighAccuracy:true,maximumAge:0,timeout:20000});
+            } catch (error) { failed(error); }
+        }, failed, {enableHighAccuracy:true,maximumAge:0,timeout:20000});
+    } catch (error) { failed(error); }
 }
 async function startCamera() {
     if (restarting || cameraReady) return;
@@ -282,8 +327,22 @@ cameraRetry.addEventListener('click',()=>{showError('');startCamera();});
 function newFix() {
     return new Promise((resolve,reject)=>{
         if (!navigator.geolocation) return reject(new Error('GPS not supported'));
-        navigator.geolocation.getCurrentPosition(resolve,reject,
-            {enableHighAccuracy:true,maximumAge:0,timeout:20000});
+        let settled = false;
+        let timer;
+        const finish = (error, position) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            cancelFinalFix = null;
+            if (error) reject(error); else resolve(position);
+        };
+        cancelFinalFix = () => finish(new Error('Location check interrupted. Return to this page and retry.'));
+        timer = setTimeout(() => finish(new Error(locationFailure({code:3}).message)), 25000);
+        try {
+            navigator.geolocation.getCurrentPosition(p => finish(null,p),
+                error => finish(new Error(locationFailure(error).message)),
+                {enableHighAccuracy:true,maximumAge:0,timeout:20000});
+        } catch (error) { finish(error); }
     });
 }
 function captureImage() {
@@ -382,20 +441,30 @@ function updateClock() {
     if (!submitting) refreshReadiness();
 }
 updateClock();
-const tick=setInterval(updateClock,1000);
+let tick=setInterval(updateClock,1000);
 // Keep attribution clear of the tray when details/errors change its height.
 const trayObserver = new ResizeObserver(() => {
     const tray = document.querySelector('.capture-bottom');
     screen.style.setProperty('--capture-tray-height', (tray.offsetHeight + 12) + 'px');
 });
 trayObserver.observe(document.querySelector('.capture-bottom'));
-function shutDown() {stopGPS();stopCamera();stopMap();clearInterval(tick);trayObserver.disconnect();}
+function shutDown() {stopGPS();stopCamera();stopMap();clearInterval(tick);tick=null;trayObserver.disconnect();}
 document.addEventListener('visibilitychange',()=>{
     if (document.hidden) {stopGPS();stopCamera();refreshReadiness();}
     else if (!submitting) {startCamera();startGPS();if(map)map.resize();else startMap();}
 });
 window.addEventListener('pagehide',shutDown);
+window.addEventListener('pageshow',event=>{
+    if (!event.persisted) return;
+    updateClock();
+    if (tick === null) tick = setInterval(updateClock,1000);
+    trayObserver.observe(document.querySelector('.capture-bottom'));
+    if (!document.hidden && !submitting) {
+        startCamera();startGPS();startMap();
+    }
+});
 startCamera();
 startGPS();
 startMap();
+
 
