@@ -420,6 +420,17 @@ class PayrollWorkflowTest extends TestCase
         $this->assertCount(0,$this->actingAs($hr)->get(route('payroll.email.preview',['period'=>'2026-10']))->viewData('entries'));
     }
 
+    public function test_failed_duplicate_job_does_not_release_an_in_progress_smtp_claim(): void
+    {
+        [$entry,$hr]=$this->paid($this->person(170));
+        $version=$entry->version;
+        $entry->update(['delivery_status'=>'sending','delivery_started_at'=>now(),'version'=>$version+1]);
+        $job=new \App\Jobs\SendPayslip($entry->id,$hr->id,$version);
+        $job->failed(new \RuntimeException('Duplicate worker expired'));
+        $this->assertSame('sending',$entry->fresh()->delivery_status);
+        $this->assertSame($version+1,$entry->fresh()->version);
+    }
+
     private function preview(string $name, string $html): void
     {
         $dir=getenv('PAYROLL_PREVIEW_DIR');

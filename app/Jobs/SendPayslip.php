@@ -22,6 +22,7 @@ class SendPayslip implements ShouldQueue
         if (!$entry || $entry->version !== $this->version || $entry->delivery_status !== 'queued') return;
         try {
             $actor = User::findOrFail($this->actorId);
+            abort_if($actor->employee && !$actor->employee->is_active, 403);
             $delivery->send($actor, $entry, ['version'=>$this->version], queued: true);
         } catch (\Throwable) {
             // No provider exception text (which can contain credentials/recipient data) is logged.
@@ -37,10 +38,9 @@ class SendPayslip implements ShouldQueue
             $entry = PayrollEntry::find($this->entryId);
             $actor = User::find($this->actorId);
             if (!$entry || !$actor) return;
+            // Never alter Sending here: another worker may hold the claim.
             if ($entry->delivery_status === 'queued' && $entry->version === $this->version) {
                 app(PayrollManager::class)->mutate($entry, $entry->version, $actor, 'email_queue_failed', fn ($e) => $e->delivery_status = 'ready');
-            } elseif ($entry->delivery_status === 'sending' && $entry->version === $this->version + 1) {
-                app(PayrollManager::class)->mutate($entry, $entry->version, $actor, 'email_uncertain', fn ($e) => $e->delivery_status = 'uncertain');
             }
         } catch (\Throwable) { /* Preserve claimed state for manual reconciliation if storage is unavailable. */ }
     }
