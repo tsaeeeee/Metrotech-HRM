@@ -1,21 +1,24 @@
 <?php
 namespace App\Http\Controllers;
 use App\Domain\Workflows\ApprovalInbox;
+use App\Domain\Workflows\PendingTasks;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 class ApprovalController extends Controller
 {
-    public function index(Request $request, ApprovalInbox $inbox)
+    public function index(Request $request, ApprovalInbox $inbox, PendingTasks $tasks)
     {
-        $data=$request->validate(['tab'=>['nullable',Rule::in(['pending','history'])],'kind'=>['nullable',Rule::in(['leave','timesheet','changes'])]]);
-        $query=$inbox->query($request->user(),($data['tab'] ?? 'pending')==='history');
+        $personal = $request->user()->hasRole('employee');
+        $data=$request->validate(['tab'=>['nullable',Rule::in($personal ? ['pending'] : ['pending','history'])],'kind'=>['nullable',Rule::in(['leave','timesheet','changes','payroll'])]]);
+        $history = ($data['tab'] ?? 'pending') === 'history';
+        $query = $history ? $inbox->query($request->user(), true) : $tasks->query($request->user());
         $kind=$data['kind'] ?? '';
         if ($kind==='changes') $query->where('kind','timesheet')->where('changes','>',0);
         elseif ($kind) $query->where('kind',$kind);
-        $pending=$inbox->query($request->user());
-        return view('workflows.approvals.index',['title'=>'Task Review',
-            'items'=>$query->orderBy('queue.updated_at')->orderBy('kind')->orderBy('queue.id')->paginate(25)->withQueryString(),
-            'payrollCount'=>in_array($request->user()->role,['hr_admin','executive'],true) ? \App\Models\PayrollEntry::where('status','submitted')->count() : null,
-            'counts'=>['leave'=>(clone $pending)->where('kind','leave')->count(),'timesheet'=>(clone $pending)->where('kind','timesheet')->count()]]);
+        $summary = $tasks->summary($request->user());
+        return view('workflows.approvals.index',['title'=>$personal ? 'My Tasks' : 'Task Review',
+            'items'=>$query->orderBy($history ? 'queue.updated_at' : 'tasks.updated_at')->orderBy('kind')
+                ->orderBy($history ? 'queue.id' : 'tasks.id')->paginate(25)->withQueryString(),
+            'personal'=>$personal, 'history'=>$history, 'taskRoute'=>$summary['route'], 'counts'=>$summary['counts']]);
     }
 }

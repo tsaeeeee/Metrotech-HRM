@@ -23,7 +23,7 @@ class ExecutiveReviewTest extends TestCase
         $this->post($this->weekUrl($s),$this->reviewPayload($s,'approve'))->assertSessionHasErrors('workflow');
         $this->actingAs($s['lead'])->post($this->weekUrl($s),$this->reviewPayload($s,'submit'))->assertSessionHasNoErrors();
         $this->actingAs($owner)->get(route('approvals.index'))->assertOk()->assertSeeText($s['employee']->full_name);
-        $this->get(route('dashboard.executive'))->assertOk()->assertSeeText('1 Awaiting approval');
+        $this->get(route('dashboard.executive'))->assertOk()->assertSeeText('My Tasks')->assertSee('data-pending-tasks="1"', false);
         $this->post($this->weekUrl($s),$this->reviewPayload($s,'approve'))->assertSessionHasNoErrors();
         $this->get(route('approvals.index'))->assertOk()->assertDontSeeText($s['employee']->full_name);
         $this->get(route('approvals.index',['tab'=>'history']))->assertOk()->assertSeeText($s['employee']->full_name);

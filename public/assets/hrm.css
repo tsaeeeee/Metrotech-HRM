@@ -1275,3 +1275,26 @@ button.planner-slot:focus-visible { outline:3px solid #1e64d0; outline-offset:1p
 }
 .hrm-app .sidebar-nav > .nav-label ~ .nav-link,
 .hrm-app .mobile-menu nav > .nav-label ~ .nav-link { margin-left:14px; }
+
+/* One shared pending-task count across dashboard and navigation. */
+.nav-link .nav-task-count { margin-left:auto; flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; min-width:24px; height:24px; padding:0 6px; border-radius:6px; background:#165fae; color:#fff; font-size:11px; line-height:1; font-weight:750; font-variant-numeric:tabular-nums; }
+.pending-task-card { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:20px 24px; border:1px solid #d5e3f3; border-left:4px solid #2173c8; border-radius:14px; background:#fff; box-shadow:0 4px 18px rgba(18,53,92,.035); }
+.pending-task-summary { display:flex; align-items:center; gap:14px; min-width:0; color:#193b65; text-decoration:none; }
+.pending-task-icon { display:grid; place-items:center; flex:0 0 42px; width:42px; height:42px; border-radius:11px; background:#edf5ff; color:#1762b0; }
+.pending-task-heading { display:grid; gap:3px; }
+.pending-task-heading > strong { font-size:16px; font-weight:750; }
+.pending-task-heading > span { font-size:12px; color:#697d95; }
+.pending-task-total { margin-left:10px; font-size:30px; line-height:1; font-variant-numeric:tabular-nums; }
+.pending-task-links { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
+.pending-task-category { display:inline-flex; align-items:center; gap:10px; padding:8px 11px; color:#365473; background:#f3f7fc; border-radius:7px; font-size:12px; text-decoration:none; }
+.pending-task-category strong { color:#165fae; font-variant-numeric:tabular-nums; }
+.pending-task-open { display:inline-flex; align-items:center; gap:8px; padding:8px; color:#165fae; font-size:12px; font-weight:700; text-decoration:none; white-space:nowrap; }
+.pending-task-card a:hover { color:#0b477e; }
+.pending-task-card a:focus-visible { outline:2px solid #2173c8; outline-offset:4px; border-radius:6px; }
+@media (max-width:760px) {
+    .pending-task-card { padding:17px; flex-direction:column; align-items:stretch; gap:14px; }
+    .pending-task-summary { width:100%; }
+    .pending-task-total { margin-left:auto; }
+    .pending-task-links { justify-content:flex-start; }
+    .pending-task-open { margin-left:auto; }
+}

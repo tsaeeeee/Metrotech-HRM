@@ -51,6 +51,7 @@ Route::middleware(['auth', 'active.account'])->group(function (): void {
 
     Route::middleware('role:employee,team_lead,hr_admin,executive')->group(function (): void {
         Route::get('/approvals', [\App\Http\Controllers\ApprovalController::class, 'index'])->middleware('role:hr_admin,team_lead,executive')->name('approvals.index');
+        Route::get('/my/tasks', [\App\Http\Controllers\ApprovalController::class, 'index'])->middleware('role:employee')->name('tasks.index');
         Route::get('/timesheets', [\App\Http\Controllers\TimesheetController::class, 'index'])->name('timesheets.index');
         Route::get('/timesheets/{employee}/{team}', [\App\Http\Controllers\TimesheetController::class, 'show'])->name('timesheets.show');
         Route::post('/timesheets/{employee}/{team}', [\App\Http\Controllers\TimesheetController::class, 'transition'])->name('timesheets.transition');

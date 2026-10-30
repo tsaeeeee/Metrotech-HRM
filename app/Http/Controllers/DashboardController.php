@@ -100,9 +100,7 @@ class DashboardController extends Controller
 
         }
 
-        $approvalCount=auth()->user()->hasRole('employee') ? null : app(\App\Domain\Workflows\ApprovalInbox::class)->query(auth()->user())->count();
         return view('dashboard', compact(
-            'approvalCount',
             'role', 'title', 'overview', 'todayShiftCount', 'chartRows', 'chartTotals',
             'calendarDaily', 'calendarNotes', 'period', 'month', 'selectedDate', 'attendanceTrend'
         ));
