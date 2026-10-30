@@ -66,6 +66,8 @@ jobs:
 
       - name: Keep synthetic payroll previews
         if: always()
+        # Preview archival is optional; test and build failures must still block CI.
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: payroll-previews
