@@ -34,7 +34,7 @@ class GatewayMailTest extends TestCase
     {
         Http::fake([self::URL=>Http::response(['ok'=>true])]);
         $pdf="%PDF-1.7\n\x00\xff\nProtected synthetic data";
-        Mail::mailer('gateway')->to('employee@example.test')->send(new PayslipMail('2026-10',$pdf,'PRF-TEST'));
+        Mail::mailer('gateway')->to('employee@example.test')->send(new PayslipMail('2026-10',$pdf,'PRF-TEST','test-pdf-password'));
         Http::assertSentCount(1);
         Http::assertSent(function($request) use($pdf){
             $body=$request->data();
@@ -44,6 +44,9 @@ class GatewayMailTest extends TestCase
             $this->assertSame('',$body['cc']);
             $this->assertStringContainsString('Metrotech HRM',$body['html']);
             $this->assertStringContainsString('October 2026',$body['html']);
+            $this->assertStringContainsString('test-pdf-password',$body['html']);
+            $this->assertStringContainsString('test-pdf-password',$body['text']);
+            $this->assertStringNotContainsString('test-pdf-password',$body['subject']);
             $this->assertStringContainsString(route('payroll.index',['period'=>'2026-10']),$body['html']);
             $this->assertSame('PRF-TEST.pdf',$body['attachments'][0]['filename']);
             $this->assertSame('application/pdf',$body['attachments'][0]['mimeType']);
@@ -138,7 +141,9 @@ class GatewayMailTest extends TestCase
             $pdf=base64_decode($request['attachments'][0]['base64'],true);
             $this->assertStringStartsWith('%PDF-',$pdf);
             $this->assertStringContainsString('/Encrypt',$pdf);
-            $this->assertStringNotContainsString($entry->payload['pdf_password'],$request['html']);
+            $this->assertStringContainsString($entry->payload['pdf_password'],$request['html']);
+            $this->assertStringContainsString($entry->payload['pdf_password'],$request['text']);
+            $this->assertLessThan(strpos($request['html'],'>PDF password</td>'),strpos($request['html'],$entry->reference));
             return $request['to']===$s['employee']->work_email;
         });
         $this->assertSame('sent',$entry->fresh()->delivery_status);

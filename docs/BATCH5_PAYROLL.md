@@ -8,7 +8,7 @@ Monthly payroll with manually entered IDR components. HR creates a draft per emp
 2. Save and review the draft; submit to Executive. Approved weekly timesheet references are captured, clipped to the month's logical work dates, using accepted correction minutes. They do not alter salary. Missing approved weeks do not block manually prepared payroll.
 3. Executive approves or returns with a reason. Self approval is blocked, including when the preparer changes roles. All actions reject stale form versions.
 4. HR confirms actual payment date/reference and checks the payment confirmation box. This operation releases the slip to the employee and is final. Paid amounts cannot be edited/voided. Corrections to a paid salary must be handled as clearly labelled adjustments in a later period.
-5. HR may explicitly email the slip after payment. Employee can independently download the password-protected PDF and view its random password in their signed-in Payroll page. No password is included in email.
+5. HR may explicitly email the slip after payment. Employee can independently download the password-protected PDF and view its random password in their signed-in Payroll page. The email includes the matching PDF password immediately below the PRF reference. HR/Admin and Executive detail pages do not display the password.
 
 Unpaid drafts/approved records may be voided with a reason. Reopening clears approval and requires a new submission/approval. Submitted records may be withdrawn to draft. Payroll history is retained in its own table; confidential notes are encrypted.
 
@@ -42,7 +42,7 @@ The shared deployment script builds/verifies PHP before maintenance, backs up SQ
 - Executive: all Payroll entries visible; approve/return; cannot edit/pay/email or approve own record.
 - Employee/team lead: no drafts or another employee's entries/downloads; own paid slip visible on web and PWA.
 - Payment: approval/date/reference/confirmation required; paid record immutable; no automatic email or bank transfer.
-- PDF: opening requires the portal password; amounts and long component labels readable over multiple pages.
+- PDF: opening requires the password provided in the email or employee portal; amounts and long component labels readable over multiple pages.
 - Email: disabled until configured; after paid only; recipient verified; success sends once; uncertain attempt handled manually.
 - UI: month/status filters apply automatically; components fit a narrow mobile screen; shared select controls and sidebar Payroll link work.
 
@@ -50,11 +50,13 @@ Run `php artisan test`. Payroll tests cover permissions, state transitions, amou
 
 ## PRF document template — 2026-10-24
 
-The download and email attachment use the same EMS-style A4 payslip titled **SLIP GAJI**: logo, navy employee/table headings, EMS column geometry, three sign-off cells, and navy/yellow footer. The reference is `PRF-YYYY-MMDD-NNNN`, using the record's creation date in Asia/Jakarta and its unique database ID (minimum four digits, not a daily resetting counter). It stays the same across edits, approval, payment and resend. Existing records receive the same deterministic reference without migrating salary data. The email subject and PDF attachment filename include this reference.
+The download and email attachment use the same English A4 payslip titled **PAYSLIP**, retaining the EMS logo/header, issued-date/reference box, employee information block, and navy/yellow footer. The reference is `PRF-YYYY-MMDD-NNNN`, using the record's creation date in Asia/Jakarta and unique database ID (minimum four digits). It stays the same across edits, approval, payment and resend. The email subject is `PRF-... · Payslip · Month Year`; the PDF attachment retains the PRF filename.
 
-The EMS-style identity block contains Name, Employee ID, Department, Position and Payroll Period. Department and position are captured at submission. Issued Date is the payment-confirmation date, while each component shows the actual payment date. No EMS sample employee data or handwriting is imported. Prepared By records the preparer, Reviewed By records the HR submission, and Approved By records Executive approval, with names/times frozen in the encrypted payload. These are recorded HRM actions, not handwritten/digital-certificate signatures; there is no new review step. Already paid legacy records without these snapshots display a dash rather than inferring past approvals. Income and deductions retain their categories and signs; the summary shows total income, total deductions and net take-home pay, using the same EMS table styling. Long rows remain intact across pages.
+The salary breakdown uses two unboxed lists, Earnings and Deductions, with amounts aligned right, currency headings in IDR, and English thousands separators. Payment Date appears once above the breakdown. Long labels wrap and stay with their amount; each list continues across pages as needed. Total Earnings, Total Deductions and Net Pay appear on the final page. Empty filler rows and Prepared/Reviewed/Approved sign-off blocks are removed. Approval actions and frozen actor snapshots remain in the encrypted payroll record and internal History.
 
-The form uses vector tables and selectable Helvetica text, matching the EMS source. Names outside WinAnsi use the existing Unicode font fallback. qpdf password protection and paid-only release still apply. No real email is sent during tests.
+The employee information contains Name, Employee ID, Department, Position and Payroll Period, using the approved snapshot. Custom component labels and employee master data are preserved verbatim; this presentation change does not translate or mutate approved salary data. Selectable Helvetica text and the Unicode font fallback remain. qpdf AES-256 protection and paid-only release still apply.
+
+At the owner's request on October 30, each employee's email contains their own PDF password directly below Reference. The employee portal continues to expose only the owner's password as a fallback. HR/Admin and Executive pages omit the password entirely from HTML. Queue payloads still contain only IDs and version, and the password is passed to the mailable at send time. Tests check the correct recipient/password pairing, no other employee's password in a message, and no password in the PDF body or subject.
 
 The PRF prefix remains the requested document reference; it does not mean a payroll request. The document is a paid salary slip. Email wording, document title and component labels use payslip terminology.
 
@@ -63,7 +65,7 @@ The PRF prefix remains the requested document reference; it does not mean a payr
 
 HR/Admin opens Payroll, selects a month, then **Email payslips**. The preview lists the frozen approved recipient and PRF reference for every eligible slip in that month, across pagination (maximum 500 per batch). Confirming queues exactly that preview, which expires after 30 minutes and is bound to the administrator. A changed record rejects the entire enqueue transaction; refresh the preview. New records are not silently added. No new migration is required.
 
-Eligibility remains Executive-approved **and paid**. Confirm payment in each approved record first. Bulk email does not approve records, confirm payments, or transfer money. Executive, Employee and Team Lead cannot start a bulk send. Each job sends exactly one employee's own password-protected PRF PDF, with no CC/BCC. Sender: **Metrotech HRM <noreply@metrotech.id>**. Passwords stay inside the authenticated Payroll portal.
+Eligibility remains Executive-approved **and paid**. Confirm payment in each approved record first. Bulk email does not approve records, confirm payments, or transfer money. Executive, Employee and Team Lead cannot start a bulk send. Each job sends exactly one employee's own password-protected PRF PDF, with no CC/BCC. Sender: **Metrotech HRM <noreply@metrotech.id>**. The matching PDF password is included in each employee email and is also available in that employee's Payroll portal.
 
 The Email column shows Ready / Queued / Sending / Sent / Uncertain. Sent means SMTP accepted the message, not proof of inbox delivery. Sent and uncertain records are excluded from batches. An SMTP timeout may have occurred after acceptance: check the provider log and use the existing individual reconciliation/retry action, never blindly repeat a batch. Queued records cannot be sent using the individual action. Pre-send failures return to Ready and record `email_queue_failed`; inspect the individual history, fix SMTP/PDF configuration, and deliberately queue again. A process killed during SMTP leaves Sending or Uncertain for manual review. Do not run `queue:retry all` for payroll.
 

@@ -168,7 +168,10 @@ class PayrollWorkflowTest extends TestCase
             $check=new Process([config('payroll.qpdf'),'@-']); $check->setInput("--password=".$entry->payload['pdf_password']."\n--show-encryption\n$path\n"); $check->run();
             $this->assertSame(0,$check->getExitCode()); $this->assertStringContainsString('AESv3',$check->getOutput());
             $check=new Process([config('payroll.qpdf'),'@-']); $check->setInput("--password=".$entry->payload['pdf_password']."\n--check\n$path\n"); $check->run(); $this->assertSame(0,$check->getExitCode(),$check->getErrorOutput());
-            foreach ([$hr,$exec] as $actor) $this->actingAs($actor)->get(route('payroll.show',$entry))->assertOk();
+            foreach ([$hr,$exec] as $actor) {
+                $this->actingAs($actor)->get(route('payroll.show',$entry))->assertOk()
+                    ->assertDontSee($entry->payload['pdf_password'],false)->assertDontSeeText('PDF password');
+            }
         } finally { fclose($file); }
     }
     public function test_email_only_after_paid_through_opted_in_smtp_and_sent_once(): void
@@ -184,6 +187,7 @@ class PayrollWorkflowTest extends TestCase
         $this->post(route('payroll.email',$entry),['version'=>$entry->fresh()->version])->assertSessionHasNoErrors();
         $this->assertSame('sent',$entry->fresh()->delivery_status);
         Mail::assertSent(PayslipMail::class,fn ($mail)=>$mail->hasTo($s['employee']->work_email) && $mail->mailer==='payroll');
+        $this->actingAs($hr)->get(route('payroll.show',$entry))->assertOk()->assertDontSee($entry->fresh()->payload['pdf_password'],false);
         $this->post(route('payroll.email',$entry),['version'=>$entry->fresh()->version])->assertSessionHasErrors('payroll');
         Mail::assertSentCount(1);
     }
@@ -236,6 +240,17 @@ class PayrollWorkflowTest extends TestCase
             $process->setInput('--password='.$entry->payload['pdf_password']."\n--show-npages\n$path\n"); $process->run();
             $this->assertSame(0,$process->getExitCode());
             $this->assertGreaterThan(1,(int) trim($process->getOutput()));
+            $process=new Process([config('payroll.qpdf'),'@-']);
+            $process->setInput('--password='.$entry->payload['pdf_password']."\n--decrypt\n$path\n-\n"); $process->mustRun();
+            $plain=tmpfile();
+            try {
+                fwrite($plain,$process->getOutput());
+                $extract=new Process(['pdftotext','-layout',stream_get_meta_data($plain)['uri'],'-']); $extract->mustRun();
+                $text=$extract->getOutput();
+                for ($i=0;$i<40;$i++) $this->assertMatchesRegularExpression('/Component '.($i+1).'\\b/',$text);
+                $this->assertSame(1,substr_count($text,'NET PAY'));
+                $this->assertStringContainsString('IDR 2,000,000',$text);
+            } finally { fclose($plain); }
             if ($dir=getenv('PAYROLL_PREVIEW_DIR')) {
                 $process=new Process([config('payroll.qpdf'),'@-']);
                 $process->setInput('--password='.$entry->payload['pdf_password']."\n--decrypt\n$path\n-\n"); $process->run();
@@ -260,13 +275,15 @@ class PayrollWorkflowTest extends TestCase
         $response=$this->actingAs($s['user'])->get(route('payroll.download',$entry))->assertOk();
         $response->assertHeader('Content-Disposition','attachment; filename="'.$reference.'.pdf"');
         $pdf=$response->getContent();
-        $mail=(new PayslipMail($entry->period,$pdf,$reference))->build();
+        $mail=(new PayslipMail($entry->period,$pdf,$reference,$entry->payload['pdf_password']))->build();
         $this->preview('email-message',$mail->render());
-        $this->assertSame($reference.' · Slip Gaji '.$entry->period,$mail->subject);
+        $this->assertSame($reference.' · Payslip · October 2026',$mail->subject);
         $this->assertTrue($mail->hasFrom('noreply@metrotech.id'));
         $this->assertTrue($mail->hasAttachedData($pdf,$reference.'.pdf',['mime'=>'application/pdf']));
         $this->assertStringContainsString($reference,$mail->render());
-        $this->assertStringNotContainsString($entry->payload['pdf_password'],$mail->render());
+        $this->assertStringContainsString($entry->payload['pdf_password'],$mail->render());
+        $this->assertStringNotContainsString($entry->payload['pdf_password'],$mail->subject);
+        $this->assertStringNotContainsString('The password is not included',$mail->render());
         $input=tmpfile(); $output=tmpfile();
         try {
             fwrite($input,$pdf); $path=stream_get_meta_data($input)['uri']; $out=stream_get_meta_data($output)['uri'];
@@ -279,8 +296,8 @@ class PayrollWorkflowTest extends TestCase
                 file_put_contents($dir.'/synthetic-prf.pdf',$process->getOutput());
             }
             $text=new Process(['pdftotext','-layout',$out,'-']); $text->mustRun(); $text=$text->getOutput();
-            foreach (['SLIP GAJI','Issued Date','Payroll Period','Salary Component','TOTAL INCOME','TOTAL DEDUCTIONS','NET PAY',$reference,'EMPLOYEE INFORMATION','Prepared By','Reviewed By','Approved By','Operations','Rp7.400.000','-Rp100.000',$originalApprover] as $expected) $this->assertStringContainsString($expected,$text);
-            foreach (['PAYROLL REQUEST FORM','Request Date','Purpose of Payment','ERF-2026','tsabit.personal','Renamed after approval','Renamed employee'] as $absent) $this->assertStringNotContainsString($absent,$text);
+            foreach (['PAYSLIP','Issued Date','Payment Date','Payroll Period','EARNINGS','DEDUCTIONS','Total Earnings','Total Deductions','NET PAY',$reference,'EMPLOYEE INFORMATION','Operations','IDR 7,400,000','-100,000'] as $expected) $this->assertStringContainsString($expected,$text);
+            foreach (['SLIP GAJI','Salary Component','Prepared By','Reviewed By','Approved By',$originalApprover,'PAYROLL REQUEST FORM','Request Date','Purpose of Payment','ERF-2026','tsabit.personal','Renamed after approval','Renamed employee',$entry->payload['pdf_password']] as $absent) $this->assertStringNotContainsString($absent,$text);
         } finally { fclose($input); fclose($output); }
         $this->assertSame($reference,$entry->fresh()->reference);
     }
@@ -334,9 +351,13 @@ class PayrollWorkflowTest extends TestCase
         Mail::assertSentCount(2);
         foreach ([[$one,$original],[$two,$b['employee']->work_email]] as [$entry,$email]) {
             $this->assertSame('sent',$entry->fresh()->delivery_status);
-            Mail::assertSent(PayslipMail::class,function ($mail) use ($entry,$email) {
+            Mail::assertSent(PayslipMail::class,function ($mail) use ($entry,$email,$one,$two) {
+                if (!$mail->hasTo($email)) return false;
                 $mail->build();
                 $this->assertSame('Metrotech HRM',$mail->from[0]['name']);
+                $this->assertStringContainsString($entry->payload['pdf_password'],$mail->render());
+                $other=$entry->id===$one->id ? $two : $one;
+                $this->assertStringNotContainsString($other->payload['pdf_password'],$mail->render());
                 return $mail->hasTo($email) && count($mail->to)===1 && !$mail->cc && !$mail->bcc
                     && $mail->hasFrom('noreply@metrotech.id') && $mail->reference===$entry->reference
                     && $mail->rawAttachments[0]['name']===$entry->reference.'.pdf';

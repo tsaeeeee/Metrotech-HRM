@@ -30,7 +30,7 @@ final class PayslipDelivery
         },$data['note'] ?? null);
         try {
             \App\Mail\HrmMailer::configure('payroll');
-            Mail::mailer('payroll')->to($recipient)->send(new PayslipMail($entry->period,$pdf,$entry->reference));
+            Mail::mailer('payroll')->to($recipient)->send(new PayslipMail($entry->period,$pdf,$entry->reference,$entry->payload['pdf_password']));
         } catch (\Throwable) {
             $manager->mutate($claimed,$claimed->version,$actor,'email_uncertain',fn ($locked) => $locked->delivery_status = 'uncertain');
             PayrollManager::reject('The mail provider did not confirm delivery. Check the mail server before retrying; the message may have been accepted.');
