@@ -29,7 +29,7 @@ class CheckHrmMail extends Command
                 $this->error('Provide one valid test recipient email address.');
                 return self::FAILURE;
             }
-            Mail::mailer('gateway')->raw('This is a test email from Metrotech HRM. No employee or payroll data is included.',
+            Mail::mailer('gateway')->send('mail.test', [],
                 fn ($message) => $message->to($recipient)->from('noreply@metrotech.id', 'Metrotech HRM')->subject('Metrotech HRM — Email Delivery Test'));
             $this->info('Gateway confirmed the test request. Check the inbox/spam folder and sender identity.');
             return self::SUCCESS;

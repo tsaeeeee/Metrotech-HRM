@@ -10,7 +10,13 @@ class WorkflowDigest extends Mailable {
    'results'=>['Your request has an update','There are updates to your leave request or weekly attendance review. Sign in to check the decision or any correction requested.','dashboard'],
    default=>['Requests awaiting your review','There are requests ready for your review or approval. Open Task Review to check the latest queue.','approvals.index'],
   };
+  $actionLabel=match($this->topic){
+   'schedule'=>'Open My Schedule',
+   'payroll'=>'Open Payroll',
+   'results'=>'Open HRM',
+   default=>'Open Task Review',
+  };
   return $this->from('noreply@metrotech.id','Metrotech HRM')->subject('Metrotech HRM · '.$heading)
-   ->view('mail.workflow',compact('heading','summary','route'));
+   ->view('mail.workflow',compact('heading','summary','route','actionLabel'));
  }
 }

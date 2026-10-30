@@ -1,7 +1,7 @@
 <?php
 namespace Tests\Feature;
 
-use App\Mail\{HrmMailer, PayslipMail};
+use App\Mail\{HrmMailer, PayslipMail, WorkflowDigest};
 use App\Mail\Transport\EmsGatewayTransport;
 use App\Domain\Notifications\WorkflowMail;
 use App\Domain\Payroll\{PayrollManager, PayslipDelivery};
@@ -43,6 +43,8 @@ class GatewayMailTest extends TestCase
             $this->assertSame('employee@example.test',$body['to']);
             $this->assertSame('',$body['cc']);
             $this->assertStringContainsString('Metrotech HRM',$body['html']);
+            $this->assertStringContainsString('October 2026',$body['html']);
+            $this->assertStringContainsString(route('payroll.index',['period'=>'2026-10']),$body['html']);
             $this->assertSame('PRF-TEST.pdf',$body['attachments'][0]['filename']);
             $this->assertSame('application/pdf',$body['attachments'][0]['mimeType']);
             $this->assertSame($pdf,base64_decode($body['attachments'][0]['base64'],true));
@@ -146,6 +148,25 @@ class GatewayMailTest extends TestCase
         Http::fake([self::URL=>Http::response(['ok'=>true])]);
         $this->artisan('hrm:mail-check')->assertSuccessful();Http::assertNothingSent();
         $this->artisan('hrm:mail-check',['--to'=>'employee@example.test'])->assertSuccessful();Http::assertSentCount(1);
+        Http::assertSent(function($request){
+            $this->assertStringContainsString('Your HRM Email Is Connected',$request['html']);
+            $this->assertStringContainsString(route('login'),$request['html']);
+            $this->assertStringContainsString('No employee or payroll data is included.',$request['text']);
+            $this->assertSame([],$request['attachments']);
+            return $request['to']==='employee@example.test';
+        });
+    }
+    public function test_styled_workflow_emails_keep_the_correct_action_destination(): void
+    {
+        Http::fake([self::URL=>Http::response(['ok'=>true])]);
+        foreach(['schedule'=>'my.schedule','payroll'=>'payroll.index','results'=>'dashboard','review'=>'approvals.index'] as $topic=>$route){
+            Mail::mailer('gateway')->to('employee@example.test')->send(new WorkflowDigest($topic));
+            $request=Http::recorded()->last()[0];
+            $this->assertStringContainsString(route($route),$request['html']);
+            $this->assertStringContainsString('Human Resource Management System',$request['html']);
+            $this->assertSame([],$request['attachments']);
+        }
+        Http::assertSentCount(4);
     }
     public function test_smtp_installations_keep_dedicated_smtp_transport(): void
     {
