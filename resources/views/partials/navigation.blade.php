@@ -37,7 +37,7 @@
     @endif
     <a href="{{ route('approvals.index') }}" class="nav-link {{ request()->routeIs('approvals.*') ? 'current' : '' }}"
        @if(request()->routeIs('approvals.*')) aria-current="page" @endif>
-        @include('partials.icon', ['name'=>'shield']) <span>Task Review</span>
+        @include('partials.icon', ['name'=>'clipboard-check']) <span>Task Review</span>
         @if($pendingTasks['total'] > 0)
             <span class="nav-task-count" aria-label="{{ $pendingTasks['total'] }} pending tasks">{{ $pendingTasks['total'] }}</span>
         @endif
@@ -102,9 +102,9 @@
 @endif
 @if($role !== \App\Support\Roles::EXECUTIVE)
 <a href="{{ route('timesheets.index') }}" class="nav-link {{ request()->routeIs('timesheets.*') ? 'current' : '' }}" @if(request()->routeIs('timesheets.*')) aria-current="page" @endif>
-    @include('partials.icon', ['name'=>'clock']) <span>Timesheets</span>
+    @include('partials.icon', ['name'=>'timesheet']) <span>Timesheets</span>
 </a>
 <a href="{{ route('leave.index') }}" class="nav-link {{ request()->routeIs('leave.*') ? 'current' : '' }}" @if(request()->routeIs('leave.*')) aria-current="page" @endif>
-    @include('partials.icon', ['name'=>'calendar']) <span>Leave</span>
+    @include('partials.icon', ['name'=>'umbrella']) <span>Leave</span>
 </a>
 @endif

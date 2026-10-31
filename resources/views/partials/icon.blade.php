@@ -49,6 +49,15 @@
 @case('shield')
 <path d="m12 22 1.5-.7C19 18.7 21 15 21 9V5l-9-3-9 3v4c0 6 2 9.7 7.5 12.3L12 22Z"/><path d="m9 12 2 2 4-4"/>
 @break
+@case('clipboard-check')
+<path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>
+@break
+@case('umbrella')
+<path d="M3 12a9 9 0 0 1 18 0H3ZM12 12v7a2 2 0 0 0 4 0M12 2v1"/>
+@break
+@case('timesheet')
+<path d="M20 11V4a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h6M4 8h16M9 3v18M4 13h7M4 17h7"/><circle cx="17" cy="17" r="5"/><path d="M17 14v3l2 1"/>
+@break
 @case('camera')
 <path d="M3 7h4l2-3h6l2 3h4v13H3V7Z"/><circle cx="12" cy="13" r="3.5"/>
 @break
