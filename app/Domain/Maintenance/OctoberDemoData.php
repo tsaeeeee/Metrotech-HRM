@@ -82,6 +82,8 @@ final class OctoberDemoData
                             continue;
                         }
                         [$in,$out]=ShiftClock::window($date->toDateString(),'08:00','16:00','Asia/Jakarta');
+                        $in=CarbonImmutable::parse($in,'UTC');
+                        $out=CarbonImmutable::parse($out,'UTC');
                         $assignment=ShiftAssignment::create(['employee_id'=>$employee->id,'team_id'=>$team->id,'shift_template_id'=>$shift->id,
                             'worksite_id'=>$team->policy_type==='ms' ? $site->id : null,'work_date'=>$date->toDateString(),
                             'timezone'=>'Asia/Jakarta','policy_type'=>$team->policy_type,'starts_at_utc'=>$in,'ends_at_utc'=>$out,
