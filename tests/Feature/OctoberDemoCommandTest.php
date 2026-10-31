@@ -51,8 +51,10 @@ class OctoberDemoCommandTest extends TestCase
     {
         $admin=$this->admin(); $old=User::factory()->create(['role'=>'employee']); $hash=$admin->password;
         Artisan::call('down');
-        $this->assertSame(0,Artisan::call('hrm:demo-reset',['--execute'=>true]),Artisan::output());
-        $output=Artisan::output(); $backup=glob($this->demoRoot.'/backups/demo-reset-*')[0];
+        $status=Artisan::call('hrm:demo-reset',['--execute'=>true]);
+        $output=Artisan::output();
+        $this->assertSame(0,$status,$output);
+        $backup=glob($this->demoRoot.'/backups/demo-reset-*')[0];
         $pdo=new \PDO('sqlite:'.$backup.'/database.sqlite');
         $this->assertSame('ok',$pdo->query('PRAGMA integrity_check')->fetchColumn());
         $this->assertSame(2,(int)$pdo->query('SELECT COUNT(*) FROM users')->fetchColumn());
@@ -62,7 +64,7 @@ class OctoberDemoCommandTest extends TestCase
         $this->assertSame($hash,$admin->fresh()->password);
         $this->assertDatabaseMissing('users',['id'=>$old->id]);
         $this->assertSame(7,User::count());
-        preg_match('/NEW demo accounts password: (\S+)/',$output,$matches);
+        $this->assertSame(1,preg_match('/NEW demo accounts password: (\S+)/',$output,$matches));
         $this->assertTrue(Hash::check($matches[1],User::where('email','tsabit@metrotech.id')->sole()->password));
         $this->assertSame(0600,fileperms($backup.'/demo-access.txt') & 0777);
         $this->assertSame(0600,fileperms($backup.'/database.sqlite') & 0777);
