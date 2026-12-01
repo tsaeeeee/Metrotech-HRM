@@ -14,7 +14,7 @@ final class PendingTasks
         $reviews = DB::query()->fromSub(app(ApprovalInbox::class)->query($user), 'reviews')
             ->select('reviews.*')
             ->selectRaw('? AS action_label', [$user->hasRole('executive') ? 'Review approval' : 'Review request']);
-        if (!in_array($user->role, ['hr_admin', 'executive', 'team_lead'], true)) {
+        if (!config('company_policy.enabled') && !in_array($user->role, ['hr_admin', 'executive', 'team_lead'], true)) {
             $reviews->whereRaw('1 = 0');
         }
 
@@ -64,6 +64,18 @@ final class PendingTasks
             $payroll->whereRaw('1 = 0');
         }
 
+        if (config('company_policy.enabled')) {
+            $caseTasks=DB::table('attendance_cases as c')->join('employees as e','e.id','=','c.employee_id')->join('teams as t','t.id','=','c.team_id')
+                ->where('t.is_active',true)->where('c.employee_id','!=',$user->employee()->value('id') ?? 0)
+                ->where(function ($q) use ($user) {
+                    if ($user->hasRole('team_lead')) $q->where(fn ($first) => $first->where('c.status','pending')->whereIn('c.team_id',$user->leadTeams()->select('teams.id')));
+                    $q->orWhere(fn ($final) => $final->where('c.status','reviewed')->where('c.reviewed_by','!=',$user->id)
+                        ->where('c.requested_by','!=',$user->id)->whereIn('c.team_id',WorkflowAccess::groupTeams($user)->select('teams.id')));
+                })->selectRaw("c.id,c.employee_id,c.team_id,c.kind AS detail,c.status,c.work_date AS starts,c.work_date AS ends,c.updated_at,
+                    'attendance' AS kind,0 AS changes,e.full_name,e.employee_number,t.name AS team_name,
+                    CASE WHEN c.status='pending' THEN 'Review request' ELSE 'Final approval' END AS action_label");
+            $reviews->unionAll($caseTasks);
+        }
         $query = DB::query()->fromSub($reviews->unionAll($personal)->unionAll($payroll), 'tasks');
         if (!$user->is_active || $user->employee()->where('is_active', false)->exists()
             || !in_array($user->role, ['hr_admin', 'executive', 'team_lead', 'employee'], true)) {
@@ -75,6 +87,7 @@ final class PendingTasks
     public function summary(User $user): array
     {
         $counts = ['leave' => 0, 'timesheet' => 0, 'payroll' => 0];
+        if (config('company_policy.enabled')) $counts['attendance'] = 0;
         foreach ($this->query($user)->selectRaw('kind, COUNT(*) AS total')->groupBy('kind')->get() as $row) {
             $counts[$row->kind] = (int) $row->total;
         }

@@ -12,7 +12,7 @@ final class AttendanceRules
      */
     public static function distanceMeters(
         float $lat1, float $lon1, float $lat2, float $lon2
-    ): int {
+    ): float {
         foreach ([[$lat1, -90, 90], [$lat2, -90, 90], [$lon1, -180, 180], [$lon2, -180, 180]] as [$value, $low, $high]) {
             if (!is_finite($value) || $value < $low || $value > $high) {
                 throw new DomainException('Invalid GPS coordinates.');
@@ -24,7 +24,7 @@ final class AttendanceRules
         $a = sin($latDelta / 2) ** 2 +
             cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($lonDelta / 2) ** 2;
 
-        return (int) round(6371000 * 2 * atan2(sqrt(max(0, $a)), sqrt(max(0, 1 - $a))));
+        return 6371000 * 2 * atan2(sqrt(max(0, $a)), sqrt(max(0, 1 - $a)));
     }
 
     /**
@@ -35,7 +35,7 @@ final class AttendanceRules
      */
     public static function checkLocation(
         string $policy, float $latitude, float $longitude, float $accuracyMeters,
-        ?array $worksite, float $mobileMaxAccuracyMeters = 100.0
+        ?array $worksite, float $mobileMaxAccuracyMeters = 100.0, ?int $radiusCap = null
     ): ?int {
         self::distanceMeters($latitude, $longitude, $latitude, $longitude);
 
@@ -66,11 +66,11 @@ final class AttendanceRules
         );
 
         // We do not silently expand the radius when location accuracy is poor.
-        if ($distance > $radius) {
+        if ($distance > ($radiusCap === null ? $radius : min($radiusCap, $radius))) {
             throw new DomainException('Location is outside the assigned worksite.');
         }
 
-        return $distance;
+        return (int) round($distance);
     }
 
     public static function elapsedMinutes(CarbonImmutable $inUtc, CarbonImmutable $outUtc): int

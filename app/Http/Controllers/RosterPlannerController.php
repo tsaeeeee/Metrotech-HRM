@@ -101,7 +101,7 @@ class RosterPlannerController extends Controller
     public function save(Request $request, ScheduleManager $manager): RedirectResponse
     {
         $data = $this->validateEntry($request);
-        DB::transaction(fn () => $this->applyDay($data, $request->user()->id, $manager));
+        DB::transaction(fn () => app(\App\Domain\Scheduling\RosterDay::class)->apply($data, $request->user()->id, $manager));
 
         return $this->backToMonth($data, 'Roster cell updated.');
     }
@@ -144,7 +144,7 @@ class RosterPlannerController extends Controller
 
         DB::transaction(function () use ($data, $request, $manager): void {
             foreach ($data['cells'] as $cell) {
-                $this->applyDay([
+                app(\App\Domain\Scheduling\RosterDay::class)->apply([
                     ...$data, 'employee_id' => $cell['employee_id'],
                     'work_date' => $cell['work_date'],
                     'team' => $data['team'] ?? $cell['team'],
@@ -168,7 +168,7 @@ class RosterPlannerController extends Controller
 
         DB::transaction(function () use ($first, $last, $data, $request, $manager): void {
             for ($date = $first; $date->lessThanOrEqualTo($last); $date = $date->addDay()) {
-                $this->applyDay([...$data, 'work_date' => $date->toDateString()], $request->user()->id, $manager);
+                app(\App\Domain\Scheduling\RosterDay::class)->apply([...$data, 'work_date' => $date->toDateString()], $request->user()->id, $manager);
             }
         });
 
@@ -203,77 +203,10 @@ class RosterPlannerController extends Controller
         return $data;
     }
 
-    private function applyDay(array $data, int $actorId, ScheduleManager $manager): void
-    {
-        $employee = Employee::query()->lockForUpdate()->findOrFail($data['employee_id']);
-        $team = $employee->currentMembership()->with('team')->first()?->team;
-        if (!$employee->is_active || !$team || !$team->is_active
-            || (int) $team->id !== (int) $data['team']) {
-            throw ValidationException::withMessages(['employee_id' => 'Employee is no longer active in this team. Refresh roster.']);
-        }
-        $day = $data['work_date'];
-        \App\Domain\Workflows\WorkflowGuard::schedule($employee->id, $day);
-        if ($day < CarbonImmutable::today('Asia/Jakarta')->toDateString()) {
-            throw ValidationException::withMessages(['work_date' => 'Past roster days cannot be edited.']);
-        }
-
-        $assignment = ShiftAssignment::query()->lockForUpdate()
-            ->where('employee_id', $employee->id)->whereDate('work_date', $day)->first();
-        if ($assignment && AttendanceSession::query()->where('shift_assignment_id', $assignment->id)->exists()) {
-            throw ValidationException::withMessages(['work_date' => 'Attendance has already been recorded for this shift. It cannot be changed in the planner.']);
-        }
-
-        $mark = RosterDayMark::query()->lockForUpdate()
-            ->where('employee_id', $employee->id)->whereDate('work_date', $day)->first();
-
-        if (in_array($data['code'], ['OFF', 'ONCALL', 'CLEAR'], true)) {
-            if ($assignment && $assignment->status === ShiftAssignment::SCHEDULED) {
-                $manager->cancel($assignment, $actorId);
-            }
-            if ($data['code'] === 'CLEAR') {
-                if ($mark) {
-                    MasterAudit::record($mark, 'deleted', $mark->getAttributes());
-                    $mark->delete();
-                }
-                return;
-            }
-            if ($mark) {
-                if ($mark->mark !== strtolower($data['code'])) {
-                    $before = $mark->getAttributes();
-                    $mark->update(['mark' => strtolower($data['code']), 'updated_by' => $actorId]);
-                    MasterAudit::record($mark, 'updated', $before);
-                }
-            } else {
-                $mark = RosterDayMark::query()->create([
-                    'employee_id' => $employee->id, 'work_date' => $day,
-                    'mark' => strtolower($data['code']), 'updated_by' => $actorId,
-                ]);
-                MasterAudit::record($mark, 'created');
-            }
-            return;
-        }
-
-        $id = (int) substr($data['code'], 6);
-        $template = ShiftTemplate::query()->whereKey($id)->where('is_active', true)->first();
-        if (!$template) {
-            throw ValidationException::withMessages(['code' => 'Select an active shift code.']);
-        }
-        $siteId = $team->policy_type === Team::POLICY_MS ? ($data['worksite_id'] ?? null) : null;
-        $manager->save([
-            'employee_id' => $employee->id, 'work_date' => $day,
-            'shift_template_id' => $template->id, 'worksite_id' => $siteId,
-        ], $actorId, $assignment);
-
-        if ($mark) {
-            MasterAudit::record($mark, 'deleted', $mark->getAttributes());
-            $mark->delete();
-        }
-    }
-
     private function backToMonth(array $data, string $message): RedirectResponse
     {
         return redirect()->route('roster-planner.index', [
             'month' => $data['month'], 'team' => $data['team'] ?? null,
-        ])->with('success', $message);
+        ])->with('success', config('company_policy.enabled') ? 'Roster processed. Changes to existing days go to Attendance Requests for approval.' : $message);
     }
 }

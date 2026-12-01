@@ -8,7 +8,7 @@
     $canReturn = ($reviewer && in_array($status, ['unsubmitted','submitted','returned','reopened'])) || ($owner && $status === 'pending');
     $latestCorrections = $sheet?->corrections->where('return_version', $sheet->correction_cycle ?? $sheet->version)->keyBy(fn($c) => $c->work_date->toDateString()) ?? collect();
 @endphp
-<p class="wf-flow">Employee <span aria-hidden="true">→</span> Team Lead / HR <span aria-hidden="true">→</span> Executive</p>
+<p class="wf-flow">Employee <span aria-hidden="true">→</span> {{ config('company_policy.enabled') ? 'Team Leader' : 'Team Lead / HR' }} <span aria-hidden="true">→</span> {{ config('company_policy.enabled') ? 'Group Leader' : 'Executive' }}</p>
 <div class="wf-toolbar"><strong>{{ $week->format('d M') }} – {{ $week->addDays(6)->format('d M Y') }} · {{ $team->name }}</strong><span class="status {{ $status === 'approved' ? 'status-ok' : '' }}">{{ ucfirst($status) }}</span></div>
 @if(!$summary['ready'])<div class="message warning">Week open until {{ $summary['ready_at']->setTimezone('Asia/Jakarta')->format('d M H:i') }} WIB.</div>@endif
 @if($sheet && $sheet->source_hash !== $summary['hash'])<div class="message warning">Source records changed since the last review. Review the current records before resubmitting.</div>@endif
@@ -75,7 +75,7 @@
 <input type="hidden" name="correction_revision" value="{{ $sheet?->corrections->max('id') ?? 0 }}"><input type="hidden" name="source_hash" value="{{ $summary['hash'] }}">
 <div class="field"><label for="review-note">Review note</label><textarea id="review-note" name="note" maxlength="2000" placeholder="Required for returns, correction reviews and reopening">{{ old('note') }}</textarea></div>
 <div class="wf-actions">
-@if($reviewer && $status !== 'approved')<button name="action" value="submit" class="button button-primary" @disabled(!$summary['ready'])>Reviewed · Send to Executive</button>@endif
+@if($reviewer && $status !== 'approved')<button name="action" value="submit" class="button button-primary" @disabled(!$summary['ready'])>Reviewed · Send to {{ config('company_policy.enabled') ? 'Group Leader' : 'Executive' }}</button>@endif
 @if($owner && $status === 'pending')<button name="action" value="approve" class="button button-primary">Approve week</button>@endif
 @if($canReturn)<button name="action" value="return" class="button button-outline" @disabled(!$summary['ready'])>Return selected dates</button>@endif
 @if($owner && $status === 'approved')<button name="action" value="reopen" class="button button-outline">Reopen week</button>@endif

@@ -41,7 +41,12 @@ class TimesheetController extends Controller
         $items = $visible->map(fn ($p) => ['employee'=>$employees[$p->employee_id], 'team'=>$teams[$p->team_id], 'sheet'=>$sheets->get($p->employee_id.'-'.$p->team_id)]);
         $queue = WeeklyTimesheet::query()->with(['employee','team']);
         WorkflowAccess::scope($queue, $request->user());
-        $queue->whereIn('status', $request->user()->hasRole('executive') ? ['pending'] : ['submitted','returned','reopened']);
+        if (config('company_policy.enabled')) {
+            $inbox = app(\App\Domain\Workflows\ApprovalInbox::class)->query($request->user())->where('kind','timesheet')->reorder()->select('queue.id');
+            $queue->whereIn('id',$inbox);
+        } else {
+            $queue->whereIn('status', $request->user()->hasRole('executive') ? ['pending'] : ['submitted','returned','reopened']);
+        }
         return view('workflows.timesheets.index', [
             'title'=>'Timesheets', 'week'=>CarbonImmutable::parse($week),
             'items'=>new LengthAwarePaginator($items, $pairs->count(), 30, $page, ['path'=>route('timesheets.index'), 'query'=>['week'=>$week]]),
@@ -60,7 +65,7 @@ class TimesheetController extends Controller
             'title'=>'Weekly Timesheet', 'employee'=>$employee, 'team'=>$team, 'week'=>CarbonImmutable::parse($week),
             'summary'=>$summary, 'sheet'=>$sheet, 'rows'=>$rows,
             'reviewer'=>WorkflowAccess::review($request->user(), $employee->id, $team->id),
-            'owner'=>WorkflowAccess::decide($request->user(), $employee->id),
+            'owner'=>WorkflowAccess::decide($request->user(), $employee->id, $team->id, $sheet?->reviewed_by),
             'own'=>WorkflowAccess::selfService($request->user(),$employee->id),
             'canCorrect'=>WorkflowAccess::selfService($request->user(), $employee->id) || $request->user()->hasRole('hr_admin'),
         ]);

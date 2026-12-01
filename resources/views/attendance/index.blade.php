@@ -6,6 +6,7 @@
         <div>
             <h1>My Attendance</h1>
         </div>
+        @if(config('company_policy.enabled'))<a class="button button-outline" href="{{ route('attendance.cases') }}">Report an attendance issue</a>@endif
         <a class="button button-outline" href="{{ route('my.schedule') }}">
             @include('partials.icon', ['name' => 'calendar']) <span>My Schedule</span>
         </a>
@@ -82,7 +83,9 @@
                     <div class="attendance-history-item">
                         <div>
                             <strong>{{ $session->work_date->format('d M Y') }} · {{ $session->assignment?->shiftTemplate?->code ?? 'Shift' }}</strong>
-                            <span>In {{ $session->clock_in_at_utc->timezone($session->timezone)->format('H:i') }}{{ $session->clock_out_at_utc ? ' · Out '.$session->clock_out_at_utc->timezone($session->timezone)->format('H:i') : ' · Out pending' }}</span>
+                            @if($session->late_seconds > 0)<small>Late · {{ (int) ceil($session->late_seconds / 60) }} min</small>@endif
+                            @if($session->effective_minutes !== null)<small>{{ $session->effective_minutes }} effective min · {{ $session->unpaid_break_minutes }} unpaid break min</small>@endif
+                            <span>In {{ $session->clock_in_at_utc->timezone($session->timezone)->format('H:i') }}{{ $session->clock_out_at_utc ? ' · Out '.$session->clock_out_at_utc->timezone($session->timezone)->format('H:i') : ($session->status==='corrected' ? ' · Checkout corrected (see request)' : ' · Out pending') }}</span>
                         </div>
                         <span class="status {{ $session->status === 'valid' ? 'status-ok' : '' }}">{{ str_replace('_',' ',ucfirst($session->status)) }}</span>
                     </div>

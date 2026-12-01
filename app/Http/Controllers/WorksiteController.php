@@ -28,7 +28,7 @@ class WorksiteController extends Controller
             'kind' => 'worksite',
             'record' => new Worksite([
                 'is_active' => true,
-                'geofence_radius_m' => 150,
+                'geofence_radius_m' => config('company_policy.enabled') ? 30 : 150,
                 'max_accuracy_m' => 100,
                 'timezone' => 'Asia/Jakarta',
             ]),
@@ -80,7 +80,7 @@ class WorksiteController extends Controller
             'address' => ['nullable', 'string', 'max:300'],
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
-            'geofence_radius_m' => ['required', 'integer', 'between:50,1000'],
+            'geofence_radius_m' => ['required', 'integer', config('company_policy.enabled') ? 'between:1,30' : 'between:50,1000'],
             'max_accuracy_m' => ['required', 'integer', 'between:10,500'],
             'timezone' => ['required', Rule::in(['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura'])],
             'is_active' => ['required', 'boolean'],

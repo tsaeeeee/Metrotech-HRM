@@ -46,7 +46,7 @@
                                 @if ($record->address)<div class="row-secondary">{{ $record->address }}</div>@endif
                             </td>
                             <td class="mono">{{ $record->latitude }}, {{ $record->longitude }}</td>
-                            <td>{{ $record->geofence_radius_m }} m</td>
+                            <td>{{ config('company_policy.enabled') ? min(30,$record->geofence_radius_m) : $record->geofence_radius_m }} m</td>
                         @endif
                         <td><span class="status {{ $record->is_active ? 'status-ok' : '' }}">{{ $record->is_active ? 'Active' : 'Inactive' }}</span></td>
                         @if ($canManage)

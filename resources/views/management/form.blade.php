@@ -88,8 +88,8 @@
                 </div>
                 <div class="field">
                     <label for="geofence_radius_m">Allowed Radius (m)</label>
-                    <input id="geofence_radius_m" name="geofence_radius_m" type="number" min="50" max="1000"
-                           value="{{ old('geofence_radius_m', $record->geofence_radius_m) }}" required>
+                    <input id="geofence_radius_m" name="geofence_radius_m" type="number" min="{{ config('company_policy.enabled') ? 1 : 50 }}" max="{{ config('company_policy.enabled') ? 30 : 1000 }}"
+                           value="{{ old('geofence_radius_m', config('company_policy.enabled') ? min(30,$record->geofence_radius_m) : $record->geofence_radius_m) }}" required>
                 </div>
                 <div class="field">
                     <label for="max_accuracy_m">Maximum GPS Error (m)</label>

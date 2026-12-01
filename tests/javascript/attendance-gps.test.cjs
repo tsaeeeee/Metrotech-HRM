@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync('public/assets/attendance-capture.js', 'utf8');
 
-function harness({supported = true, secure = true} = {}) {
+function harness({supported = true, secure = true, siteRadius = 150, policy = "ms"} = {}) {
     let now = 1800000000000, nextTimer = 0, nextWatch = 0, posts = 0;
     const timers = new Map(), nodes = new Map(), requests = [], watches = new Map();
     function node(id) {
@@ -18,7 +18,7 @@ function harness({supported = true, secure = true} = {}) {
         });
         return nodes.get(id);
     }
-    node('capture-screen').dataset = {policy:'ms',siteLat:'-6.2',siteLon:'106.8',siteRadius:'150',maxAccuracy:'100',type:'in'};
+    node('capture-screen').dataset = {policy,siteLat:'-6.2',siteLon:'106.8',siteRadius:String(siteRadius),maxAccuracy:'100',type:'in'};
     const document = {hidden:false,listeners:{},getElementById:node,
         querySelector:node,createElement:node,createTextNode:x=>x,
         addEventListener(event,fn){this.listeners[event]=fn;}};
@@ -138,4 +138,17 @@ test('leaving page cancels a pending punch location check without posting',async
     h.requests[1].ok(h.position());await h.flush();
     assert.equal(h.posts(),0);
     assert.match(h.node('capture-error').textContent,/interrupted/);
+});
+
+test('30 m site: a 30.1 m fix must not pass by rounding; Mobile stays unrestricted', async()=>{
+    const now=1800000000000;
+    const check=(metres,policy)=>{
+        const h=harness({siteRadius:30,policy});
+        const p={timestamp:now,coords:{latitude:-6.2+metres/6371000*180/Math.PI,longitude:106.8,accuracy:3}};
+        h.requests[0].ok(p);
+        return h.node('capture-radius-chip').textContent;
+    };
+    assert.match(check(29.9,'ms'),/Inside geofence/i);
+    assert.match(check(30.1,'ms'),/Outside 30 m/i);
+    assert.match(check(1000,'mobile'),/Location ready/i);
 });

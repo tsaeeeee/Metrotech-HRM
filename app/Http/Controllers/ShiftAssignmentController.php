@@ -56,6 +56,11 @@ class ShiftAssignmentController extends Controller
 
     public function store(Request $request, ScheduleManager $manager): RedirectResponse
     {
+        if (config('company_policy.enabled')) {
+            $d=$this->validated($request);
+            $this->policyDay($d,$request->user()->id,'SHIFT_'.$d['shift_template_id']);
+            return to_route('roster-planner.index')->with('success','Roster processed. Changes to an existing day require approval.');
+        }
         $manager->save($this->validated($request), (int) $request->user()->id);
 
         return redirect()->route('shift-assignments.index')->with('success', 'Shift assigned.');
@@ -66,6 +71,12 @@ class ShiftAssignmentController extends Controller
         ShiftAssignment $shiftAssignment,
         ScheduleManager $manager
     ): RedirectResponse {
+        if (config('company_policy.enabled')) {
+            $d=$this->validated($request);
+            abort_unless((int)$d['employee_id']===(int)$shiftAssignment->employee_id && $d['work_date']===$shiftAssignment->work_date->toDateString(),422);
+            $this->policyDay($d,$request->user()->id,'SHIFT_'.$d['shift_template_id']);
+            return to_route('roster-planner.index')->with('success','Roster processed. Changes to an existing day require approval.');
+        }
         $manager->save($this->validated($request), (int) $request->user()->id, $shiftAssignment);
 
         return redirect()->route('shift-assignments.index', [
@@ -86,11 +97,23 @@ class ShiftAssignmentController extends Controller
         ShiftAssignment $shiftAssignment,
         ScheduleManager $manager
     ): RedirectResponse {
+        if (config('company_policy.enabled')) {
+            $this->policyDay(['employee_id'=>$shiftAssignment->employee_id,'work_date'=>$shiftAssignment->work_date->toDateString()],$request->user()->id,'CLEAR');
+            return to_route('attendance.cases')->with('success','Cancellation submitted for review.');
+        }
         $manager->cancel($shiftAssignment, (int) $request->user()->id);
 
         return redirect()->route('shift-assignments.index', [
             'week' => $shiftAssignment->work_date->format('Y-m-d'),
         ])->with('success', 'Shift cancelled. Record retained for audit.');
+    }
+
+    private function policyDay(array $data, int $actorId, string $code): void
+    {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($data,$actorId,$code) {
+            $employee=Employee::lockForUpdate()->findOrFail($data['employee_id']);
+            app(\App\Domain\Scheduling\RosterDay::class)->apply([...$data,'team'=>$employee->currentMembership()->value('team_id'),'code'=>$code],$actorId,app(ScheduleManager::class));
+        });
     }
 
     private function formView(ShiftAssignment $assignment, string $title): View

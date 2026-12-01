@@ -13,6 +13,24 @@ final class ApprovalInbox
         if ($own) { $leaves->where('employee_id','!=',$own); $weeks->where('employee_id','!=',$own); }
         if ($history) {
             $leaves->whereIn('status',['approved','rejected','cancelled']); $weeks->where('status','approved');
+        } elseif (config('company_policy.enabled')) {
+            $leadTeams = $user->leadTeams()->where('teams.is_active', true)->select('teams.id');
+            if (!$user->hasRole('team_lead')) $leadTeams->whereRaw('1 = 0');
+            $finalTeams = WorkflowAccess::groupTeams($user)->select('teams.id');
+            foreach ([[$leaves,'pending','reviewed'], [$weeks,'submitted','pending']] as [$query,$first,$final]) {
+                $query->where(function ($stages) use ($user,$first,$final,$leadTeams,$finalTeams) {
+                    $stages->where(function ($q) use ($first,$leadTeams) {
+                        $q->whereIn('team_id',$leadTeams)->where(function ($status) use ($first) {
+                            $status->where('status',$first);
+                            if ($first === 'submitted') $status->orWhere('status','reopened')->orWhere(fn ($r) => $r->where('status','returned')
+                                ->whereHas('corrections',fn ($c) => $c->whereRaw('return_version = COALESCE(weekly_timesheets.correction_cycle, weekly_timesheets.version)')));
+                        });
+                    })->orWhere(function ($q) use ($user,$first,$final,$finalTeams) {
+                        $q->whereIn('team_id',$finalTeams)->where('status',$final)->whereNotNull('reviewed_by')->where('reviewed_by','!=',$user->id);
+                        if ($first === 'pending') $q->where('requested_by','!=',$user->id);
+                    });
+                });
+            }
         } elseif ($user->hasRole('executive')) {
             $leaves->where('status','reviewed'); $weeks->where('status','pending');
         } else {

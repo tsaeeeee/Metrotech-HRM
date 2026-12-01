@@ -59,7 +59,7 @@
             feedback.hidden = true; opening.open = false; support.open = false;
             field('version').value = 0;
             const type = field('type').value;
-            set({entitlement: type === 'annual' ? 12 : field('type').selectedOptions[0].dataset.fixed || '', opening_used: 0, carryover: 0, legacy_reviewed: false, supporting_reference: ''});
+            set({entitlement: type === 'annual' ? 12 : field('type').selectedOptions[0].dataset.fixed || '', opening_used: 0, carryover: 0, legacy_reviewed: false, evaluation_ref: '', advance_ref: '', carryover_ref: '', supporting_reference: ''});
             if (type !== 'annual') set({period_from: '', period_to: ''});
             layout();
             if (!(type === 'annual' ? field('period_from').value : field('event_date').value)) return;
@@ -83,7 +83,7 @@
         function open(data) {
             lookup?.abort(); allowance.reset(); allowance.querySelector('[type=submit]').disabled = false;
             feedback.hidden = true; allowance.querySelectorAll('details').forEach(detail => detail.open = false);
-            set({version: 0, period_from: '', period_to: '', event_date: '', opening_used: 0, carryover: 0, legacy_reviewed: false, reason: '', supporting_reference: '', ...data});
+            set({version: 0, period_from: '', period_to: '', event_date: '', opening_used: 0, carryover: 0, legacy_reviewed: false, evaluation_ref: '', advance_ref: '', carryover_ref: '', reason: '', supporting_reference: '', ...data});
             if (!('entitlement' in data)) field('entitlement').value = data.type === 'annual' ? 12 : field('type').selectedOptions[0].dataset.fixed || '';
             layout(); showOpening(data.reconcile_required); show('leave-allowance');
         }
@@ -93,7 +93,7 @@
             if (filling) return;
             lookup?.abort(); allowance.querySelector('[type=submit]').disabled = false;
             feedback.hidden = true; opening.open = false; support.open = false;
-            set({version: 0, period_from: '', period_to: '', event_date: '', opening_used: 0, carryover: 0, legacy_reviewed: false, supporting_reference: '',
+            set({version: 0, period_from: '', period_to: '', event_date: '', opening_used: 0, carryover: 0, legacy_reviewed: false, evaluation_ref: '', advance_ref: '', carryover_ref: '', supporting_reference: '',
                 entitlement: field('type').value === 'annual' ? 12 : field('type').selectedOptions[0].dataset.fixed || ''});
             layout();
         });

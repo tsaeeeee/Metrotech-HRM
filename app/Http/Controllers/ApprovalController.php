@@ -8,8 +8,8 @@ class ApprovalController extends Controller
 {
     public function index(Request $request, ApprovalInbox $inbox, PendingTasks $tasks)
     {
-        $personal = $request->user()->hasRole('employee');
-        $data=$request->validate(['tab'=>['nullable',Rule::in($personal ? ['pending'] : ['pending','history'])],'kind'=>['nullable',Rule::in(['leave','timesheet','changes','payroll'])]]);
+        $personal = $request->user()->hasRole('employee') && !\App\Domain\Workflows\WorkflowAccess::groupTeams($request->user())->exists();
+        $data=$request->validate(['tab'=>['nullable',Rule::in($personal ? ['pending'] : ['pending','history'])],'kind'=>['nullable',Rule::in(['leave','timesheet','changes','payroll','attendance'])]]);
         $history = ($data['tab'] ?? 'pending') === 'history';
         $query = $history ? $inbox->query($request->user(), true) : $tasks->query($request->user());
         $kind=$data['kind'] ?? '';

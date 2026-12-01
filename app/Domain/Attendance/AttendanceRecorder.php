@@ -25,10 +25,11 @@ final class AttendanceRecorder
         // Private photo created first; failure or DB rollback cleans it up.
         $path = null;
 
+        $attempt = null;
         try {
             [$path, $sha] = $evidence->store($selfie);
 
-            return DB::transaction(function () use ($employee, $candidate, $type, $gps, $path, $sha): AttendanceSession {
+            return DB::transaction(function () use ($employee, $candidate, $type, $gps, $path, $sha, &$attempt): AttendanceSession {
                 $person = Employee::query()->lockForUpdate()->findOrFail($employee->id);
                 $shift = ShiftAssignment::query()->with('worksite')
                     ->lockForUpdate()->findOrFail($candidate->id);
@@ -46,6 +47,7 @@ final class AttendanceRecorder
                 }
 
                 $now = CarbonImmutable::now('UTC');
+                if (config('company_policy.enabled')) $attempt = ['punch_type'=>$type,'attempted_at_utc'=>$now->toIso8601String()];
                 $clockInEarliest = $shift->starts_at_utc->subMinutes(60);
                 $clockInLatest = $shift->ends_at_utc->addMinutes(120);
                 $clockOutLatest = $shift->ends_at_utc->addHours(240 / 60);
@@ -61,7 +63,7 @@ final class AttendanceRecorder
                 try {
                     $distance = AttendanceRules::checkLocation(
                         $shift->policy_type, (float) $gps['latitude'], (float) $gps['longitude'],
-                        (float) $gps['accuracy_m'], $site?->toArray()
+                        (float) $gps['accuracy_m'], $site?->toArray(), radiusCap: config('company_policy.enabled') ? 30 : null
                     );
                 } catch (DomainException $ex) {
                     $this->reject('latitude', $ex->getMessage());
@@ -73,6 +75,12 @@ final class AttendanceRecorder
                 if ($type === AttendancePunch::IN) {
                     if ($now->lessThan($clockInEarliest) || $now->greaterThan($clockInLatest)) {
                         $this->reject('shift', 'Clock In is allowed 60 minutes before shift start until 120 minutes after shift end.');
+                    }
+                    $lateSeconds = max(0,$now->getTimestamp() - $shift->starts_at_utc->getTimestamp());
+                    if (config('company_policy.enabled') && $shift->policy_type === 'ms' && $lateSeconds > 900
+                        && !\App\Models\AttendanceCase::where('shift_assignment_id',$shift->id)->where('kind','late_in')
+                            ->where('status','approved')->where('scheduled_start',$shift->starts_at_utc)->exists()) {
+                        $this->reject('shift','More than 15 minutes late. Request a Clock In unlock in My Attendance.');
                     }
                     if ($session) {
                         $this->reject('shift', 'Clock In has already been recorded for this shift.');
@@ -89,6 +97,7 @@ final class AttendanceRecorder
                         'work_date' => $shift->work_date->toDateString(),
                         'timezone' => $shift->timezone,
                         'status' => AttendanceSession::OPEN,
+                        'late_seconds' => config('company_policy.enabled') && $shift->policy_type === 'ms' ? $lateSeconds : null,
                         'clock_in_at_utc' => $now,
                     ]);
                 } elseif ($type === AttendancePunch::OUT) {
@@ -121,10 +130,17 @@ final class AttendanceRecorder
                     $planned = max(1, (int) round(
                         ($shift->ends_at_utc->getTimestamp() - $shift->starts_at_utc->getTimestamp()) / 60
                     ));
+                    $policy = config('company_policy.enabled');
+                    $break = $policy ? ($gps['unpaid_break_minutes'] ?? null) : 0;
+                    if ($break === null || !is_numeric($break) || (int)$break < 0 || (int)$break > $duration)
+                        $this->reject('unpaid_break_minutes', 'Enter unpaid break minutes between zero and the elapsed time.');
+                    $effective = $duration - (int)$break;
                     $session->update([
                         'clock_out_at_utc' => $now,
                         'elapsed_minutes' => $duration,
-                        'status' => AttendanceRules::durationStatus($shift->policy_type, $duration, $planned),
+                        'effective_minutes' => $policy ? $effective : null,
+                        'unpaid_break_minutes' => $policy ? (int)$break : null,
+                        'status' => AttendanceRules::durationStatus($shift->policy_type, $effective, max(1,$planned - (int)$break)),
                     ]);
                 }
 
@@ -133,6 +149,10 @@ final class AttendanceRecorder
         } catch (\Throwable $exception) {
             if ($path !== null) {
                 $evidence->delete($path);
+            }
+            if ($attempt !== null && $exception instanceof ValidationException) {
+                \App\Models\MasterAuditLog::create(['actor_id'=>auth()->id(),'entity'=>'shift_assignments','record_id'=>$candidate->id,
+                    'action'=>'attendance_declined','details'=>[...$attempt,'reason'=>collect($exception->errors())->flatten()->first()]]);
             }
             throw $exception;
         }

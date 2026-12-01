@@ -35,7 +35,7 @@ final class ScheduleManager
             }
 
             if ($team->policy_type === Team::POLICY_MOBILE && $template->duration_minutes < 480) {
-                $this->reject('shift_template_id', 'Mobile Team requires a planned shift of at least 8 hours, including breaks.');
+                $this->reject('shift_template_id', 'Mobile Team requires a planned shift of at least 8 hours.');
             }
 
             $worksite = isset($data['worksite_id']) ?
@@ -71,6 +71,13 @@ final class ScheduleManager
                 $this->reject('work_date', 'An assignment already exists for this employee and work date. Edit that record instead.');
             }
 
+            if (config('company_policy.enabled')) {
+                $week=CarbonImmutable::parse($date,'Asia/Jakarta')->startOfWeek(CarbonImmutable::MONDAY);
+                $others=ShiftAssignment::where('employee_id',$employee->id)->where('status','scheduled')
+                    ->whereDate('work_date','>=',$week->toDateString())->whereDate('work_date','<=',$week->addDays(6)->toDateString())
+                    ->whereDate('work_date','!=',$date)->distinct()->count('work_date');
+                if ($others>=5) $this->reject('work_date','Five regular workdays are already scheduled. Mark the rest day and submit a rest-day work request.');
+            }
             $timezone = $worksite?->timezone ?? 'Asia/Jakarta';
             [$starts, $ends] = ShiftClock::window($date, $template->start_time, $template->end_time, $timezone);
 

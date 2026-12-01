@@ -55,7 +55,7 @@ final class WorkflowMail
    return $user->hasRole('hr_admin') && in_array($r->status,['approved','draft']);
   }
   if ($audience==='employee') return in_array($user->role,['employee','team_lead']) && WorkflowAccess::own($user,$r->employee_id);
-  if ($audience==='executive') return WorkflowAccess::decide($user,$r->employee_id) && $r->status===($source==='leave'?'reviewed':'pending');
+  if ($audience==='executive') return WorkflowAccess::decide($user,$r->employee_id,$r->team_id,$r->reviewed_by,$r->requested_by) && $r->status===($source==='leave'?'reviewed':'pending');
   return WorkflowAccess::review($user,$r->employee_id,$r->team_id) && in_array($r->status,$source==='leave'?['pending']:['submitted','returned','reopened']);
  }
 }

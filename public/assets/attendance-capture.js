@@ -66,7 +66,7 @@ function metersBetween(lat1, lon1, lat2, lon2) {
     const deg = Math.PI / 180;
     const a = Math.sin((lat2-lat1)*deg/2)**2 +
         Math.cos(lat1*deg)*Math.cos(lat2*deg)*Math.sin((lon2-lon1)*deg/2)**2;
-    return Math.round(6371000*2*Math.atan2(Math.sqrt(Math.max(0,a)),Math.sqrt(Math.max(0,1-a))));
+    return 6371000*2*Math.atan2(Math.sqrt(Math.max(0,a)),Math.sqrt(Math.max(0,1-a)));
 }
 function circle(lat, lon, radius) {
     const result = [];
@@ -105,7 +105,7 @@ function refreshReadiness() {
         accuracyText.textContent = '±'+Math.round(latest.coords.accuracy)+' m';
         if (ms) {
             distanceText.textContent = gpsResult.distance === null
-                ? 'Checking…' : gpsResult.distance.toLocaleString()+' m';
+                ? 'Checking…' : Math.round(gpsResult.distance).toLocaleString()+' m';
         }
     } else {
         accuracyText.textContent = gpsFailure ? 'Unavailable' : 'Waiting…';
@@ -387,6 +387,11 @@ async function punch() {
         form.append('longitude',finalPosition.coords.longitude.toFixed(7));
         form.append('accuracy_m',String(finalPosition.coords.accuracy));
         form.append('position_time_ms',String(finalPosition.timestamp));
+        const unpaidBreak = document.getElementById('capture-break');
+        if (cfg.type === 'out' && unpaidBreak) {
+            if (!unpaidBreak.reportValidity()) return;
+            form.append('unpaid_break_minutes', unpaidBreak.value);
+        }
         form.append('selfie',selfie,'live-camera-selfie.jpg');
 
         submitLabel.textContent='Saving…';

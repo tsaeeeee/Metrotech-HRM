@@ -24,6 +24,7 @@ class TeamController extends Controller
     public function create(): View
     {
         return view('people.teams.form', [
+            'candidates' => $this->groupLeaderCandidates(),
             'title' => 'Add Team',
             'team' => new Team(['is_active' => true]),
         ]);
@@ -44,6 +45,7 @@ class TeamController extends Controller
     public function edit(Team $team): View
     {
         return view('people.teams.form', [
+            'candidates' => $this->groupLeaderCandidates(),
             'title' => 'Edit Team',
             'team' => $team,
         ]);
@@ -68,6 +70,13 @@ class TeamController extends Controller
         return redirect()->route('teams.index')->with('success', 'Team updated.');
     }
 
+    private function groupLeaderCandidates()
+    {
+        return \App\Models\User::query()->where('is_active', true)
+            ->whereDoesntHave('employee', fn ($q) => $q->where('is_active', false))
+            ->orderBy('name')->get(['id','name','email']);
+    }
+
     private function validated(Request $request, ?Team $team = null): array
     {
         $request->merge([
@@ -80,6 +89,7 @@ class TeamController extends Controller
                 Rule::unique('teams', 'code')->ignore($team?->id),
             ],
             'name' => ['required', 'string', 'min:2', 'max:120'],
+            'group_leader_id' => ['sometimes', 'nullable', 'integer', Rule::in($this->groupLeaderCandidates()->pluck('id')->all())],
             'policy_type' => ['required', Rule::in([Team::POLICY_MS, Team::POLICY_MOBILE])],
             'is_active' => ['required', 'boolean'],
         ]);

@@ -10,7 +10,7 @@ class Team extends Model
     public const POLICY_MS = 'ms';
     public const POLICY_MOBILE = 'mobile';
 
-    protected $fillable = ['code', 'name', 'policy_type', 'is_active'];
+    protected $fillable = ['code', 'name', 'policy_type', 'is_active', 'group_leader_id'];
 
     protected function casts(): array
     {

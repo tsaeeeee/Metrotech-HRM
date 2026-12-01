@@ -3,6 +3,8 @@ name: Metrotech HRM v1 tests
 on:
   push:
     branches: [feature/hrm-v1-foundation]
+  pull_request:
+    branches: [feature/hrm-v1-foundation]
   workflow_dispatch:
 
 permissions:

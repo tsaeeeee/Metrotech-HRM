@@ -23,9 +23,10 @@ class LeaveController extends Controller
         $balanceDate = $data['balance_date'] ?? now('Asia/Jakarta')->toDateString();
         $people = Employee::query()->where('is_active',true)->orderBy('full_name');
         $user = $request->user();
-        if (!$user->hasRole('hr_admin') && !$user->hasRole('executive')) {
+        if (!$user->hasRole('hr_admin') && (config('company_policy.enabled') || !$user->hasRole('executive'))) {
             $people->where(function ($q) use ($user) {
                 $q->where('user_id',$user->id);
+                if (config('company_policy.enabled')) $q->orWhereHas('currentMembership',fn ($m) => $m->whereIn('team_id',WorkflowAccess::groupTeams($user)->select('teams.id')));
                 if ($user->hasRole('team_lead')) $q->orWhereHas('currentMembership',fn ($m) => $m->whereIn('team_id',$user->leadTeams()->select('teams.id')));
             });
         }
@@ -50,7 +51,16 @@ class LeaveController extends Controller
             'reason'=>['required','string','min:3','max:2000'],
             'event_date'=>['nullable','date_format:Y-m-d'], 'supporting_reference'=>['nullable','string','max:255'],
         ]);
-        $leave = $manager->request($request->user(), $data);
+        $employee=Employee::findOrFail($data['employee_id']);
+        abort_unless($request->user()->hasRole('hr_admin') || WorkflowAccess::selfService($request->user(),$employee->id),403);
+        $request->validate(['document'=>[config('company_policy.enabled')?'nullable':'prohibited','file','mimes:pdf,jpeg,png','max:5120']]);
+        $path=\App\Domain\Workflows\PrivateDocument::store($request->file('document'));
+        try {
+            $leave = $manager->request($request->user(), [...$data,'document_path'=>$path]);
+        } catch (\Throwable $ex) {
+            if ($path) \Illuminate\Support\Facades\Storage::disk('local')->delete($path);
+            throw $ex;
+        }
         return redirect()->route('leave.show', $leave)->with('success', 'Leave request submitted.');
     }
     public function preview(Request $request, AnnualLeave $annual, CaseLeave $cases)
@@ -76,7 +86,7 @@ class LeaveController extends Controller
         $grant=$data['type']==='annual'
             ? \App\Models\LeaveAllowance::query()->where('employee_id',$data['employee_id'])->whereDate('period_from',$data['period_from'] ?? '0001-01-01')->first()
             : (!empty($data['event_date']) ? $cases->find($data['employee_id'],$data['type'],$data['event_date']) : null);
-        return response()->json(['allowance'=>$grant ? [...$grant->only(['version','entitlement','carryover','opening_used','legacy_reviewed','supporting_reference']),
+        return response()->json(['allowance'=>$grant ? [...$grant->only(['version','entitlement','carryover','opening_used','legacy_reviewed','supporting_reference','evaluation_ref','carryover_ref','advance_ref']),
             'period_from'=>$grant->period_from?->toDateString(),'period_to'=>$grant->period_to?->toDateString()] : null]);
     }
     public function allowance(Request $request, AllowanceManager $manager, CaseLeave $cases)
@@ -92,6 +102,7 @@ class LeaveController extends Controller
             'period_to'=>[$annual ? 'required' : 'nullable','date_format:Y-m-d','after_or_equal:period_from'],
             'entitlement'=>['required','integer','min:'.($annual ? 12 : 1),'max:366'],
             'carryover'=>[$annual ? 'required' : 'nullable','integer','min:0','max:366'],
+            'evaluation_ref'=>['nullable','string','max:255'], 'carryover_ref'=>['nullable','string','max:255'], 'advance_ref'=>['nullable','string','max:255'],
             'opening_used'=>['required','integer','min:0','max:732'], 'legacy_reviewed'=>['sometimes','boolean'],
             'supporting_reference'=>['nullable','string','max:255'],'reason'=>['required','string','min:3','max:2000'],
         ]);
@@ -105,10 +116,34 @@ class LeaveController extends Controller
         return view('workflows.leave.show', [
             'title'=>'Leave Request', 'leave'=>$leave,
             'reviewer'=>WorkflowAccess::review($request->user(), $leave->employee_id, $leave->team_id),
-            'owner'=>WorkflowAccess::decide($request->user(), $leave->employee_id),
+            'owner'=>WorkflowAccess::decide($request->user(), $leave->employee_id, $leave->team_id, $leave->reviewed_by, $leave->requested_by),
             'caseBalance'=>$leave->type !== 'annual' ? app(CaseLeave::class)->usage($leave->employee_id,$leave->type,$leave->event_date?->toDateString() ?? $leave->date_from->toDateString(),app(CaseLeave::class)->find($leave->employee_id,$leave->type,$leave->event_date?->toDateString() ?? $leave->date_from->toDateString())) : null,
             'own'=>WorkflowAccess::selfService($request->user(), $leave->employee_id),
         ]);
+    }
+    public function document(Request $request, LeaveRequest $leave)
+    {
+        $actor=$request->user();
+        abort_unless($actor->hasRole('hr_admin') || WorkflowAccess::own($actor,$leave->employee_id)
+            || WorkflowAccess::review($actor,$leave->employee_id,$leave->team_id) || WorkflowAccess::groupTeams($actor)->whereKey($leave->team_id)->exists(),403);
+        return \App\Domain\Workflows\PrivateDocument::download($leave->document_path);
+    }
+
+    public function requestCancellation(Request $request, LeaveRequest $leave)
+    {
+        abort_unless(config('company_policy.enabled') && WorkflowAccess::selfService($request->user(),$leave->employee_id),403);
+        $d=$request->validate(['reason'=>['required','string','min:3','max:2000']]);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request,$leave,$d) {
+            Employee::lockForUpdate()->findOrFail($leave->employee_id);
+            $l=LeaveRequest::lockForUpdate()->findOrFail($leave->id);
+            if ($l->status!=='approved' || $l->date_from->toDateString()<=now('Asia/Jakarta')->toDateString()
+                || \App\Models\AttendanceCase::where('leave_request_id',$l->id)->whereIn('status',['pending','reviewed'])->exists())
+                \App\Domain\Workflows\WorkflowGuard::reject('Only future approved leave without an open cancellation can be requested.');
+            $c=\App\Models\AttendanceCase::create(['employee_id'=>$l->employee_id,'team_id'=>$l->team_id,'leave_request_id'=>$l->id,
+                'kind'=>'leave_cancel','status'=>'pending','work_date'=>$l->date_from->toDateString(),'reason'=>$d['reason'],'requested_by'=>$request->user()->id]);
+            \App\Support\MasterAudit::record($c,'cancellation_requested');
+        });
+        return to_route('attendance.cases')->with('success','Cancellation submitted; the leave remains approved until a decision.');
     }
     public function transition(Request $request, LeaveRequest $leave, LeaveManager $manager)
     {

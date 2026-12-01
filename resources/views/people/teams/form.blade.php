@@ -39,6 +39,16 @@
                 <small class="field-hint">Policy cannot be changed after the team has had employee assignments.</small>
             </div>
             <div class="field field-full">
+                <label for="group_leader_id">Group Leader · final approval</label>
+                <select id="group_leader_id" name="group_leader_id">
+                    <option value="">Unassigned</option>
+                    @foreach($candidates as $candidate)
+                        <option value="{{ $candidate->id }}" @selected((string) old('group_leader_id', $team->group_leader_id) === (string) $candidate->id)>{{ $candidate->name }} · {{ $candidate->email }}</option>
+                    @endforeach
+                </select>
+                <small class="field-hint">For this team only. The final approver must be different from the reviewer.</small>
+            </div>
+            <div class="field field-full">
                 <label for="is_active">Status</label>
                 <div class="toggle-row">
                     <input type="hidden" name="is_active" value="0">

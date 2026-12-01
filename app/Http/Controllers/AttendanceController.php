@@ -90,6 +90,7 @@ class AttendanceController extends Controller
             'longitude' => ['required', 'numeric', 'between:-180,180'],
             'accuracy_m' => ['required', 'numeric', 'min:0.01', 'max:10000'],
             'position_time_ms' => ['required', 'integer', 'min:1'],
+            'unpaid_break_minutes' => [config('company_policy.enabled') && $request->input('type') === 'out' ? 'required' : 'nullable','integer','between:0,1440'],
             'selfie' => ['required', 'file', 'mimes:jpeg,jpg,png', 'max:2048'],
         ]);
         $employee = $request->user()->employee()->firstOrFail();
@@ -133,6 +134,7 @@ class AttendanceController extends Controller
             $query->whereIn('team_id', $teamIds);
         }
 
+        if (config('company_policy.enabled') && $role === Roles::EXECUTIVE) $query->whereIn('team_id',\App\Domain\Workflows\WorkflowAccess::groupTeams($user)->select('teams.id'));
         return view('attendance.review', [
             'title' => 'Attendance Records',
             'sessions' => $query->paginate(20),
@@ -145,7 +147,8 @@ class AttendanceController extends Controller
         $user = $request->user();
 
         $allowed = $user->employee()->whereKey($session->employee_id)->exists()
-            || in_array($user->role, [Roles::HR_ADMIN, Roles::EXECUTIVE], true)
+            || $user->hasRole('hr_admin') || (!config('company_policy.enabled') && $user->hasRole('executive'))
+            || (config('company_policy.enabled') && \App\Domain\Workflows\WorkflowAccess::groupTeams($user)->whereKey($session->team_id)->exists())
             || ($user->role === Roles::TEAM_LEAD
                 && $user->leadTeams()->whereKey($session->team_id)->where('is_active', true)->exists());
 

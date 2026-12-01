@@ -8,8 +8,17 @@ final class AnnualLeave
 {
     public function allowance(Employee $employee, string $date): ?LeaveAllowance
     {
-        return LeaveAllowance::query()->where('employee_id', $employee->id)
+        $existing = LeaveAllowance::query()->where('employee_id', $employee->id)
             ->whereDate('period_from', '<=', $date)->whereDate('period_to', '>=', $date)->first();
+        if ($existing || !config('company_policy.enabled')) return $existing;
+        // A virtual baseline is read-only and never competes with a legacy non-calendar allowance.
+        $day = CarbonImmutable::parse($date,'Asia/Jakarta');
+        if ($date < '2026-11-01' || !$employee->employment_started_on
+            || $date < $employee->employment_started_on->addYearNoOverflow()->toDateString()) return null;
+        $from = $day->startOfYear()->toDateString(); $to = $day->endOfYear()->toDateString();
+        if (LeaveAllowance::where('employee_id',$employee->id)->whereDate('period_from','<=',$to)->whereDate('period_to','>=',$from)->exists()) return null;
+        return new LeaveAllowance(['employee_id'=>$employee->id,'period_from'=>$from,'period_to'=>$to,
+            'entitlement'=>12,'carryover'=>0,'opening_used'=>0,'version'=>0,'legacy_reviewed'=>false]);
     }
     public function usage(LeaveAllowance $allowance, ?int $except = null): array
     {
@@ -56,9 +65,13 @@ final class AnnualLeave
     public function check(Employee $employee, string $from, string $to, ?LeaveRequest $request = null): array
     {
         if (!$employee->employment_started_on) WorkflowGuard::reject('HR must enter the employment start date before annual leave can be calculated.');
-        if ($from < $employee->employment_started_on->addYearNoOverflow()->toDateString()) WorkflowGuard::reject('Annual leave eligibility starts after 12 continuous months of employment.');
         $allowance = $this->allowance($employee,$from);
+        if ($from < $employee->employment_started_on->toDateString() ||
+            ($from < $employee->employment_started_on->addYearNoOverflow()->toDateString() && !(config('company_policy.enabled') && $allowance?->advance_ref)))
+            WorkflowGuard::reject('Annual leave starts after 12 months unless HR records written advance authorization.');
         if (!$allowance || $allowance->period_to->toDateString() < $to) WorkflowGuard::reject('HR must set an allowance covering these dates. Split a request that crosses allowance periods.');
+        if (!$request && config('company_policy.enabled') && $from < CarbonImmutable::today('Asia/Jakarta')->addDays(7)->toDateString())
+            WorkflowGuard::reject('Submit planned annual leave at least 7 calendar days in advance. Use the appropriate sick or emergency type when applicable.');
         $dates = $this->workDates($employee,$from,$to);
         if ($request?->annual_work_dates !== null && $dates !== $request->annual_work_dates) WorkflowGuard::reject('The working days changed after this request. Withdraw and resubmit it with the updated roster.');
         $usage = $this->usage($allowance,$request?->id);

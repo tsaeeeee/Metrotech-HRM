@@ -24,6 +24,8 @@ final class WeekSummary
             ->whereDate('work_date', '>=', $start->toDateString())->whereDate('work_date', '<=', $end)->get()->keyBy(fn ($m) => $m->work_date->toDateString());
         $memberships = \App\Models\TeamMembership::query()->where('employee_id', $employeeId)->where('team_id', $teamId)
             ->whereDate('started_at', '<=', $end)->where(fn ($q) => $q->whereNull('ended_at')->orWhereDate('ended_at', '>=', $start->toDateString()))->get();
+        $checkedOut = \App\Models\AttendanceCase::whereIn('shift_assignment_id',$shifts->pluck('id'))
+            ->where('kind','missing_out')->where('status','approved')->get()->keyBy('shift_assignment_id');
         $rows = [];
         $readyAt = $start->addWeek();
         foreach (range(0, 6) as $offset) {
@@ -36,10 +38,17 @@ final class WeekSummary
             $flags = [];
             if ($shift) {
                 if (!$session) $flags[] = 'Missing attendance';
+                elseif ($session->status === 'corrected' && $checkedOut->has($shift->id)) {
+                    if ($session->policy_type==='mobile' && $session->effective_minutes < 480) $flags[]='insufficient hours';
+                }
                 elseif (!$session->clock_out_at_utc) $flags[] = 'Missing clock out';
                 elseif ($session->status !== 'valid') $flags[] = str_replace('_', ' ', $session->status);
                 foreach ($session?->punches ?? [] as $punch) {
-                    foreach ($punch->flags ?? [] as $flag) $flags[] = is_scalar($flag) ? (string) $flag : 'GPS review';
+                    foreach ($punch->flags ?? [] as $key => $flag) {
+                        // GPS sample age is telemetry, not a correction. Preserve legacy hashes.
+                        if ($key === 'client_location_age_ms' && ($session->effective_minutes !== null || $session->late_seconds !== null)) continue;
+                        $flags[] = is_scalar($flag) ? (string) $flag : 'GPS review';
+                    }
                 }
             }
             $rows[] = [
@@ -47,8 +56,9 @@ final class WeekSummary
                 'site'=>$shift?->worksite?->name, 'timezone'=>$shift?->timezone ?? 'Asia/Jakarta',
                 'starts_at'=>$shift?->starts_at_utc->toIso8601String(), 'ends_at'=>$shift?->ends_at_utc->toIso8601String(),
                 'planned_minutes'=>$shift ? (int) (($shift->ends_at_utc->timestamp - $shift->starts_at_utc->timestamp) / 60) : 0,
-                'in'=>$session?->clock_in_at_utc?->toIso8601String(), 'out'=>$session?->clock_out_at_utc?->toIso8601String(),
-                'minutes'=>$session?->elapsed_minutes ?? 0,
+                'in'=>$session?->clock_in_at_utc?->toIso8601String(), 'out'=>$session?->clock_out_at_utc?->toIso8601String() ?? $checkedOut->get($shift?->id)?->claimed_out?->toIso8601String(),
+                ...($session?->unpaid_break_minutes !== null ? ['unpaid_break_minutes'=>(int)$session->unpaid_break_minutes] : []),
+                'minutes'=>$session?->effective_minutes ?? $session?->elapsed_minutes ?? 0,
                 'label'=>$leave ? LeaveRequest::TYPES[$leave->type] : ($shift ? 'Shift' : ($memberOnDate ? strtoupper($marks->get($date)?->mark ?? '—') : '—')),
                 'leave_id'=>$leave?->id, 'flags'=>array_values(array_unique($flags)),
                 'punches'=>$session?->punches->map(fn ($p) => [

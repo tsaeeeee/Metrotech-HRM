@@ -50,6 +50,13 @@ Route::middleware(['auth', 'active.account'])->group(function (): void {
     });
 
     Route::middleware('role:employee,team_lead,hr_admin,executive')->group(function (): void {
+        Route::get('/reports/monthly-operations', \App\Http\Controllers\PolicyReportController::class)->middleware('role:hr_admin,executive')->name('reports.policy');
+        Route::get('/attendance-requests', [\App\Http\Controllers\AttendanceCaseController::class,'index'])->name('attendance.cases');
+        Route::post('/attendance-requests', [\App\Http\Controllers\AttendanceCaseController::class,'store'])->name('attendance.cases.store');
+        Route::get('/attendance-requests/{case}/document', [\App\Http\Controllers\AttendanceCaseController::class,'document'])->name('attendance.cases.document');
+        Route::post('/attendance-requests/{case}/decision', [\App\Http\Controllers\AttendanceCaseController::class,'decide'])->name('attendance.cases.decide');
+        Route::post('/attendance-requests/{case}/activities/{activity}/verify',[\App\Http\Controllers\AttendanceCaseController::class,'verifyActivity'])->name('attendance.cases.verify');
+        Route::post('/attendance-requests/{case}/activity', [\App\Http\Controllers\AttendanceCaseController::class,'activity'])->name('attendance.cases.activity');
         Route::get('/approvals', [\App\Http\Controllers\ApprovalController::class, 'index'])->middleware('role:hr_admin,team_lead,executive')->name('approvals.index');
         Route::get('/my/tasks', [\App\Http\Controllers\ApprovalController::class, 'index'])->middleware('role:employee')->name('tasks.index');
         Route::get('/timesheets', [\App\Http\Controllers\TimesheetController::class, 'index'])->name('timesheets.index');
@@ -61,6 +68,8 @@ Route::middleware(['auth', 'active.account'])->group(function (): void {
         Route::get('/leave-allowances/lookup', [\App\Http\Controllers\LeaveController::class, 'allowanceLookup'])->middleware('role:hr_admin')->name('leave.allowance.lookup');
         Route::get('/leave-preview', [\App\Http\Controllers\LeaveController::class, 'preview'])->name('leave.preview');
         Route::post('/leave-allowances', [\App\Http\Controllers\LeaveController::class, 'allowance'])->middleware('role:hr_admin')->name('leave.allowance');
+        Route::get('/leave/{leave}/document',[\App\Http\Controllers\LeaveController::class,'document'])->name('leave.document');
+        Route::post('/leave/{leave}/cancellation',[\App\Http\Controllers\LeaveController::class,'requestCancellation'])->name('leave.cancellation');
         Route::get('/leave/{leave}', [\App\Http\Controllers\LeaveController::class, 'show'])->name('leave.show');
         Route::post('/leave/{leave}', [\App\Http\Controllers\LeaveController::class, 'transition'])->name('leave.transition');
     });

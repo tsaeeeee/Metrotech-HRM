@@ -27,7 +27,7 @@ final class TimesheetManager
             $action = $data['action'];
             $note = trim($data['note'] ?? '');
             $reviewer = WorkflowAccess::review($actor, $employee->id, $teamId);
-            $owner = WorkflowAccess::decide($actor, $employee->id);
+            $owner = WorkflowAccess::decide($actor, $employee->id, $teamId, $sheet?->reviewed_by);
             if ($action === 'send_review') {
                 abort_unless(WorkflowAccess::selfService($actor,$employee->id),403);
                 if ($sheet && !in_array($sheet->status,['returned','reopened'],true)) WorkflowGuard::reject('This week has already been submitted.');
@@ -86,7 +86,7 @@ final class TimesheetManager
                             if ($row['date'] === $date) $row['correction'] = [
                                 'id'=>$correction->id, 'reason'=>$correction->reason, 'actor_id'=>$correction->actor_id,
                                 'in'=>$correction->proposed_in_utc?->toIso8601String(), 'out'=>$correction->proposed_out_utc?->toIso8601String(),
-                                'minutes'=>$correction->proposed_in_utc ? (int) (($correction->proposed_out_utc->timestamp - $correction->proposed_in_utc->timestamp) / 60) : $row['minutes'],
+                                'minutes'=>$correction->proposed_in_utc ? max(0,(int) (($correction->proposed_out_utc->timestamp - $correction->proposed_in_utc->timestamp) / 60) - ($row['unpaid_break_minutes'] ?? 0)) : $row['minutes'],
                                 'reviewed_by'=>$actor->id,
                             ];
                         }

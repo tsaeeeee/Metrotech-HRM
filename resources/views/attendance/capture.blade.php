@@ -26,7 +26,7 @@
     data-site-name="{{ $shift->worksite?->name ?? '' }}"
     data-site-lat="{{ $shift->worksite?->latitude ?? '' }}"
     data-site-lon="{{ $shift->worksite?->longitude ?? '' }}"
-    data-site-radius="{{ $shift->worksite?->geofence_radius_m ?? '' }}"
+    data-site-radius="{{ ($shift->worksite && config('company_policy.enabled')) ? min(30,$shift->worksite->geofence_radius_m) : ($shift->worksite?->geofence_radius_m ?? '') }}"
     data-max-accuracy="{{ $shift->worksite?->max_accuracy_m ?? 100 }}"
     aria-label="Attendance {{ $title }} capture">
 
@@ -63,6 +63,10 @@
     </section>
 
     <section class="capture-bottom" aria-label="Attendance action">
+        @if(config('company_policy.enabled') && $punchType === 'out')
+        <label for="capture-break">Unpaid break (minutes)</label>
+        <input id="capture-break" type="number" min="0" max="1440" step="1" placeholder="0 if none" required>
+        @endif
         <button type="button" id="capture-submit" class="capture-primary" disabled>
             <span class="capture-primary-symbol" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>
@@ -114,7 +118,7 @@
         </form>
     </nav>
 </main>
-<script type="module" src="{{ asset('assets/attendance-capture.js') }}?v=5"></script>
+<script type="module" src="{{ asset('assets/attendance-capture.js') }}?v=6"></script>
 </body>
 </html>
 
