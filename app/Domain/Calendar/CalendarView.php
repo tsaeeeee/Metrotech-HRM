@@ -13,8 +13,9 @@ final class CalendarView
         $from=$month->startOfMonth(); $to=$from->addMonth();
         $connection=CalendarConnection::where('user_id',$user->id)->first();
         $holidayState=DB::table('calendar_holiday_syncs')->where('year',$month->year)->first();
-        if (config('calendar.holidays_enabled') && (!$holidayState?->synced_at || CarbonImmutable::parse($holidayState->synced_at)->lt(now()->subDay()))
+        if (config('calendar.holidays_enabled') && (!$holidayState?->synced_at || CarbonImmutable::parse($holidayState->synced_at)->lt(now()->subDay()))) {
             if (Cache::add('calendar:holiday-queued:'.$month->year,true,600)) SyncHolidays::dispatch($month->year);
+        }
         if ($connection?->access_token && Cache::add('calendar:queued:'.$user->id.':'.$month->format('Y-m'),true,300))
             SyncGoogleCalendar::dispatch($connection->id,$month->format('Y-m'));
         return [

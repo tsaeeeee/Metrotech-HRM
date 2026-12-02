@@ -87,15 +87,15 @@ final class GoogleCalendarSync
         // Primary/selected office calendars are displayed privately; only the app-created notes calendar is writable.
         $from = CarbonImmutable::createFromFormat('!Y-m',$month,'Asia/Jakarta')->startOfMonth();
         $to = $from->addMonth();
-        $ids = array_slice($c->calendar_ids ?? ['primary'],0,5);
+        $ids = array_unique([...array_slice($c->calendar_ids ?? ['primary'],0,5),$c->notes_calendar_id]);
         $rows=[];
         foreach ($ids as $calendar) {
-            if ($calendar === $c->notes_calendar_id) continue;
             $events=$this->api->items($c,'calendars/'.rawurlencode($calendar).'/events',[
                 'singleEvents'=>'true','timeMin'=>$from->toRfc3339String(),'timeMax'=>$to->toRfc3339String(),
             ]);
             foreach ($events as $event) {
                 if (($event['status'] ?? '') === 'cancelled') continue;
+                if ($calendar === $c->notes_calendar_id && !isset($event['recurringEventId'])) continue;
                 $allDay=isset($event['start']['date']);
                 $start=CarbonImmutable::parse($event['start']['date'] ?? $event['start']['dateTime'], 'Asia/Jakarta')->utc();
                 $end=CarbonImmutable::parse($event['end']['date'] ?? $event['end']['dateTime'], 'Asia/Jakarta')->utc();

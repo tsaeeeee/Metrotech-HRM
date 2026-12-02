@@ -1,0 +1,35 @@
+const {chromium} = require('playwright');
+const path = require('node:path');
+(async () => {
+    const browser = await chromium.launch({channel:'chrome',headless:true});
+    try {
+        for (const width of [1440,390,320]) {
+            const page = await browser.newPage({viewport:{width,height:900}});
+            const errors=[]; page.on('pageerror',e=>errors.push(e.message));
+            for (const kind of ['page','bars','passwords']) {
+                await page.goto('file://'+path.resolve(`storage/framework/testing/payroll-preview/calendar-${kind}.html`));
+                if (await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)) throw new Error(`${kind} overflows at ${width}`);
+                if (kind==='bars') {
+                    const bars=page.locator('[data-trend-point]');
+                    if (!await bars.count()) throw new Error('No bars');
+                    await bars.first().focus();
+                    if (!await page.locator('.trend-tooltip').isVisible()) throw new Error('Keyboard tooltip missing');
+                    await page.keyboard.press('Escape');
+                    if (await page.locator('.trend-tooltip').isVisible()) throw new Error('Tooltip did not dismiss');
+                } else {
+                    await page.locator('[data-open-dialog]').first().click();
+                    const dialog=page.locator('dialog[open]');
+                    if (!await dialog.isVisible()) throw new Error('Dialog missing');
+                    const box=await dialog.boundingBox();
+                    if (box.x<0 || box.x+box.width>width+1) throw new Error('Dialog overflows');
+                    await page.keyboard.press('Escape');
+                    if (await page.locator('dialog[open]').count()) throw new Error('Dialog did not close');
+                }
+                await page.screenshot({path:`storage/framework/testing/payroll-preview/calendar-${kind}-${width}.png`,fullPage:true});
+            }
+            if (errors.length) throw new Error(errors.join('\n'));
+            await page.close();
+        }
+        console.log('Calendar notes, password dialogs, keyboard bars and responsive layouts passed.');
+    } finally {await browser.close();}
+})().catch(e=>{console.error(e);process.exit(1);});

@@ -23,6 +23,7 @@ class PersonalCalendarTest extends TestCase
             $url=$r->url();
             if (str_contains($url,'calendarList')) return Http::response(['items'=>[['id'=>'primary','summary'=>'Office','accessRole'=>'owner']]]);
             if (str_contains($url,'calendars/primary/events')) return Http::response(['items'=>[]]);
+            if ($r->method()==='GET' && str_contains($url,'singleEvents')) return Http::response(['items'=>[]]);
             if ($r->method()==='GET' && preg_match('~/calendars/notes/events\?~',$url)) return Http::response(['items'=>array_values($remote)]);
             if ($r->method()==='POST') {
                 $body=$r->data(); $remote[$body['id']]=$body+['etag'=>'v1'];
@@ -97,13 +98,13 @@ class PersonalCalendarTest extends TestCase
     }
     public function test_holidays_refresh_atomically_and_distinguish_joint_leave(): void
     {
-        Http::fake(['*'=>Http::response(['meta'=>['year'=>2026],'data'=>[
+        Http::fake(['*'=>Http::sequence()->push(['meta'=>['year'=>2026],'data'=>[
             ['date'=>'2026-12-25','name'=>'Christmas','type'=>'national_holiday'],
             ['date'=>'2026-12-24','name'=>'Joint leave','type'=>'joint_leave'],
-        ]])]);
+        ]])->push(['meta'=>['year'=>2026],'data'=>[]])]);
         app(HolidaySync::class)->sync(2026);
         $this->assertDatabaseHas('calendar_holidays',['holiday_date'=>'2026-12-24','kind'=>'joint_leave']);
-        Http::fake(['*'=>Http::response(['meta'=>['year'=>2026],'data'=>[]])]);
+        Http::fake(['*'=>Http::sequence()->push(['meta'=>['year'=>2026],'data'=>[]])]);
         try { app(HolidaySync::class)->sync(2026); $this->fail('Invalid feed must fail'); } catch (\Illuminate\Validation\ValidationException $e) {}
         $this->assertSame(2,DB::table('calendar_holidays')->count());
     }
@@ -114,4 +115,20 @@ class PersonalCalendarTest extends TestCase
         $this->getJson(route('dashboard.hr',['range'=>'custom','from'=>'2026-10-04','to'=>'2026-10-01']))->assertUnprocessable();
         $this->getJson(route('dashboard.hr',['range'=>'custom','from'=>'2025-01-01','to'=>'2026-12-31']))->assertUnprocessable();
     }
+    public function test_render_calendar_and_chart_browser_fixtures(): void
+    {
+        $dir=env('PAYROLL_PREVIEW_DIR'); if (!$dir) { $this->assertTrue(true); return; }
+        if (!is_dir($dir)) mkdir($dir,0777,true);
+        $user=$this->user('hr_admin'); $this->note($user);
+        foreach (['calendar-page'=>route('calendar.index',['month'=>'2026-12','day'=>'2026-12-02']),
+            'calendar-bars'=>route('dashboard.hr',['range'=>'custom','from'=>'2026-10-01','to'=>'2026-12-02','month'=>'2026-12','day'=>'2026-12-02']),
+            'calendar-passwords'=>route('access.passwords')] as $name=>$url) {
+            $html=$this->actingAs($user)->get($url)->assertOk()->getContent();
+            $html=preg_replace_callback('~<link rel="stylesheet" href="[^"]*/assets/([^"?]+)(?:\?[^" ]*)?">~',fn($m)=>'<style>'.file_get_contents(public_path('assets/'.$m[1])).'</style>',$html);
+            $html=preg_replace_callback('~<script defer src="[^"]*/assets/([^"?]+)(?:\?[^" ]*)?"></script>~',fn($m)=>'<script>'.file_get_contents(public_path('assets/'.$m[1])).'</script>',$html);
+            $html=preg_replace_callback('~src="[^"]*/assets/([^"?]+\.png)"~',fn($m)=>'src="data:image/png;base64,'.base64_encode(file_get_contents(public_path('assets/'.$m[1]))).'"',$html);
+            file_put_contents($dir.'/'.$name.'.html',$html);
+        }
+    }
+
 }
