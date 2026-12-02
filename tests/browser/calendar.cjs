@@ -8,7 +8,11 @@ const path = require('node:path');
             const errors=[]; page.on('pageerror',e=>errors.push(e.message));
             for (const kind of ['page','bars','passwords']) {
                 await page.goto('file://'+path.resolve(`storage/framework/testing/payroll-preview/calendar-${kind}.html`));
-                if (await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)) throw new Error(`${kind} overflows at ${width}`);
+                if (await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)) {
+                    await page.screenshot({path:`storage/framework/testing/payroll-preview/calendar-${kind}-${width}-overflow.png`,fullPage:true});
+                    const elements=await page.evaluate(()=>[...document.querySelectorAll('main *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,12).map(e=>({tag:e.tagName,classes:e.getAttribute('class'),width:e.getBoundingClientRect().width})));
+                    throw new Error(`${kind} overflows at ${width}: ${JSON.stringify(elements)}`);
+                }
                 if (kind==='bars') {
                     const bars=page.locator('[data-trend-point]');
                     if (!await bars.count()) throw new Error('No bars');

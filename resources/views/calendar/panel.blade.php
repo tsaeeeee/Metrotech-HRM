@@ -54,8 +54,8 @@
                             <form method="POST" action="{{ route('calendar.notes.resolve',$note->id) }}">@csrf<input type="hidden" name="version" value="{{ $note->version }}"><button class="button button-outline" name="choice" value="hrm">Keep HRM</button><button class="button button-outline" name="choice" value="google">Keep Google</button></form>
                         </details>
                     @else
-                        <div class="calendar-inline"><button class="text-link" type="button" data-open-dialog="note-{{ $note->id }}">Edit</button>
-                            <form method="POST" action="{{ route('calendar.notes.destroy',$note) }}" data-confirm="Delete this personal note? It will also be removed from your connected HRM Google calendar.">@csrf @method('DELETE')<input type="hidden" name="version" value="{{ $note->version }}"><button class="text-link">Delete</button></form>
+                        <div class="calendar-inline"><button class="button button-outline" type="button" data-open-dialog="note-{{ $note->id }}">Edit</button>
+                            <form method="POST" action="{{ route('calendar.notes.destroy',$note) }}" data-confirm="Delete this personal note? It will also be removed from your connected HRM Google calendar.">@csrf @method('DELETE')<input type="hidden" name="version" value="{{ $note->version }}"><button class="button button-danger-outline">Delete</button></form>
                         </div>
                         @include('calendar.note-dialog',['dialogId'=>'note-'.$note->id,'editingNote'=>$note])
                     @endif
