@@ -105,7 +105,7 @@ class AttendanceCaseController extends Controller
                 if ($d['action']==='approve' && $c->kind==='leave_cancel') {
                     $leave=\App\Models\LeaveRequest::lockForUpdate()->findOrFail($c->leave_request_id);
                     if ($leave->status!=='approved') WorkflowGuard::reject('The leave has already changed.');
-                    app(\App\Domain\Workflows\LeaveManager::class)->transition($actor,$leave,['action'=>'cancel','version'=>$leave->version,'note'=>$c->reason]);
+                    app(\App\Domain\Workflows\LeaveManager::class)->transition($actor,$leave,['action'=>'cancel','version'=>$leave->version,'note'=>$c->reason],$c);
                 }
                 if ($d['action']==='approve' && $c->kind==='late_in') {
                     $shift=ShiftAssignment::findOrFail($c->shift_assignment_id);

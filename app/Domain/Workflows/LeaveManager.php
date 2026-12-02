@@ -1,6 +1,7 @@
 <?php
 namespace App\Domain\Workflows;
 
+use App\Models\AttendanceCase;
 use App\Models\AttendanceSession;
 use App\Models\Employee;
 use App\Models\LeaveRequest;
@@ -42,9 +43,9 @@ final class LeaveManager
         });
     }
 
-    public function transition(User $actor, LeaveRequest $candidate, array $data): void
+    public function transition(User $actor, LeaveRequest $candidate, array $data, ?AttendanceCase $cancellation = null): void
     {
-        DB::transaction(function () use ($actor, $candidate, $data) {
+        DB::transaction(function () use ($actor, $candidate, $data, $cancellation) {
             $employee = Employee::query()->lockForUpdate()->findOrFail($candidate->employee_id);
             $leave = LeaveRequest::query()->lockForUpdate()->findOrFail($candidate->id);
             abort_unless(WorkflowAccess::view($actor, $leave->employee_id, $leave->team_id), 403);
@@ -101,7 +102,13 @@ final class LeaveManager
                 $leave->decided_by = $actor->id;
             } elseif ($action === 'cancel') {
                 if ($leave->status === 'approved') {
-                    abort_unless((!config('company_policy.enabled') && $actor->hasRole('hr_admin') && !WorkflowAccess::own($actor, $employee->id)) || $owner, 403);
+                    if (config('company_policy.enabled')) {
+                        abort_unless($cancellation && $cancellation->kind === 'leave_cancel' && $cancellation->status === 'reviewed'
+                            && (int)$cancellation->leave_request_id === (int)$leave->id && (int)$cancellation->team_id === (int)$leave->team_id
+                            && WorkflowAccess::decide($actor,$employee->id,$leave->team_id,$cancellation->reviewed_by,$cancellation->requested_by),403);
+                    } else {
+                        abort_unless(($actor->hasRole('hr_admin') && !WorkflowAccess::own($actor,$employee->id)) || $owner,403);
+                    }
                     if (!$note || $leave->date_from->toDateString() <= CarbonImmutable::today('Asia/Jakarta')->toDateString()) WorkflowGuard::reject('Approved leave can only be cancelled before it starts, with a reason.');
                     $this->teamUnchanged($employee, $leave);
                     foreach ($this->dates($leave->date_from->toDateString(), $leave->date_to->toDateString()) as $date) WorkflowGuard::period($employee->id, $date);

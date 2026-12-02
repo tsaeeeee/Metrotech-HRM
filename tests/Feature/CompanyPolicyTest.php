@@ -58,6 +58,13 @@ class CompanyPolicyTest extends TestCase
         $s['team']->update(['group_leader_id'=>$other['user']->id]);
         $this->leaveAction($other['user'],$leave,'approve')->assertSessionHasNoErrors();
         $this->assertSame('approved',$leave->fresh()->status);
+        $this->leaveAction($other['user'],$leave,'cancel',['note'=>'Direct withdrawal'])->assertForbidden();
+        $this->actingAs($s['user'])->post(route('leave.cancellation',$leave),['reason'=>'Travel cancelled'])->assertSessionHasNoErrors();
+        $c=AttendanceCase::where('leave_request_id',$leave->id)->firstOrFail();
+        $this->actingAs($s['lead'])->post(route('attendance.cases.decide',$c),['action'=>'review'])->assertSessionHasNoErrors();
+        $this->assertSame('approved',$leave->fresh()->status);
+        $this->actingAs($other['user'])->post(route('attendance.cases.decide',$c),['action'=>'approve'])->assertSessionHasNoErrors();
+        $this->assertSame('cancelled',$leave->fresh()->status);
     }
 
     public function test_missing_checkout_preserves_punch_evidence_and_releases_open_session(): void

@@ -20,7 +20,7 @@
 </section>
 @php
     $open = in_array($leave->status, ['pending','reviewed']);
-    $canCancel = ($open && ($own || auth()->user()->hasRole('hr_admin'))) || ($leave->status === 'approved' && ($owner || (!config('company_policy.enabled') && auth()->user()->hasRole('hr_admin') && !$own)));
+    $canCancel = ($open && ($own || auth()->user()->hasRole('hr_admin'))) || ($leave->status === 'approved' && !config('company_policy.enabled') && ($owner || (auth()->user()->hasRole('hr_admin') && !$own)));
 @endphp
 @if(($open && ($reviewer || $owner)) || $canCancel)
 <form method="POST" action="{{ route('leave.transition', $leave) }}" class="panel wf-card wf-form">@csrf
