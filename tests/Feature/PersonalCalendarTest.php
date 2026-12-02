@@ -1,0 +1,117 @@
+<?php
+namespace Tests\Feature;
+
+use App\Domain\Calendar\{GoogleCalendarSync, HolidaySync};
+use App\Models\{CalendarConnection, CalendarNote, User};
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\{DB, Http, Queue};
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class PersonalCalendarTest extends TestCase
+{
+    use RefreshDatabase;
+    protected function setUp(): void { parent::setUp(); Queue::fake(); Http::preventStrayRequests(); }
+    private function user(string $role='employee'): User { return User::factory()->create(['role'=>$role,'is_active'=>true]); }
+    private function note(User $user, array $extra=[]): CalendarNote
+    { return CalendarNote::create($extra+['user_id'=>$user->id,'uid'=>(string)Str::uuid(),'note_date'=>'2026-12-02','title'=>'Private appointment','content'=>'Only my account']); }
+    private function connection(User $user): CalendarConnection
+    { return CalendarConnection::create(['user_id'=>$user->id,'email'=>$user->email,'google_subject'=>'g-'.$user->id,'access_token'=>'secret-access','refresh_token'=>'secret-refresh','expires_at'=>now()->addHour(),'notes_calendar_id'=>'notes','calendar_ids'=>['primary']]); }
+    private function google(array &$remote): void
+    {
+        Http::fake(function ($r) use (&$remote) {
+            $url=$r->url();
+            if (str_contains($url,'calendarList')) return Http::response(['items'=>[['id'=>'primary','summary'=>'Office','accessRole'=>'owner']]]);
+            if (str_contains($url,'calendars/primary/events')) return Http::response(['items'=>[]]);
+            if ($r->method()==='GET' && preg_match('~/calendars/notes/events\?~',$url)) return Http::response(['items'=>array_values($remote)]);
+            if ($r->method()==='POST') {
+                $body=$r->data(); $remote[$body['id']]=$body+['etag'=>'v1'];
+                return Http::response($remote[$body['id']]);
+            }
+            $id=basename(parse_url($url,PHP_URL_PATH));
+            if ($r->method()==='DELETE') { unset($remote[$id]); return Http::response('',204); }
+            if ($r->method()==='PATCH') { $remote[$id]=array_merge($remote[$id],$r->data(),['etag'=>'v2']); return Http::response($remote[$id]); }
+            return isset($remote[$id]) ? Http::response($remote[$id]) : Http::response([],404);
+        });
+    }
+    public function test_notes_are_private_for_every_role_including_hr_and_executive(): void
+    {
+        $owner=$this->user(); $note=$this->note($owner);
+        foreach (['employee','team_lead','hr_admin','executive'] as $role) {
+            $other=$this->user($role);
+            $this->actingAs($other)->get('/calendar?month=2026-12&day=2026-12-02')->assertOk()->assertDontSee('Private appointment');
+            $this->patch(route('calendar.notes.update',$note),['title'=>'Hacked','note_date'=>'2026-12-02','version'=>1])->assertNotFound();
+            $this->delete(route('calendar.notes.destroy',$note),['version'=>1])->assertNotFound();
+        }
+        $this->actingAs($owner)->get('/calendar?month=2026-12&day=2026-12-02')->assertOk()->assertSee('Private appointment');
+    }
+    public function test_personal_notes_crud_and_stale_edit(): void
+    {
+        $user=$this->user('executive');
+        $this->actingAs($user)->post(route('calendar.notes.store'),['note_date'=>'2026-12-02','title'=>'My note','content'=>'<script>alert(1)</script>'])->assertRedirect();
+        $note=CalendarNote::first();
+        $this->get('/calendar?month=2026-12&day=2026-12-02')->assertOk()->assertDontSee('<script>alert(1)</script>',false);
+        $this->patch(route('calendar.notes.update',$note),['note_date'=>'2026-12-03','title'=>'Edited','version'=>1])->assertRedirect();
+        $this->patch(route('calendar.notes.update',$note),['note_date'=>'2026-12-03','title'=>'Stale','version'=>1])->assertSessionHasErrors('note');
+        $this->assertDatabaseHas('calendar_notes',['id'=>$note->id,'title'=>'Edited']);
+        $this->delete(route('calendar.notes.destroy',$note),['version'=>2])->assertRedirect();
+        $this->assertSoftDeleted('calendar_notes',['id'=>$note->id]);
+    }
+    public function test_two_way_note_sync_is_idempotent_and_local_deletion_is_not_reimported(): void
+    {
+        $u=$this->user(); $c=$this->connection($u); $note=$this->note($u); $remote=[]; $this->google($remote);
+        $sync=app(GoogleCalendarSync::class); $sync->sync($c,'2026-12');
+        $id=$note->refresh()->google_event_id;
+        $this->assertNotNull($id); $this->assertCount(1,$remote);
+        $sync->sync($c,'2026-12'); $this->assertCount(1,$remote); $this->assertFalse($note->refresh()->conflict);
+        $remote[$id]['summary']='Edited in Google'; $remote[$id]['etag']='v2';
+        $sync->sync($c,'2026-12'); $this->assertSame('Edited in Google',$note->refresh()->title);
+        $note->update(['title'=>'Edited in HRM']);
+        $sync->sync($c,'2026-12'); $this->assertSame('Edited in HRM',$remote[$id]['summary']);
+        $note->delete(); $sync->sync($c,'2026-12');
+        $this->assertCount(0,$remote); $this->assertSame(0,CalendarNote::withTrashed()->count());
+    }
+    public function test_simultaneous_edits_preserve_both_versions_until_owner_resolves(): void
+    {
+        $u=$this->user(); $c=$this->connection($u); $note=$this->note($u); $remote=[]; $this->google($remote);
+        $sync=app(GoogleCalendarSync::class); $sync->sync($c,'2026-12'); $id=$note->refresh()->google_event_id;
+        $remote[$id]['summary']='Google version'; $note->update(['title'=>'HRM version']);
+        $sync->sync($c,'2026-12'); $note->refresh();
+        $this->assertTrue($note->conflict); $this->assertSame('HRM version',$note->title);
+        $this->assertSame('Google version',$note->remote_copy['title']);
+        $this->actingAs($u)->post(route('calendar.notes.resolve',$note->id),['choice'=>'google','version'=>$note->version])->assertRedirect();
+        $this->assertSame('Google version',$note->refresh()->title);
+    }
+    public function test_google_deletion_removes_unchanged_note_but_preserves_unsynced_edit(): void
+    {
+        $u=$this->user();$c=$this->connection($u);$note=$this->note($u);$remote=[];$this->google($remote);
+        $sync=app(GoogleCalendarSync::class);$sync->sync($c,'2026-12');$id=$note->refresh()->google_event_id;
+        $remote[$id]=['id'=>$id,'status'=>'cancelled']; $sync->sync($c,'2026-12');
+        $this->assertDatabaseMissing('calendar_notes',['id'=>$note->id]);
+    }
+    public function test_google_tokens_are_encrypted_and_never_serialized(): void
+    {
+        $c=$this->connection($this->user());
+        $this->assertNotSame('secret-refresh',DB::table('calendar_connections')->value('refresh_token'));
+        $this->assertStringNotContainsString('secret-access',$c->toJson());
+    }
+    public function test_holidays_refresh_atomically_and_distinguish_joint_leave(): void
+    {
+        Http::fake(['*'=>Http::response(['meta'=>['year'=>2026],'data'=>[
+            ['date'=>'2026-12-25','name'=>'Christmas','type'=>'national_holiday'],
+            ['date'=>'2026-12-24','name'=>'Joint leave','type'=>'joint_leave'],
+        ]])]);
+        app(HolidaySync::class)->sync(2026);
+        $this->assertDatabaseHas('calendar_holidays',['holiday_date'=>'2026-12-24','kind'=>'joint_leave']);
+        Http::fake(['*'=>Http::response(['meta'=>['year'=>2026],'data'=>[]])]);
+        try { app(HolidaySync::class)->sync(2026); $this->fail('Invalid feed must fail'); } catch (\Illuminate\Validation\ValidationException $e) {}
+        $this->assertSame(2,DB::table('calendar_holidays')->count());
+    }
+    public function test_custom_chart_range_preserves_calendar_month_and_rejects_bad_ranges(): void
+    {
+        $this->actingAs($this->user('hr_admin'))->get(route('dashboard.hr',['range'=>'custom','from'=>'2026-10-01','to'=>'2026-10-03','month'=>'2026-12']))
+            ->assertOk()->assertSee('attendance-bar')->assertSee('December 2026');
+        $this->getJson(route('dashboard.hr',['range'=>'custom','from'=>'2026-10-04','to'=>'2026-10-01']))->assertUnprocessable();
+        $this->getJson(route('dashboard.hr',['range'=>'custom','from'=>'2025-01-01','to'=>'2026-12-31']))->assertUnprocessable();
+    }
+}

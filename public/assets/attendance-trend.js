@@ -23,10 +23,10 @@ document.querySelectorAll('[data-attendance-trend]').forEach(root => {
         const matrix = svg.getScreenCTM();
         if (!matrix) return hide();
         const screen = position.matrixTransform(matrix);
-        const bounds = plot.getBoundingClientRect();
+        const bounds = {width: window.innerWidth};
         const half = tooltip.offsetWidth / 2;
-        tooltip.style.left = Math.max(half + 4, Math.min(bounds.width - half - 4, screen.x - bounds.left)) + 'px';
-        tooltip.style.top = Math.max(4, screen.y - bounds.top - tooltip.offsetHeight - 14) + 'px';
+        tooltip.style.left = Math.max(half + 4, Math.min(bounds.width - half - 4, screen.x)) + 'px';
+        tooltip.style.top = Math.max(4, screen.y - tooltip.offsetHeight - 14) + 'px';
     }
     points.forEach((point, index) => {
         point.addEventListener('pointerenter', () => show(point));
@@ -43,5 +43,8 @@ document.querySelectorAll('[data-attendance-trend]').forEach(root => {
         const focused = points.find(point => point === document.activeElement);
         if (focused) show(focused); else hide();
     });
+    plot.addEventListener('scroll', hide);
+    window.addEventListener('scroll', hide, {passive: true});
     window.addEventListener('resize', () => { if (selected) show(selected); });
 });
+

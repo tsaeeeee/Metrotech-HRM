@@ -13,7 +13,7 @@ final class AttendanceDashboard
      * Every count represents a scheduled assignment, not an invented employee punch.
      * Unpunched shifts that have not ended are Awaiting, never Missing.
      */
-    public function forPeriod(string $period, CarbonImmutable $today, CarbonImmutable $month): array
+    public function forPeriod(string $period, CarbonImmutable $today, CarbonImmutable $month, ?CarbonImmutable $customFrom = null, ?CarbonImmutable $customTo = null): array
     {
         $from = match ($period) {
             'today' => $today,
@@ -21,6 +21,11 @@ final class AttendanceDashboard
             default => $today->subDays(6),
         };
         $to = $period === 'month' ? $month->endOfMonth() : $today;
+
+        if ($period === 'custom') {
+            if (!$customFrom || !$customTo || $customTo->lt($customFrom) || $customFrom->diffInDays($customTo) > 365) throw new \InvalidArgumentException('Invalid custom range.');
+            $from=$customFrom; $to=$customTo;
+        }
 
         // Daily trend across all teams. Future dates have no observed completion count.
         $trend = [];
@@ -108,4 +113,5 @@ final class AttendanceDashboard
         ];
     }
 }
+
 

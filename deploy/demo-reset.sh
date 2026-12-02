@@ -17,7 +17,7 @@ docker run --rm --network none --entrypoint php metrotech-hrm-v1:dev /usr/local/
 "${compose[@]}" run --rm --no-deps -T app php artisan hrm:demo-reset
 trap 'echo "Demo reset stopped. Keep HRM in maintenance until the error is resolved. Existing backup is under storage/backups/demo-reset-*." >&2' ERR
 # Stop consumers and HTTP requests so no stale work can race the reset transaction.
-"${compose[@]}" stop payroll-worker
+"${compose[@]}" stop payroll-worker calendar-scheduler
 "${compose[@]}" exec -T app php artisan down
 "${compose[@]}" stop app
 "${compose[@]}" run --rm --no-deps -T app php artisan hrm:demo-reset --execute
@@ -33,7 +33,8 @@ for ($attempt=0;$attempt<10;$attempt++) {
 }
 fwrite(STDERR,"HTTP health check failed.\n"); exit(1);
 '
-"${compose[@]}" up -d --no-build --force-recreate payroll-worker
+"${compose[@]}" up -d --no-build --force-recreate payroll-worker calendar-scheduler
 trap - ERR
 "${compose[@]}" ps app payroll-worker
 echo 'October demo ready. Sign in again with your existing HR/Admin account or the new demo credentials printed above.'
+

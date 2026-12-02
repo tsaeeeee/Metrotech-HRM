@@ -3,6 +3,7 @@
 @section('content')
 <header class="page-header page-header-actions">
     <h1>User Access</h1>
+    <a class="button button-outline" href="{{ route('access.passwords') }}">Password Reset</a>
 </header>
 @if(session('success')) <div class="message success" role="status">{{ session('success') }}</div> @endif
 <div class="panel">
@@ -43,3 +44,4 @@
 </nav>
 @endif
 @endsection
+

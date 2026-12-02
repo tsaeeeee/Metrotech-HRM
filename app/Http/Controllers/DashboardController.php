@@ -33,14 +33,14 @@ class DashboardController extends Controller
         return $this->view(Roles::HR_ADMIN, 'HR Dashboard', $request, $stats);
     }
 
-    public function team(): View
+    public function team(Request $request): View
     {
-        return $this->view(Roles::TEAM_LEAD, 'Team Dashboard');
+        return $this->view(Roles::TEAM_LEAD, 'Team Dashboard', $request);
     }
 
-    public function employee(): View
+    public function employee(Request $request): View
     {
-        return $this->view(Roles::EMPLOYEE, 'My Dashboard');
+        return $this->view(Roles::EMPLOYEE, 'My Dashboard', $request);
     }
 
     private function view(string $role, string $title, ?Request $request = null, ?AttendanceDashboard $stats = null): View
@@ -57,24 +57,33 @@ class DashboardController extends Controller
         $month = CarbonImmutable::today('Asia/Jakarta')->startOfMonth();
         $selectedDate = CarbonImmutable::today('Asia/Jakarta')->toDateString();
 
+        $todayDate = CarbonImmutable::today('Asia/Jakarta');
+        $today = $todayDate->toDateString();
+        $filters = $request?->validate([
+            'range' => ['nullable','in:today,week,month,custom'],
+            'from' => ['required_if:range,custom','nullable','date_format:Y-m-d'],
+            'to' => ['required_if:range,custom','nullable','date_format:Y-m-d','after_or_equal:from'],
+            'month' => ['nullable','date_format:Y-m'],
+            'day' => ['nullable','date_format:Y-m-d'],
+        ]) ?? [];
+        $period = $filters['range'] ?? 'week';
+        $month = isset($filters['month'])
+            ? CarbonImmutable::createFromFormat('!Y-m', $filters['month'], 'Asia/Jakarta')->startOfMonth()
+            : $todayDate->startOfMonth();
+        $selectedDate = $filters['day'] ?? ($todayDate->format('Y-m') === $month->format('Y-m')
+            ? $today : $month->toDateString());
+        if (substr($selectedDate,0,7) !== $month->format('Y-m')) {
+            $selectedDate = $month->toDateString();
+        }
+        $chartFrom = ($period === 'custom') ? CarbonImmutable::parse($filters['from'],'Asia/Jakarta') : null;
+        $chartTo = ($period === 'custom') ? CarbonImmutable::parse($filters['to'],'Asia/Jakarta') : null;
+        if ($chartFrom && $chartFrom->diffInDays($chartTo) > 365) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['to'=>'Choose a range of at most 366 days.']);
+        }
+        abort_if($month->year < 2020 || $month->year > 2100, 422);
+
         if ($management) {
-            $todayDate = CarbonImmutable::today('Asia/Jakarta');
-            $today = $todayDate->toDateString();
-            $filters = $request?->validate([
-                'range' => ['nullable','in:today,week,month'],
-                'month' => ['nullable','date_format:Y-m'],
-                'day' => ['nullable','date_format:Y-m-d'],
-            ]) ?? [];
-            $period = $filters['range'] ?? 'week';
-            $month = isset($filters['month'])
-                ? CarbonImmutable::createFromFormat('!Y-m', $filters['month'])->startOfMonth()
-                : $todayDate->startOfMonth();
-            $selectedDate = $filters['day'] ?? ($todayDate->format('Y-m') === $month->format('Y-m')
-                ? $today : $month->toDateString());
-            if (substr($selectedDate,0,7) !== $month->format('Y-m')) {
-                $selectedDate = $month->toDateString();
-            }
-            $numbers = ($stats ?? app(AttendanceDashboard::class))->forPeriod($period, $todayDate, $month);
+            $numbers = ($stats ?? app(AttendanceDashboard::class))->forPeriod($period, $todayDate, $month, $chartFrom, $chartTo);
             $chartRows = $numbers['chartRows'];
             $chartTotals = $numbers['chartTotals'];
             $attendanceTrend = $numbers['attendanceTrend'];
@@ -100,11 +109,13 @@ class DashboardController extends Controller
 
         }
 
+        $personalCalendar = app(\App\Domain\Calendar\CalendarView::class)->month($request->user(), $month);
         return view('dashboard', compact(
             'role', 'title', 'overview', 'todayShiftCount', 'chartRows', 'chartTotals',
-            'calendarDaily', 'calendarNotes', 'period', 'month', 'selectedDate', 'attendanceTrend'
-        ));
+            'calendarDaily', 'calendarNotes', 'period', 'month', 'selectedDate', 'attendanceTrend', 'chartFrom', 'chartTo'
+        ) + $personalCalendar);
     }
 }
+
 
 

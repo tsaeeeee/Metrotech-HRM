@@ -44,8 +44,12 @@
 
                 <button type="submit" class="button button-primary button-full">Sign in</button>
             </form>
+            @if(\App\Domain\Calendar\GoogleCalendarClient::configured())
+                <p><a class="button button-outline button-full" href="{{ route('google.connect') }}">Sign in with Office Google Account</a></p>
+            @endif
         </div>
         <p class="login-footer">Metrotech internal access</p>
     </main>
 </body>
 </html>
+

@@ -31,9 +31,25 @@ Route::post('/activate/{token}', [ActivationController::class, 'activate'])
 Route::post('/activate/{token}/switch', [ActivationController::class, 'switchAccount'])
     ->middleware(['auth','throttle:5,1'])->name('access.activate.switch');
 
+Route::get('/auth/google', [\App\Http\Controllers\GoogleCalendarController::class,'connect'])->middleware('throttle:10,1')->name('google.connect');
+Route::get('/auth/google/callback', [\App\Http\Controllers\GoogleCalendarController::class,'callback'])->middleware('throttle:20,1')->name('google.callback');
+Route::get('/reset-password/{token}', [\App\Http\Controllers\PasswordResetController::class,'show'])->middleware('throttle:20,1')->name('password.reset');
+Route::post('/reset-password', [\App\Http\Controllers\PasswordResetController::class,'reset'])->middleware('throttle:5,1')->name('password.update');
+
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 Route::middleware(['auth', 'active.account'])->group(function (): void {
+    Route::get('/calendar', [\App\Http\Controllers\CalendarController::class,'index'])->name('calendar.index');
+    Route::post('/calendar/notes', [\App\Http\Controllers\CalendarController::class,'save'])->middleware('throttle:30,1')->name('calendar.notes.store');
+    Route::patch('/calendar/notes/{note}', [\App\Http\Controllers\CalendarController::class,'save'])->middleware('throttle:30,1')->name('calendar.notes.update');
+    Route::delete('/calendar/notes/{note}', [\App\Http\Controllers\CalendarController::class,'destroy'])->name('calendar.notes.destroy');
+    Route::post('/calendar/notes/{id}/resolve', [\App\Http\Controllers\CalendarController::class,'resolve'])->name('calendar.notes.resolve');
+    Route::post('/calendar/sync', [\App\Http\Controllers\CalendarController::class,'sync'])->middleware('throttle:3,1')->name('calendar.sync');
+    Route::post('/calendar/preferences', [\App\Http\Controllers\GoogleCalendarController::class,'preferences'])->middleware('throttle:10,1')->name('calendar.preferences');
+    Route::post('/calendar/disconnect', [\App\Http\Controllers\GoogleCalendarController::class,'disconnect'])->name('calendar.disconnect');
+    Route::get('/user-access/passwords', [\App\Http\Controllers\PasswordResetController::class,'index'])->middleware('role:hr_admin')->name('access.passwords');
+    Route::post('/user-access/passwords/{user}', [\App\Http\Controllers\PasswordResetController::class,'issue'])->middleware(['role:hr_admin','throttle:10,1'])->name('access.passwords.issue');
+
     Route::middleware([\App\Http\Middleware\PrivatePayroll::class, 'role:hr_admin,executive,employee,team_lead'])->prefix('payroll')->name('payroll.')->group(function (): void {
         Route::get('/', [\App\Http\Controllers\PayrollController::class, 'index'])->name('index');
         Route::get('/email-batch', [\App\Http\Controllers\PayrollController::class, 'emailPreview'])->middleware('role:hr_admin')->name('email.preview');
@@ -165,3 +181,4 @@ Route::middleware(['auth', 'active.account'])->group(function (): void {
         Route::patch('/management/teams/{team}', [TeamController::class, 'update'])->name('teams.update');
     });
 });
+

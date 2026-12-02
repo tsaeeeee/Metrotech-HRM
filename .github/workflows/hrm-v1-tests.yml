@@ -4,7 +4,7 @@ on:
   push:
     branches: [feature/hrm-v1-foundation]
   pull_request:
-    branches: [feature/hrm-v1-foundation]
+    branches: [feature/hrm-v1-foundation, feature/attendance-leave-policy-review]
   workflow_dispatch:
 
 permissions:
@@ -49,6 +49,7 @@ jobs:
           node --check public/assets/leave.js
           node --check public/assets/payroll.js
           node --check public/assets/access.js
+          node --check public/assets/calendar.js
 
       - name: Run Laravel feature tests
         env:
@@ -131,4 +132,5 @@ jobs:
             -v "$PWD/deploy/https/Caddyfile:/etc/caddy/Caddyfile:ro" \
             caddy:2-alpine \
             caddy validate --config /etc/caddy/Caddyfile
+
 

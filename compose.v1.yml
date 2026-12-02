@@ -46,3 +46,19 @@ services:
     depends_on:
       app:
         condition: service_healthy
+
+
+  calendar-scheduler:
+    image: metrotech-hrm-v1:dev
+    container_name: metrotech-hrm-v1-calendar-scheduler
+    restart: unless-stopped
+    env_file: *hrm-env-file
+    environment: *hrm-environment
+    volumes: *hrm-volumes
+    command: ["php", "artisan", "hrm:calendar-dispatch", "--loop"]
+    stop_grace_period: 20s
+    mem_limit: 128m
+    cpus: 0.25
+    depends_on:
+      app:
+        condition: service_healthy

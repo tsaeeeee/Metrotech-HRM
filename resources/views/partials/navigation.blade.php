@@ -2,6 +2,9 @@
     @if(request()->routeIs('dashboard.*')) aria-current="page" @endif>
     @include('partials.icon', ['name' => 'grid']) <span>Dashboard</span>
 </a>
+<a href="{{ route('calendar.index') }}" class="nav-link {{ request()->routeIs('calendar.*') ? 'current' : '' }}" @if(request()->routeIs('calendar.*')) aria-current="page" @endif>
+    @include('partials.icon', ['name'=>'calendar-notes']) <span>My Calendar</span>
+</a>
 @if(in_array($role, [\App\Support\Roles::HR_ADMIN, \App\Support\Roles::EXECUTIVE], true))
     <div class="nav-label">Organization</div>
     <a href="{{ route('departments.index') }}" class="nav-link {{ request()->routeIs('departments.*') ? 'current' : '' }}"
@@ -114,3 +117,4 @@
     @include('partials.icon', ['name'=>'umbrella']) <span>Leave</span>
 </a>
 @endif
+

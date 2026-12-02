@@ -10,6 +10,7 @@ final class ResetHrmData
 {
     // Children first: keep foreign-key enforcement enabled throughout the reset.
     public const TABLES = [
+        'calendar_events', 'calendar_notes', 'calendar_connections', 'calendar_holidays', 'calendar_holiday_syncs',
         'workflow_mail', 'jobs', 'job_batches', 'failed_jobs',
         'attendance_activities','attendance_cases','payroll_events', 'payroll_entries', 'workflow_events', 'timesheet_corrections',
         'weekly_timesheets', 'leave_requests', 'leave_allowances', 'leave_case_allowances',
@@ -62,3 +63,4 @@ final class ResetHrmData
         });
     }
 }
+

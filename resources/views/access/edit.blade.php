@@ -61,6 +61,7 @@
             @endif
         @else
             <h2 class="access-section-title">Login permissions</h2>
+            <a class="text-link" href="{{ route('access.passwords', ['q'=>$employee->user->email]) }}">Reset Password</a>
             <p class="access-muted">User ID #{{ $employee->user->id }} · {{ $employee->user->is_active ? 'Active' : 'Inactive / awaiting setup' }}</p>
             <form method="POST" action="{{ route('access.update', $employee) }}">
                 @csrf @method('PATCH')
@@ -115,3 +116,4 @@
 </div>
 <script defer src="{{ asset('assets/access.js') }}?v=1"></script>
 @endsection
+
