@@ -80,6 +80,24 @@ class CompanyPolicyTest extends TestCase
         $this->actingAs($s['user'])->get(route('reports.policy'))->assertForbidden();
     }
 
+    public function test_roster_change_preserves_the_published_day_until_both_approvals(): void
+    {
+        $s=$this->person(); $gl=$this->role('executive'); $admin=$this->role('hr_admin');
+        $s['team']->update(['group_leader_id'=>$gl->id]);
+        $this->assertFalse(\App\Domain\Workflows\WorkflowAccess::decide($gl,$s['employee']->id));
+        $d=['employee_id'=>$s['employee']->id,'team'=>$s['team']->id,'month'=>'2026-11','work_date'=>'2026-11-16'];
+        $this->actingAs($admin)->post(route('roster-planner.save'),$d+['code'=>'SHIFT_'.$s['template']->id])->assertSessionHasNoErrors();
+        $this->post(route('roster-planner.save'),$d+['code'=>'OFF'])->assertSessionHasNoErrors();
+        $c=AttendanceCase::where('kind','schedule')->firstOrFail();
+        $this->assertDatabaseHas('shift_assignments',['employee_id'=>$s['employee']->id,'status'=>'scheduled']);
+        $this->actingAs($gl)->post(route('attendance.cases.decide',$c),['action'=>'approve'])->assertForbidden();
+        $this->actingAs($s['lead'])->post(route('attendance.cases.decide',$c),['action'=>'review'])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('roster_day_marks',0);
+        $this->actingAs($gl)->post(route('attendance.cases.decide',$c),['action'=>'approve'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('roster_day_marks',['employee_id'=>$s['employee']->id,'mark'=>'off']);
+        $this->assertDatabaseHas('shift_assignments',['employee_id'=>$s['employee']->id,'status'=>'cancelled']);
+    }
+
     public function test_radius_compares_unrounded_distance_and_mobile_has_no_geofence(): void
     {
         $site=['latitude'=>0,'longitude'=>0,'is_active'=>true,'geofence_radius_m'=>150,'max_accuracy_m'=>50];

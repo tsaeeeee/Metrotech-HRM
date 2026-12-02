@@ -8,9 +8,9 @@ use App\Models\Employee;
 use App\Models\RosterDayMark;
 use App\Models\ShiftAssignment;
 use App\Models\ShiftTemplate;
+use App\Models\Team;
 use App\Support\MasterAudit;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class RosterDay

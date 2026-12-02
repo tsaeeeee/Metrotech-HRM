@@ -38,11 +38,11 @@ final class WorkflowAccess
         return !self::own($user, $employeeId) && ((!config('company_policy.enabled') && $user->hasRole('hr_admin'))
             || ($user->hasRole('team_lead') && $user->leadTeams()->where('teams.is_active',true)->whereKey($teamId)->exists()));
     }
-    public static function decide(User $user, int $employeeId, int $teamId, ?int $reviewedBy = null, ?int $requestedBy = null): bool
+    public static function decide(User $user, int $employeeId, ?int $teamId = null, ?int $reviewedBy = null, ?int $requestedBy = null): bool
     {
         if (self::own($user, $employeeId)) return false;
         if (!config('company_policy.enabled')) return $user->hasRole('executive');
-        return $reviewedBy !== null && $user->id !== $reviewedBy && $user->id !== $requestedBy && self::groupTeams($user)->whereKey($teamId)->exists();
+        return $teamId !== null && $reviewedBy !== null && $user->id !== $reviewedBy && $user->id !== $requestedBy && self::groupTeams($user)->whereKey($teamId)->exists();
     }
     public static function scope($query, User $user): void
     {
