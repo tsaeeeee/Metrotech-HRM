@@ -115,6 +115,28 @@ class PersonalCalendarTest extends TestCase
         $this->getJson(route('dashboard.hr',['range'=>'custom','from'=>'2026-10-04','to'=>'2026-10-01']))->assertUnprocessable();
         $this->getJson(route('dashboard.hr',['range'=>'custom','from'=>'2025-01-01','to'=>'2026-12-31']))->assertUnprocessable();
     }
+    public function test_multi_day_notes_cover_each_day_and_exclude_the_end_date(): void
+    {
+        $user=$this->user();
+        $this->note($user,['title'=>'Cross month visit','note_date'=>'2026-11-30','google_time'=>[
+            'start'=>['date'=>'2026-11-30'],'end'=>['date'=>'2026-12-03'],
+        ]]);
+        $view=app(\App\Domain\Calendar\CalendarView::class)->month($user,\Carbon\CarbonImmutable::parse('2026-12-01','Asia/Jakarta'));
+        $this->assertSame(['2026-12-01','2026-12-02'],$view['personalNotes']->keys()->all());
+        $this->actingAs($user)->get('/calendar?month=2026-12&day=2026-12-02')->assertOk()->assertSee('Cross month visit');
+    }
+    public function test_sync_stops_before_google_requests_when_the_hrm_email_changes(): void
+    {
+        $user=$this->user(); $connection=$this->connection($user);
+        $user->update(['email'=>'changed@metrotech.id']);
+        try {
+            app(GoogleCalendarSync::class)->sync($connection,'2026-12');
+            $this->fail('A changed account email must require reconnecting.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('Office account email has changed.',$e->getMessage());
+        }
+        Http::assertNothingSent();
+    }
     public function test_render_calendar_and_chart_browser_fixtures(): void
     {
         $dir=env('PAYROLL_PREVIEW_DIR'); if (!$dir) { $this->assertTrue(true); return; }

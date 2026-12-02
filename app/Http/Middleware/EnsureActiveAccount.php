@@ -18,6 +18,12 @@ class EnsureActiveAccount
             abort(403, 'The employee profile is inactive.');
         }
 
-        return $next($request);
+        $response=$next($request);
+        if ($request->routeIs('calendar.*','dashboard.*','access.passwords*')) {
+            $response->headers->set('Cache-Control','private, no-store, max-age=0');
+            $response->headers->set('Referrer-Policy','no-referrer');
+        }
+        return $response;
     }
 }
+

@@ -13,6 +13,7 @@ final class GoogleCalendarSync
     public function sync(CalendarConnection $c, string $month): void
     {
         if (!$c->user?->is_active || $c->user->employee()->where('is_active', false)->exists()) return;
+        if (strcasecmp($c->email,$c->user->email)!==0) throw new \RuntimeException('Office account email has changed.');
         $calendars = $this->api->items($c, 'users/me/calendarList');
         $available = collect($calendars)->filter(fn ($v) => in_array($v['accessRole'] ?? '', ['reader','writer','owner'],true))
             ->map(fn ($v) => ['id'=>$v['id'],'name'=>$v['summary'] ?? 'Calendar'])->values()->all();
