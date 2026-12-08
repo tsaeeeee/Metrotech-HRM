@@ -89,7 +89,7 @@ class DashboardAttendanceTest extends TestCase
 
         $this->actingAs($this->user('hr_admin'))->get(route('dashboard.hr', ['range' => 'today']))
             ->assertOk()->assertSeeText('Attendance Report')
-            ->assertSeeText('Managed Services')->assertSeeText('No punch')
+            ->assertDontSeeText('Report details')->assertSeeText('Attendance records')
             ->assertSeeText('Calendar')->assertSee('attendance-trend-svg');
 
         $this->travelBack();
