@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
         for (const width of [1440,390,320]) for (const role of ['employee','hr_admin']) {
             const page = await browser.newPage({viewport:{width,height:900}});
             const errors=[]; page.on('pageerror',e=>errors.push(e.message));
-            await page.route('**/leave-preview?**',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({days:1,unit:'calendar',requires_confirmation:true})}));
+            await page.route('**/leave-preview?**',route=>route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},status:200,contentType:'application/json',body:JSON.stringify({days:1,unit:'calendar',requires_confirmation:true})}));
             await page.goto('file://'+path.resolve(`storage/framework/testing/payroll-preview/flow-leave-${role}.html`));
             await page.locator('[data-wf-open="leave-request"]').click();
             const dialog=page.locator('#leave-request');
@@ -27,7 +27,7 @@ const assert = require('node:assert/strict');
             await menu.getByRole('option',{name:'Sick leave',exact:true}).click();
             assert(await dialog.locator('input[type=file]').isVisible(),'Sick leave offers upload');
             assert(!await dialog.locator('[data-reference-field]').isVisible(),'Sick leave does not ask for a text reference');
-            await page.route('**/leave-preview?**',route=>route.fulfill({status:422,contentType:'application/json',body:JSON.stringify({errors:{workflow:['Please check these dates.']}})}));
+            await page.route('**/leave-preview?**',route=>route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},status:422,contentType:'application/json',body:JSON.stringify({errors:{workflow:['Please check these dates.']}})}));
             await dialog.locator('[name=date_from]').fill('2026-11-16');
             await dialog.locator('[name=date_to]').fill('2026-11-16');
             await dialog.locator('[name=reason]').fill('Medical leave for recovery');

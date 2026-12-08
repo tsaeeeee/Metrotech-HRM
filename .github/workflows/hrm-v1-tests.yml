@@ -64,11 +64,11 @@ jobs:
       - name: Check payroll desktop and mobile layouts
         run: |
           npm install --prefix "$RUNNER_TEMP/hrm-browser" playwright
-          NODE_PATH="$RUNNER_TEMP/hrm-browser/node_modules" node tests/browser/payroll.cjs
-          NODE_PATH="$RUNNER_TEMP/hrm-browser/node_modules" node tests/browser/access.cjs
-          NODE_PATH="$RUNNER_TEMP/hrm-browser/node_modules" node tests/browser/tasks.cjs
-          NODE_PATH="$RUNNER_TEMP/hrm-browser/node_modules" node tests/browser/calendar.cjs
-          NODE_PATH="$RUNNER_TEMP/hrm-browser/node_modules" node tests/browser/flows.cjs
+          failed=0
+          for suite in payroll access tasks calendar flows; do
+            NODE_PATH="$RUNNER_TEMP/hrm-browser/node_modules" node "tests/browser/$suite.cjs" || failed=1
+          done
+          test "$failed" -eq 0
           pdftoppm -scale-to 1400 -png storage/framework/testing/payroll-preview/synthetic-slip.pdf storage/framework/testing/payroll-preview/pdf-page
           pdftoppm -scale-to 1800 -png storage/framework/testing/payroll-preview/synthetic-prf.pdf storage/framework/testing/payroll-preview/prf-page
 

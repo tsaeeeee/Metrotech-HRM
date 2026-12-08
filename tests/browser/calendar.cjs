@@ -21,7 +21,10 @@ const path = require('node:path');
                     await bars.first().focus();
                     const after=await plot.boundingBox();
                     if (Math.abs(before.width-after.width)>1 || Math.abs(before.height-after.height)>1) throw new Error('Inspecting a bar changes the chart size');
-                    if (!await page.locator('.trend-tooltip').isVisible()) throw new Error('Keyboard tooltip missing');
+                    try { await page.locator('.trend-tooltip').waitFor({state:'visible',timeout:2000}); } catch {
+                        const state=await page.evaluate(()=>({width:innerWidth,scroll:scrollY,focus:document.activeElement?.outerHTML,tooltip:document.querySelector('.trend-tooltip')?.outerHTML,point:document.querySelector('[data-trend-point]')?.getBoundingClientRect().toJSON()}));
+                        throw new Error('Keyboard tooltip missing: '+JSON.stringify(state));
+                    }
                     await page.keyboard.press('Escape');
                     if (await page.locator('.trend-tooltip').isVisible()) throw new Error('Tooltip did not dismiss');
                 } else {
