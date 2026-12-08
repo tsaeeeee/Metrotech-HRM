@@ -34,5 +34,5 @@
         @if($users->nextPageUrl())<a href="{{ $users->nextPageUrl() }}">Next</a>@endif
     </div>
 </div>
-<script defer src="{{ asset('assets/calendar.js') }}?v=1"></script>
+<script defer src="{{ asset('assets/calendar.js') }}?v=2"></script>
 @endsection

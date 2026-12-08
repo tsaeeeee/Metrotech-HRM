@@ -63,7 +63,7 @@
             if (type !== 'annual') set({period_from: '', period_to: ''});
             layout();
             if (!(type === 'annual' ? field('period_from').value : field('event_date').value)) return;
-            const url = new URL(allowance.dataset.lookup, location.origin);
+            const url = new URL(allowance.dataset.lookup, document.baseURI);
             ['employee_id', 'type', 'event_date', 'period_from'].forEach(name => {if (field(name).value) url.searchParams.set(name, field(name).value);});
             allowance.querySelector('[type=submit]').disabled = true;
             let loaded = false;
@@ -142,7 +142,7 @@
         }
         preview.textContent = 'Checking entitlement…'; submit.disabled = true;
         controller = new AbortController(); const signal = controller.signal;
-        const url = new URL(form.dataset.preview, location.origin);
+        const url = new URL(form.dataset.preview, document.baseURI);
         ['employee_id', 'type', 'date_from', 'date_to', 'event_date'].forEach(name => {if (field(name).value && !field(name).disabled) url.searchParams.set(name, field(name).value);});
         try {
             const response = await fetch(url, {headers: {'Accept': 'application/json'}, credentials: 'same-origin', signal});

@@ -17,8 +17,14 @@ return new class extends Migration
             $table->timestamps();
             $table->unique(['department_id', 'name']);
         });
+        // SQLite can add a nullable REFERENCES column without rebuilding positions.
+        // Rebuilding a parent table would fail while employee foreign keys are active.
+        if (DB::getDriverName() === 'sqlite') {
+            DB::statement('ALTER TABLE positions ADD COLUMN division_id INTEGER REFERENCES divisions(id) ON DELETE RESTRICT');
+        } else {
+            Schema::table('positions', fn (Blueprint $table) => $table->foreignId('division_id')->nullable()->constrained()->restrictOnDelete());
+        }
         Schema::table('positions', function (Blueprint $table) {
-            $table->foreignId('division_id')->nullable()->constrained()->restrictOnDelete();
             $table->dropUnique(['department_id', 'name']);
             $table->unique(['division_id', 'name']);
         });
@@ -37,9 +43,13 @@ return new class extends Migration
         }
         Schema::table('positions', function (Blueprint $table) {
             $table->dropUnique(['division_id','name']);
-            $table->dropConstrainedForeignId('division_id');
             $table->unique(['department_id','name']);
         });
+        if (DB::getDriverName() === 'sqlite') {
+            DB::statement('ALTER TABLE positions DROP COLUMN division_id');
+        } else {
+            Schema::table('positions', fn (Blueprint $table) => $table->dropConstrainedForeignId('division_id'));
+        }
         Schema::dropIfExists('divisions');
     }
 };

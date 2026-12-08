@@ -130,7 +130,7 @@
     @endif
     @unless($isManagement) @include('calendar.panel') @endunless
 </div>
-<script defer src="{{ asset('assets/calendar.js') }}?v=1"></script>
+<script defer src="{{ asset('assets/calendar.js') }}?v=2"></script>
 @endsection
 
 
