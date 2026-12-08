@@ -203,3 +203,170 @@ body.hrm-app { font-size:13px; line-height:1.45; }
  .hrm-app .dashboard-v2 .attendance-reference .ops-calendar-grid {height:238px;}
  .hrm-app .dashboard-v2 .attendance-reference .ops-calendar-body {overflow-y:visible;}
 }
+
+
+/* Dashboard refinement: preserve welcome hero dimensions; rebalance spacing and two panels. */
+.hrm-app .dashboard-v2 {gap:13px;}
+.hrm-app .dashboard-v2 .hero-overline {white-space:nowrap;}
+.hrm-app .dashboard-v2 .pending-task-card {margin:1px 0;}
+.hrm-app .dashboard-v2 .section-heading {margin:1px 0 8px;}
+.hrm-app .dashboard-v2 .overview-grid {gap:12px;}
+.hrm-app .dashboard-v2 .dashboard-panels.attendance-reference {gap:14px;align-items:stretch;}
+.hrm-app .dashboard-v2 .attendance-reference > .panel {
+  height:clamp(420px,calc(100dvh - 350px),458px);
+  min-height:0;
+  align-self:stretch;
+  display:flex;
+  flex-direction:column;
+  box-sizing:border-box;
+}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-team-panel > .panel-heading,
+.hrm-app .dashboard-v2 .attendance-reference .dashboard-calendar-panel > .panel-heading {
+  display:flex;
+  flex:0 0 64px;
+  min-height:64px;
+  padding:10px 16px;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-direction:row;
+  box-sizing:border-box;
+}
+.hrm-app .dashboard-v2 .attendance-reference .panel-heading h2 {
+  font-size:14px;
+  font-weight:700;
+  line-height:1.3;
+  flex:0 0 auto;
+  white-space:nowrap;
+  margin:0;
+  align-self:center;
+}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-period-filter {
+  display:flex;
+  flex:0 1 auto;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:nowrap;
+  gap:8px;
+  min-width:0;
+  margin:0;
+}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-period-filter .mt-select-anchor {
+  width:126px;
+  flex:0 0 126px;
+  align-self:center;
+}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-period-filter .mt-select-button {
+  width:126px;
+  height:32px;
+  min-height:32px;
+  padding:6px 8px;
+  font-size:11px;
+  border:1px solid #dce5f0;
+  border-radius:8px;
+}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-date-fields {
+  display:flex;
+  align-items:center;
+  flex-wrap:nowrap;
+  gap:7px;
+}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-date-fields label {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:3px;
+  color:#6b7e96;
+  font-size:10px;
+  line-height:1.1;
+}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-date-fields input {
+  width:112px;
+  min-width:0;
+  height:32px;
+  min-height:32px;
+  padding:4px 6px;
+  font-size:11px;
+  border:1px solid #dce5f0;
+  border-radius:8px;
+  background:#fff;
+}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-chart-wrap {
+  padding:12px 16px 16px;
+  gap:10px;
+}
+.hrm-app .dashboard-v2 .attendance-reference .dashboard-calendar-panel {
+  overflow:hidden;
+}
+.hrm-app .dashboard-v2 .attendance-reference .ops-calendar-body {
+  display:flex;
+  flex-direction:column;
+  flex:1 1 auto;
+  min-height:0;
+  overflow:hidden;
+  padding:5px 16px 12px;
+}
+.hrm-app .dashboard-v2 .attendance-reference .ops-calendar-grid {
+  flex:0 0 auto;
+  height:clamp(188px,calc(100dvh - 570px),224px);
+  grid-template-columns:repeat(7,minmax(0,1fr));
+  grid-template-rows:22px repeat(6,minmax(0,1fr));
+  gap:2px 4px;
+}
+.hrm-app .dashboard-v2 .attendance-reference .ops-calendar-detail {
+  flex:1 1 auto;
+  height:auto;
+  max-height:none;
+  min-height:96px;
+  box-sizing:border-box;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+  margin:13px 0 0;
+  padding:11px 12px;
+  border:1px solid #e5edf7;
+  background:#f8fbff;
+  border-radius:10px;
+}
+.hrm-app .dashboard-v2 .attendance-reference .ops-calendar-detail .calendar-inline {gap:8px;flex-wrap:nowrap;}
+.hrm-app .dashboard-v2 .attendance-reference .ops-calendar-detail .calendar-inline strong {font-size:12px;color:#243c5a;}
+.hrm-app .dashboard-v2 .attendance-reference .ops-calendar-detail .row-secondary {margin:4px 0;font-size:10px;}
+.hrm-app .dashboard-v2 .attendance-reference .ops-calendar-detail .calendar-agenda {
+  gap:2px;
+  padding:5px 0;
+  border-bottom-color:#e5edf7;
+}
+.hrm-app .dashboard-v2 .attendance-reference .ops-calendar-detail .calendar-source {font-size:9px;}
+.hrm-app .dashboard-v2 .attendance-reference .ops-calendar-detail .calendar-agenda strong {font-size:11px;line-height:1.35;}
+.hrm-app .dashboard-v2 .attendance-reference .ops-calendar-detail .calendar-agenda p {
+  line-height:1.35;
+  font-size:10px;
+}
+.hrm-app .dashboard-v2 .attendance-reference .ops-calendar-detail .calendar-muted {margin:6px 0;font-size:11px;color:#7185a0;}
+.hrm-app .dashboard-v2 .attendance-reference .ops-calendar-detail .calendar-office-note {margin:5px 0;}
+.hrm-app .dashboard-v2 .attendance-reference .calendar-footer {
+  flex:0 0 auto;
+  min-height:24px;
+  padding:7px 2px 0;
+  margin:0;
+  gap:0;
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+}
+.hrm-app .dashboard-v2 .attendance-reference .calendar-footer .text-link {font-size:10px;white-space:nowrap;}
+@media(max-width:1399px){
+  .hrm-app .dashboard-v2 .attendance-reference .attendance-team-panel > .panel-heading,
+  .hrm-app .dashboard-v2 .attendance-reference .dashboard-calendar-panel > .panel-heading {gap:8px;padding-inline:12px;}
+  .hrm-app .dashboard-v2 .attendance-reference .attendance-period-filter {gap:6px;}
+  .hrm-app .dashboard-v2 .attendance-reference .attendance-date-fields input {width:102px;}
+}
+@media(max-width:1099px){
+  .hrm-app .dashboard-v2 .attendance-reference > .panel {height:auto;min-height:400px;}
+  .hrm-app .dashboard-v2 .attendance-reference .attendance-team-panel > .panel-heading,
+  .hrm-app .dashboard-v2 .attendance-reference .dashboard-calendar-panel > .panel-heading {min-height:60px;height:auto;flex-basis:auto;flex-wrap:wrap;}
+  .hrm-app .dashboard-v2 .attendance-reference .attendance-period-filter {flex-wrap:wrap;justify-content:flex-start;}
+  .hrm-app .dashboard-v2 .attendance-reference .ops-calendar-body {overflow:visible;}
+  .hrm-app .dashboard-v2 .attendance-reference .ops-calendar-grid {height:222px;}
+  .hrm-app .dashboard-v2 .attendance-reference .ops-calendar-detail {flex:none;min-height:130px;max-height:180px;}
+}
