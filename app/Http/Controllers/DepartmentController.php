@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Department;
+use App\Models\{Department, Division};
 use App\Support\MasterAudit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,7 +17,7 @@ class DepartmentController extends Controller
         return view('management.index', [
             'title' => 'Departments',
             'kind' => 'department',
-            'records' => Department::query()->orderBy('name')->paginate(20),
+            'records' => Department::query()->with('division')->orderBy('name')->paginate(20),
         ]);
     }
 
@@ -27,6 +27,7 @@ class DepartmentController extends Controller
             'title' => 'Add Department',
             'kind' => 'department',
             'record' => new Department(['is_active' => true]),
+            'divisions' => Division::where('is_active',true)->orderBy('name')->get(),
         ]);
     }
 
@@ -48,6 +49,7 @@ class DepartmentController extends Controller
             'title' => 'Edit Department',
             'kind' => 'department',
             'record' => $department,
+            'divisions' => Division::where('is_active',true)->orWhere('id',$department->division_id)->orderBy('name')->get(),
         ]);
     }
 
@@ -68,8 +70,8 @@ class DepartmentController extends Controller
     {
         DB::transaction(function () use ($department) {
             $record=Department::lockForUpdate()->findOrFail($department->id);
-            if ($record->divisions()->exists() || $record->positions()->exists()) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['delete'=>'This department still has divisions or positions. Move or delete them first, or mark it inactive.']);
+            if ($record->positions()->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['delete'=>'This department still has positions. Move them first, or mark it inactive.']);
             }
             MasterAudit::record($record,'deleted',$record->getAttributes()); $record->delete();
         });
@@ -79,6 +81,7 @@ class DepartmentController extends Controller
     private function validated(Request $request, ?Department $department = null): array
     {
         return $request->validate([
+            'division_id' => ['required','integer',Rule::exists('divisions','id')],
             'code' => [
                 'required', 'string', 'max:32', 'regex:/^[A-Z0-9_-]+$/',
                 Rule::unique('departments', 'code')->ignore($department?->id),
