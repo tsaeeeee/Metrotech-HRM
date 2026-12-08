@@ -147,7 +147,7 @@ body.hrm-app { font-size:13px; line-height:1.45; }
 .hrm-app .dashboard-v2 .attendance-reference .trend-axis {font-size:12px;}
 .hrm-app .dashboard-v2 .attendance-reference .trend-report-details {position:relative;align-self:start;min-height:18px;margin:0;}
 .hrm-app .dashboard-v2 .attendance-reference .trend-report-details > summary {font-size:10px;line-height:18px;white-space:nowrap;}
-.hrm-app .dashboard-v2 .attendance-reference .trend-report-popover {position:absolute;left:0;top:calc(100% + 5px);z-index:20;box-sizing:border-box;width:min(560px,calc(100vw - 65px));max-height:230px;overflow:auto;overscroll-behavior:contain;background:white;border:1px solid #dce6f2;border-radius:9px;padding:8px 10px;box-shadow:0 8px 22px #1a42612b;}
+.hrm-app .dashboard-v2 .attendance-reference .trend-report-popover {position:absolute;left:0;bottom:calc(100% + 5px);z-index:20;box-sizing:border-box;width:min(560px,calc(100vw - 65px));max-height:230px;overflow:auto;overscroll-behavior:contain;background:white;border:1px solid #dce6f2;border-radius:9px;padding:8px 10px;box-shadow:0 8px 22px #1a42612b;}
 .hrm-app .dashboard-v2 .attendance-reference .trend-report-popover .trend-data-scroll {max-height:150px;overflow:auto;}
 .hrm-app .dashboard-v2 .attendance-reference .trend-data-table th,
 .hrm-app .dashboard-v2 .attendance-reference .trend-data-table td {font-size:10px;padding:5px;}
