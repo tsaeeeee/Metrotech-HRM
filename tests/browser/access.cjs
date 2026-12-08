@@ -29,8 +29,28 @@ const path = require('node:path');
                 if (await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1)) throw new Error('Executive page overflow');
                 await page.screenshot({path:`storage/framework/testing/payroll-preview/${name}-${width}.png`,fullPage:true});
             }
+            // Shared Add/Edit modal works on desktop and mobile, without leaving
+            // the listing page. Native links remain usable if JS is unavailable.
+            await page.goto('file://'+path.resolve('storage/framework/testing/payroll-preview/executive-dashboard.html'));
+            await page.evaluate(() => {
+                const link=document.createElement('a');
+                link.href='file:///management/departments/create';
+                link.textContent='Add Department';
+                link.id='edit-modal-smoke-link';
+                document.querySelector('main').prepend(link);
+            });
+            await page.locator('#edit-modal-smoke-link').click();
+            const editDialog=page.locator('#metrotech-edit-dialog');
+            if (!await editDialog.isVisible()) throw new Error('Add Department did not open the shared modal');
+            if (!new URL(await page.locator('#metrotech-edit-frame').getAttribute('src')).searchParams.has('modal'))
+                throw new Error('Add/Edit iframe is missing its modal query flag');
+            const modalBox=await editDialog.boundingBox();
+            if (modalBox.x<0 || modalBox.x+modalBox.width>width+1)
+                throw new Error('Add/Edit modal overflows at '+width);
+            await editDialog.getByRole('button',{name:'Close form'}).click();
+            if (await editDialog.isVisible()) throw new Error('Add/Edit modal failed to close');
             await page.close();
         }
-        console.log('Account role and managed team controls passed on desktop and mobile.');
+        console.log('Account role, managed teams and modal forms passed on desktop and mobile.');
     } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exit(1);});
