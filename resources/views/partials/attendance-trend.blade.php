@@ -15,7 +15,7 @@
 <div class="attendance-trend" data-attendance-trend>
     <div class="attendance-trend-caption"><span class="trend-legend-dot"></span>Completed shifts</div>
     <div class="attendance-trend-plot bar-chart-scroll">
-        <svg class="attendance-trend-svg attendance-bar-svg" viewBox="0 0 {{ $width }} 250" style="min-width:{{ $width > 720 ? $width : 0 }}px" role="group" aria-labelledby="trend-title trend-description">
+        <svg class="attendance-trend-svg attendance-bar-svg" viewBox="0 0 {{ $width }} 250" style="min-width:{{ $width > 1100 ? $width : 0 }}px" role="group" aria-labelledby="trend-title trend-description">
             <title id="trend-title">Completed attendance by work date</title>
             <desc id="trend-description">Daily completed shifts across all teams, shown as bars. Future dates are not plotted. Focus or tap a bar for its count; full status counts are in Report details.</desc>
             @for($tick=0;$tick<=4;$tick++)
