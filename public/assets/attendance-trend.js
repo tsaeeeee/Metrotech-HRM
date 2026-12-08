@@ -40,7 +40,7 @@ document.querySelectorAll('[data-attendance-trend]').forEach(root => {
         point.addEventListener('click', () => { dismissed = null; show(point); });
         point.addEventListener('focus', () => {
             dismissed = null;
-            point.scrollIntoView({block:'nearest',inline:'nearest'});
+            // Native focus navigation already reveals keyboard targets; avoid moving the whole page.
             show(point);
             requestAnimationFrame(() => { if (document.activeElement === point) show(point); });
         });
