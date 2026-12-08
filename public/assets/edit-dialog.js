@@ -22,6 +22,34 @@
     const status = document.getElementById('metrotech-edit-status');
     const close = dialog.querySelector('[data-edit-dialog-close]');
     let trigger = null, active = false;
+    let resizeObserver = null, frameWindow = null, measureQueued = false;
+    function resizeToContent() {
+        if (!active || !frame.contentDocument || frame.hidden) return;
+        const doc = frame.contentDocument;
+        const main = doc.querySelector('main.main') || doc.querySelector('.main') || doc.body;
+        // The app shell can have a viewport-sized minimum; measure the actual
+        // form content instead of iframe/body scrollHeight.
+        const children = Array.from(main.children).filter(node => node instanceof HTMLElement);
+        const contentBottom = children.length
+            ? Math.max(...children.map(node => node.getBoundingClientRect().bottom))
+            : main.getBoundingClientRect().bottom;
+        const top = main.getBoundingClientRect().top;
+        const padding = parseFloat(getComputedStyle(main).paddingBottom) || 0;
+        const desired = Math.ceil(contentBottom - top + padding + 2);
+        const available = Math.max(180, Math.floor(innerHeight * .90) - 62);
+        const newHeight = Math.min(available, Math.max(170, desired));
+        dialog.style.setProperty('--mt-edit-body-height', newHeight + 'px');
+    }
+    function scheduleMeasure() {
+        if (!active || measureQueued) return;
+        measureQueued = true;
+        requestAnimationFrame(() => { measureQueued = false; resizeToContent(); });
+    }
+    function disconnectObserver() {
+        resizeObserver?.disconnect(); resizeObserver = null;
+        if (frameWindow) frameWindow.removeEventListener('resize', scheduleMeasure);
+        frameWindow = null;
+    }
 
     function eligible(path) {
         return /^\/(?:management|scheduling)\/.+\/(?:create|edit)\/?$/.test(path)
@@ -36,6 +64,7 @@
         status.textContent = 'Loading form…';
         status.hidden = false;
         frame.hidden = true;
+        dialog.style.setProperty('--mt-edit-body-height','260px');
         dialog.showModal();
         href.searchParams.set('modal','1');
         frame.src = href.href;
@@ -84,10 +113,18 @@
         if (heading?.textContent.trim()) title.textContent = heading.textContent.trim();
         status.hidden = true;
         frame.hidden = false;
+        disconnectObserver();
+        const main = doc.querySelector('main.main') || doc.querySelector('.main') || doc.body;
+        resizeObserver = new ResizeObserver(scheduleMeasure);
+        resizeObserver.observe(main);
+        frameWindow = frame.contentWindow;
+        frameWindow.addEventListener('resize',scheduleMeasure);
+        scheduleMeasure();
     });
 
     function dismiss() { if (dialog.open) dialog.close(); }
     close.addEventListener('click', dismiss);
+    window.addEventListener('resize', scheduleMeasure);
     dialog.addEventListener('click', event => {
         if (event.target === dialog) dismiss();
     });
@@ -96,6 +133,7 @@
             && event.data?.type === 'metrotech-edit-close') dismiss();
     });
     dialog.addEventListener('close', () => {
+        disconnectObserver();
         active = false;
         frame.src = 'about:blank';
         status.hidden = false;
