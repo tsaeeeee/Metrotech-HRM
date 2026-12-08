@@ -510,3 +510,12 @@ body.hrm-app { font-size:13px; line-height:1.45; }
   .hrm-app .dashboard-v2 {gap:13px;}
   .hrm-app .dashboard-v2 .dashboard-panels.attendance-reference {margin-top:3px;}
 }
+
+/* Preserve card spacing on short laptop displays without chart/calendar overflow. */
+@media(min-width:1100px) and (max-height:820px){
+  .hrm-app .dashboard-v2 .attendance-reference > .panel {height:370px;}
+  .hrm-app .dashboard-v2 .attendance-reference .ops-calendar-grid {height:154px;}
+  .hrm-app .dashboard-v2 .attendance-reference .ops-calendar-day {width:23px;height:23px;min-height:0;max-height:23px;}
+  .hrm-app .dashboard-v2 .attendance-reference .ops-empty-day {height:23px;}
+  .hrm-app .dashboard-v2 .attendance-reference .ops-calendar-detail {min-height:90px;}
+}
