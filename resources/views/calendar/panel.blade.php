@@ -1,6 +1,7 @@
 @php
     $calendarRoute = request()->routeIs('calendar.index') ? 'calendar.index' : auth()->user()->dashboardRoute();
     $calendarFilters = request()->only(['range','from','to']);
+    $compactDashboardCalendar = !request()->routeIs('calendar.index');
     $dayNotes = $personalNotes->get($selectedDate, collect());
     $dayHolidays = $holidays->get($selectedDate, collect());
     $dayStart = \Carbon\CarbonImmutable::parse($selectedDate, 'Asia/Jakarta');
@@ -42,12 +43,14 @@
         </div>
         <div class="ops-calendar-detail">
             <div class="calendar-inline"><strong>{{ $dayStart->format('D, d M Y') }}</strong><button class="button button-outline" type="button" data-open-dialog="new-calendar-note">Add Note</button></div>
-            @if(isset($calendarDaily[$selectedDate]))<p class="row-secondary">{{ $calendarDaily[$selectedDate]['scheduled'] }} shifts · {{ $calendarDaily[$selectedDate]['completed'] }} completed · {{ $calendarDaily[$selectedDate]['issues'] }} issues</p>@endif
+            @if(isset($calendarDaily[$selectedDate]) && (!$compactDashboardCalendar || $calendarDaily[$selectedDate]['scheduled'] || $calendarDaily[$selectedDate]['completed'] || $calendarDaily[$selectedDate]['issues']))
+                <p class="row-secondary">{{ $calendarDaily[$selectedDate]['scheduled'] }} shifts · {{ $calendarDaily[$selectedDate]['completed'] }} completed @if($calendarDaily[$selectedDate]['issues']) · {{ $calendarDaily[$selectedDate]['issues'] }} issues @endif</p>
+            @endif
             @foreach($dayHolidays as $holiday)
-                <div class="calendar-agenda holiday-agenda"><span class="calendar-source">{{ $holiday->kind==='joint_leave' ? 'Joint leave' : 'National holiday' }}</span><strong>{{ $holiday->name }}</strong></div>
+                <div class="calendar-agenda holiday-agenda">@unless($compactDashboardCalendar)<span class="calendar-source">{{ $holiday->kind==='joint_leave' ? 'Joint leave' : 'National holiday' }}</span>@endunless<strong>{{ $holiday->name }}</strong></div>
             @endforeach
             @foreach($dayNotes as $note)
-                <article class="calendar-agenda"><span class="calendar-source">Personal note{{ $note->google_time ? ' · Google event dates retained' : '' }}</span><strong>{{ $note->title }}</strong><p>{{ $note->content }}</p>
+                <article class="calendar-agenda">@unless($compactDashboardCalendar)<span class="calendar-source">Personal note{{ $note->google_time ? ' · Google event dates retained' : '' }}</span>@endunless<strong>{{ $note->title }}</strong><p>{{ $note->content }}</p>
                     @if($note->conflict)
                         <details class="calendar-conflict"><summary>Sync conflict — review both versions</summary>
                             <p>HRM: {{ $note->trashed() ? 'Deleted in HRM' : $note->title.' — '.$note->content }}</p>
@@ -63,7 +66,7 @@
                 </article>
             @endforeach
             @foreach($dayEvents as $event)
-                <article class="calendar-agenda"><span class="calendar-source">Google Calendar · {{ $event->all_day ? 'All day' : \Carbon\CarbonImmutable::parse($event->starts_at,'UTC')->setTimezone('Asia/Jakarta')->format('H:i') }}</span><strong>{{ $event->title }}</strong>
+                <article class="calendar-agenda"><span class="calendar-source">{{ $compactDashboardCalendar ? 'Google' : 'Google Calendar' }} · {{ $event->all_day ? 'All day' : \Carbon\CarbonImmutable::parse($event->starts_at,'UTC')->setTimezone('Asia/Jakarta')->format('H:i') }}</span><strong>{{ $event->title }}</strong>
                     @if($event->url)<a class="text-link" href="{{ $event->url }}" target="_blank" rel="noopener noreferrer">Open in Google Calendar</a>@endif
                 </article>
             @endforeach
@@ -79,11 +82,13 @@
                 </details>
             @endif
         </div>
-        <div class="ops-calendar-key"><span><i class="note"></i> My notes</span><span><i class="google"></i> Google</span><span class="holiday-key">● Holidays</span></div>
+        @unless($compactDashboardCalendar)<div class="ops-calendar-key"><span><i class="note"></i> My notes</span><span><i class="google"></i> Google</span><span class="holiday-key">● Holidays</span></div>@endunless
         <div class="calendar-footer">
+            @unless($compactDashboardCalendar)
             @if($holidayState?->synced_at)<span>Holidays updated {{ \Carbon\CarbonImmutable::parse($holidayState->synced_at)->setTimezone('Asia/Jakarta')->format('d M H:i') }}{{ $holidayState->status==='unavailable' ? ' · showing saved data' : '' }}</span>
             @else<span>Holiday dates {{ $holidayState?->status==='unavailable' ? 'not available for this year yet' : 'awaiting sync' }}.</span>@endif
-            @unless(request()->routeIs('calendar.index'))<a class="text-link" href="{{ route('calendar.index',['month'=>$month->format('Y-m'),'day'=>$selectedDate]) }}">Calendar & Google settings</a>@endunless
+            @endunless
+            @if($compactDashboardCalendar)<a class="text-link" href="{{ route('calendar.index',['month'=>$month->format('Y-m'),'day'=>$selectedDate]) }}">Open full calendar @include('partials.icon',['name'=>'arrow-right'])</a>@endif
         </div>
     </div>
     @include('calendar.note-dialog',['dialogId'=>'new-calendar-note','editingNote'=>null])
