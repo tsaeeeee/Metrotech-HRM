@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Department;
+use App\Models\{Department, Division};
 use App\Models\Position;
 use App\Models\User;
 use App\Models\Worksite;
@@ -22,16 +22,17 @@ class MasterDataTest extends TestCase
     {
         $this->actingAs($this->hr());
 
+        $division=Division::create(['name'=>'Infrastructure','is_active'=>true]);
         $this->post(route('departments.store'), [
+            'division_id' => $division->id,
             'code' => 'OPS', 'name' => 'Operations', 'is_active' => '1',
         ])->assertRedirect(route('departments.index'));
 
         $department = Department::query()->where('code', 'OPS')->firstOrFail();
         $this->assertDatabaseHas('departments', ['id' => $department->id, 'name' => 'Operations']);
 
-        $division=\App\Models\Division::create(['department_id'=>$department->id,'name'=>'Engineering']);
         $this->post(route('positions.store'), [
-            'division_id' => $division->id, 'name' => 'Network Engineer', 'is_active' => '1',
+            'department_id' => $department->id, 'name' => 'Network Engineer', 'is_active' => '1',
         ])->assertRedirect(route('positions.index'));
 
         $this->assertDatabaseHas('positions', [
@@ -63,6 +64,7 @@ class MasterDataTest extends TestCase
         ]);
 
         $this->patch(route('departments.update', $department), [
+            'division_id' => $department->division_id,
             'code' => 'EXEC', 'name' => 'Executive Corporate', 'is_active' => '0',
         ])->assertRedirect(route('departments.index'));
 
@@ -84,6 +86,7 @@ class MasterDataTest extends TestCase
         Department::query()->create(['code' => 'OPS', 'name' => 'Operations']);
 
         $this->post(route('departments.store'), [
+            'division_id' => Department::where('code','OPS')->firstOrFail()->division_id,
             'code' => 'OPS', 'name' => 'Other Name', 'is_active' => '1',
         ])->assertSessionHasErrors('code');
 
@@ -136,12 +139,11 @@ class MasterDataTest extends TestCase
             'code' => 'OLD', 'name' => 'Inactive Department', 'is_active' => false,
         ]);
 
-        $division=\App\Models\Division::create(['department_id'=>$department->id,'name'=>'Old division']);
         $this->post(route('positions.store'), [
-            'division_id' => $division->id,
+            'department_id' => $department->id,
             'name' => 'Suspended Position',
             'is_active' => '1',
-        ])->assertSessionHasErrors('division_id');
+        ])->assertSessionHasErrors('department_id');
 
         $this->assertDatabaseCount('positions', 0);
     }
