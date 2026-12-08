@@ -25,6 +25,18 @@
 
         <div class="form-grid">
             @if ($kind === 'department')
+                <div class="field field-full">
+                    <label for="division_id">Division</label>
+                    <div class="select-wrap">
+                        <select id="division_id" name="division_id" required>
+                            <option value="">Select Division</option>
+                            @foreach($divisions as $division)
+                                <option value="{{ $division->id }}" @selected((string)old('division_id',$record->division_id)===(string)$division->id)>{{ $division->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    @if($divisions->isEmpty())<span class="field-hint">Create a Division before adding a Department.</span>@endif
+                </div>
                 <div class="field">
                     <label for="code">Department Code</label>
                     <input id="code" name="code" type="text" value="{{ old('code', $record->code) }}"
@@ -37,26 +49,15 @@
                 </div>
             @elseif ($kind === 'division')
                 <div class="field">
-                    <label for="department_id">Department</label>
-                    <div class="select-wrap">
-                        <select id="department_id" name="department_id" required>
-                            <option value="">Select Department</option>
-                            @foreach($departments as $department)
-                                <option value="{{ $department->id }}" @selected((string) old('department_id', $record->department_id) === (string) $department->id)>{{ $department->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-                <div class="field">
                     <label for="name">Division Name</label>
                     <input id="name" name="name" type="text" value="{{ old('name', $record->name) }}" maxlength="120" required>
                 </div>
             @elseif ($kind === 'position')
-                <div class="field field-full"><label for="division_id">Department → Division</label>
-                    <select id="division_id" name="division_id" required><option value="">Select division</option>
-                    @foreach($divisions as $division)<option value="{{ $division->id }}" @selected((string)old('division_id',$record->division_id)===(string)$division->id)>{{ $division->department->name }} → {{ $division->name }}</option>@endforeach
+                <div class="field field-full"><label for="department_id">Division → Department</label>
+                    <select id="department_id" name="department_id" required><option value="">Select Department</option>
+                    @foreach($departments as $department)<option value="{{ $department->id }}" @selected((string)old('department_id',$record->department_id)===(string)$department->id)>{{ $department->division?->name }} → {{ $department->name }}</option>@endforeach
                     </select>
-                    @if($divisions->isEmpty())<span class="field-hint">Create an active <a href="{{ route('divisions.create') }}">Division</a> first.</span>@endif
+                    @if($departments->isEmpty())<span class="field-hint">Create an active Department under a Division first.</span>@endif
                 </div>
                 <div class="field field-full"><label for="name">Position Name</label><input id="name" name="name" value="{{ old('name',$record->name) }}" maxlength="120" required></div>
             @else
