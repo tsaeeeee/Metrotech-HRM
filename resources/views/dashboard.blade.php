@@ -78,6 +78,7 @@
                     @include('partials.attendance-trend')
                     <details class="hrm-inline-help att-chart-info trend-report-details">
                         <summary>@include('partials.icon', ['name' => 'info']) Report details</summary>
+                        <div class="trend-report-popover" role="region" aria-label="Attendance report details">
                         <div class="trend-data-scroll" role="region" aria-label="Daily attendance report" tabindex="0">
                             <table class="trend-data-table">
                                 <caption>Daily attendance · all teams</caption>
@@ -99,6 +100,7 @@
                                     @endforeach
                                 </tbody>
                             </table>
+                        </div>
                         </div>
                     </details>
                     <a class="text-link att-chart-link" href="{{ route('attendance.review') }}">Attendance records @include('partials.icon', ['name' => 'arrow-right'])</a>
