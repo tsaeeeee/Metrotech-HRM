@@ -22,9 +22,9 @@
         <table class="module-table management-table">
             <thead><tr>
                 @if ($kind === 'department')
-                    <th>Code</th><th>Department</th>
+                    <th>Code</th><th>Department</th><th>Division</th>
                 @elseif ($kind === 'position')
-                    <th>Position</th><th>Division</th><th>Department</th>
+                    <th>Position</th><th>Division</th><th>Departments</th>
                 @elseif ($kind === 'division')
                     <th>Division</th><th>Department</th>
                 @else
@@ -38,13 +38,13 @@
                     <tr>
                         @if ($kind === 'department')
                             <td class="mono">{{ $record->code }}</td>
-                            <td>{{ $record->name }}</td>
+                            <td>{{ $record->name }}</td><td>{{ $record->division?->name ?? '—' }}</td>
                         @elseif ($kind === 'position')
                             <td>{{ $record->name }}</td>
                             <td>{{ $record->division?->name ?? '—' }}</td>
                             <td>{{ $record->department?->name ?? '—' }}</td>
                         @elseif ($kind === 'division')
-                            <td>{{ $record->name }}</td><td>{{ $record->department?->name ?? '—' }}</td>
+                            <td>{{ $record->name }}</td><td>{{ $record->departments_count }}</td>
                         @else
                             <td class="mono">{{ $record->code }}</td>
                             <td>
@@ -63,7 +63,7 @@
                         @endif
                     </tr>
                 @empty
-                    <tr><td class="table-empty" colspan="{{ $kind === 'worksite' ? ($canManage ? 6 : 5) : ($canManage ? ($kind === 'position' ? 5 : 4) : ($kind === 'position' ? 4 : 3)) }}">No {{ strtolower($title) }} added yet.</td></tr>
+                    <tr><td class="table-empty" colspan="{{ $kind === 'worksite' ? ($canManage ? 6 : 5) : ($canManage ? (in_array($kind,['position','department']) ? 5 : 4) : (in_array($kind,['position','department']) ? 4 : 3)) }}">No {{ strtolower($title) }} added yet.</td></tr>
                 @endforelse
             </tbody>
         </table>
