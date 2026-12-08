@@ -9,6 +9,7 @@
         @if(!$personal)
             <a class="button {{ $history ? 'button-primary' : 'button-outline' }}" href="{{ route($taskRoute, ['tab'=>'history']) }}">History</a>
         @endif
+        <a class="button button-outline" href="{{ route('attendance.cases') }}">Attendance requests</a>
     </nav>
     <form method="GET" class="field" data-auto-submit>
         <input type="hidden" name="tab" value="{{ $history ? 'history' : 'pending' }}">
