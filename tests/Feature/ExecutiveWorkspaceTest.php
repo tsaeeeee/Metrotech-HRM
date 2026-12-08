@@ -39,8 +39,8 @@ class ExecutiveWorkspaceTest extends TestCase
         }
         $this->preview('executive-dashboard', $this->get(route('dashboard.executive'))->assertOk()->getContent());
         $review = $this->get(route('approvals.index'))->assertOk()->assertSeeText($worker['employee']->full_name)
-            ->assertSeeText('Pending tasks')->assertDontSeeText('Weekly timesheet');
-        $review->assertSee('Attendance requests')->assertDontSee('Task Review');
+            ->assertSeeText('Pending Task')->assertDontSeeText('Weekly timesheet');
+        $review->assertSeeText('Attendance Request')->assertDontSee('Task Review');
         $this->preview('executive-review', $review->getContent());
         $this->get(route('leave.index'))->assertOk()->assertDontSee('data-wf-open="leave-request"', false)
             ->assertDontSee('id="leave-request"', false)->assertDontSee('data-allowance=', false);
