@@ -126,10 +126,13 @@
     // Keep ISO submission values separate from freely editable DD/MM/YYYY inputs.
     const dateControls = new Map();
     const calendar = document.createElement('section');
-    calendar.className = 'mt-leave-calendar field-full';
+    calendar.className = 'mt-leave-calendar';
+    calendar.id = 'mt-leave-calendar';
     calendar.hidden = true;
     calendar.setAttribute('aria-label', 'Choose a date');
-    form.querySelector('#leave-to').closest('.field').after(calendar);
+    const requestDialog = form.closest('dialog');
+    requestDialog.append(calendar); // Portal outside the scrolling form: no layout shift or clipping.
+    calendar.addEventListener('click', event => event.stopPropagation());
     let current = null, month = null;
     const iso = d => [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
     const display = value => value ? value.split('-').reverse().join('/') : '';
@@ -140,8 +143,27 @@
         return Number(yyyy)>=1900 && iso(date) === yyyy+'-'+mm+'-'+dd ? iso(date) : '';
     };
     function closeCalendar(focus = false) {
-        if (current) { current.button.setAttribute('aria-expanded','false'); if (focus) current.button.focus(); }
-        current = null; calendar.hidden = true;
+        const trigger = current?.button;
+        if (trigger) trigger.setAttribute('aria-expanded','false');
+        current = null;
+        calendar.hidden = true;
+        if (focus) trigger?.focus();
+    }
+    function positionCalendar() {
+        if (!current || calendar.hidden) return;
+        const anchor = current.button.getBoundingClientRect();
+        const bounds = requestDialog.getBoundingClientRect();
+        const width = calendar.offsetWidth, height = calendar.offsetHeight;
+        const margin = 10;
+        // Stay in the modal horizontally, and flip above when the bottom has no room.
+        const left = Math.max(bounds.left + margin, Math.min(anchor.left, bounds.right - width - margin));
+        const below = anchor.bottom + 7;
+        const above = anchor.top - height - 7;
+        const top = below + height <= bounds.bottom - margin ? below
+            : above >= bounds.top + margin ? above
+            : Math.max(bounds.top + margin, Math.min(below, bounds.bottom - height - margin));
+        calendar.style.left = Math.round(left) + 'px';
+        calendar.style.top = Math.round(top) + 'px';
     }
     function renderCalendar() {
         calendar.replaceChildren();
@@ -167,6 +189,7 @@
             b.disabled=Boolean(current.input.min && value<current.input.min); grid.append(b);
         }
         calendar.append(grid);
+        positionCalendar();
     }
     for (const name of ['date_from','date_to','event_date']) {
         const input=field(name), text=document.createElement('input'), button=document.createElement('button'), wrapper=document.createElement('div');
@@ -176,6 +199,7 @@
         button.type='button'; button.className='button button-outline mt-date-trigger'; button.setAttribute('aria-label','Choose '+(name==='date_from'?'start':name==='date_to'?'end':'event')+' date'); button.setAttribute('aria-expanded','false');
         button.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>';
         input.after(wrapper); wrapper.append(text,button);
+        button.setAttribute('aria-controls', calendar.id);
         const c={input,text,button,sync(){
             const value=parse(text.value);
             text.setCustomValidity(text.value && !value ? 'Enter a valid date in DD/MM/YYYY.' : value && input.min && value<input.min ? 'Choose a date on or after the start date.' : '');
@@ -189,12 +213,21 @@
             closeCalendar(); current=c; button.setAttribute('aria-expanded','true');
             const initial=input.value ? new Date(input.value+'T12:00:00') : new Date();
             month=new Date(initial.getFullYear(),initial.getMonth(),1);
-            calendar.hidden=false;renderCalendar(); calendar.scrollIntoView({block:'nearest'});
+            calendar.hidden=false;
+            renderCalendar();
         });
     }
-    form.addEventListener('keydown',e=>{if(e.key==='Escape' && current){e.preventDefault();e.stopPropagation();closeCalendar(true);}},true);
-    form.closest('dialog').addEventListener('close',()=>closeCalendar());
-    form.addEventListener('click',e=>{if(current && !calendar.contains(e.target) && !e.target.closest('.mt-date-control'))closeCalendar();});
+    requestDialog.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && current) {
+            e.preventDefault(); e.stopPropagation(); closeCalendar(true);
+        }
+    }, true);
+    requestDialog.addEventListener('close', () => closeCalendar());
+    requestDialog.addEventListener('click', e => {
+        if (current && !calendar.contains(e.target) && !e.target.closest('.mt-date-control')) closeCalendar();
+    });
+    form.addEventListener('scroll', positionCalendar, {passive:true});
+    window.addEventListener('resize', positionCalendar, {passive:true});
 
     let controller, referenceType;
     async function update() {
