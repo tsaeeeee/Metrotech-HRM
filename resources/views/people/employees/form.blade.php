@@ -37,14 +37,14 @@
                        value="{{ old('work_email', $employee->work_email) }}" autocomplete="off" required>
             </div>
             <div class="field">
-                <label for="position_id">Department → Division → Position</label>
+                <label for="position_id">Division → Department → Position</label>
                 <div class="select-wrap">
                     <select name="position_id" id="position_id" required>
                         <option value="">Select Position</option>
                         @foreach($positions as $position)
                             <option value="{{ $position->id }}"
                                 @selected((int) old('position_id', $employee->position_id) === $position->id)>
-                                {{ $position->department?->name ?? 'Unknown Department' }} → {{ $position->division?->name ?? 'General' }} → {{ $position->name }}
+                                {{ $position->division?->name ?? 'General' }} → {{ $position->department?->name ?? 'Unknown Department' }} → {{ $position->name }}
                             </option>
                         @endforeach
                     </select>
