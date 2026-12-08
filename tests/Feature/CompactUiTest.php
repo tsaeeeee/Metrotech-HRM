@@ -80,6 +80,22 @@ class CompactUiTest extends TestCase
         $this->assertStringNotContainsString('body.hrm-app {overflow:hidden', $css);
     }
 
+    public function test_admin_add_edit_forms_have_a_shared_modal_shell_and_keep_native_form_routes(): void
+    {
+        $hr = User::factory()->create(['role' => 'hr_admin', 'is_active' => true]);
+        $this->actingAs($hr)->get(route('departments.index'))
+            ->assertOk()->assertSee('id="metrotech-edit-dialog"', false)
+            ->assertSee('assets/edit-dialog.js?v=1');
+
+        foreach (['departments','divisions','positions','worksites','employees','teams','shift-templates','shift-assignments'] as $resource) {
+            $response = $this->get(route($resource.'.create',['modal'=>1]));
+            $response->assertOk()->assertSee('embedded-form-view')
+                ->assertDontSee('id="metrotech-edit-dialog"',false)
+                ->assertSee('method="POST"',false);
+        }
+        $this->assertStringContainsString('grid-template-rows:12px 32px', file_get_contents(public_path('assets/compact.css')));
+    }
+
     public function test_mobile_navigation_keeps_semantic_summary_and_table_region_is_keyboard_accessible(): void
     {
         $hr = User::factory()->create([
