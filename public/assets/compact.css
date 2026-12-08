@@ -370,3 +370,12 @@ body.hrm-app { font-size:13px; line-height:1.45; }
   .hrm-app .dashboard-v2 .attendance-reference .ops-calendar-grid {height:222px;}
   .hrm-app .dashboard-v2 .attendance-reference .ops-calendar-detail {flex:none;min-height:130px;max-height:180px;}
 }
+
+
+/* Short laptop viewports: prevent weekday rows from overlapping while keeping note details legible. */
+@media(min-width:1100px) and (max-height:820px){
+  .hrm-app .dashboard-v2 .attendance-reference .ops-calendar-grid {height:190px;}
+  .hrm-app .dashboard-v2 .attendance-reference .ops-calendar-day {width:28px;height:28px;max-height:28px;}
+  .hrm-app .dashboard-v2 .attendance-reference .ops-empty-day {height:28px;}
+  .hrm-app .dashboard-v2 .attendance-reference .ops-calendar-detail {min-height:96px;}
+}
