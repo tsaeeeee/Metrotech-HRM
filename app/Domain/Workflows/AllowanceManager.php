@@ -26,11 +26,7 @@ final class AllowanceManager
                 foreach (['evaluation_ref','carryover_ref','advance_ref'] as $key) $refs[$key] = trim((string) ($data[$key] ?? '')) ?: null;
                 if ((int) $data['entitlement'] === 15 && !$refs['evaluation_ref']) WorkflowGuard::reject('Enter the approved annual evaluation reference for 15 days.');
                 if ($data['carryover'] > 0 && !$refs['carryover_ref']) WorkflowGuard::reject('Carryover requires written supervisor authorization for company needs.');
-                if ($allowance?->advance_ref && !$refs['advance_ref'] && LeaveRequest::where('employee_id',$employee->id)
-                    ->where('type','annual')->whereIn('status',['pending','reviewed','approved'])
-                    ->whereDate('date_from','>=',$from->toDateString())->whereDate('date_from','<=',$data['period_to'])
-                    ->whereDate('date_from','<',$employee->employment_started_on?->addYearNoOverflow()?->toDateString() ?? '9999-12-31')->exists())
-                    WorkflowGuard::reject('Recorded leave relies on the advance authorization.');
+                // Upfront annual leave no longer depends on an advance authorization.
             }
             $allowance ??= new LeaveAllowance(['employee_id'=>$employee->id,'period_from'=>$data['period_from'],'period_to'=>$data['period_to']]);
             $before = $allowance->getAttributes();
@@ -48,7 +44,7 @@ final class AllowanceManager
     {
         if ($date === $employee->employment_started_on?->toDateString()) return;
         $active = LeaveRequest::query()->where('employee_id',$employee->id)->where('type','annual')->whereIn('status',['pending','reviewed','approved']);
-        if ($active->exists() && (!$date || (clone $active)->whereDate('date_from','<',CarbonImmutable::parse($date)->addYearNoOverflow()->toDateString())->exists())) {
+        if ($active->exists() && (!$date || (clone $active)->whereDate('date_from','<',CarbonImmutable::parse($date)->toDateString())->exists())) {
             WorkflowGuard::reject('This start date would invalidate recorded annual leave. Reconcile the leave records first.');
         }
     }
