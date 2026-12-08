@@ -3,18 +3,18 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
 
 class Department extends Model
 {
-    protected $fillable = ['code', 'name', 'is_active'];
+    protected $fillable = ['division_id', 'code', 'name', 'is_active'];
 
     protected function casts(): array
     {
         return ['is_active' => 'boolean'];
     }
 
-    public function divisions(): HasMany { return $this->hasMany(Division::class); }
+    public function division(): BelongsTo { return $this->belongsTo(Division::class); }
 
     public function positions(): HasMany
     {
