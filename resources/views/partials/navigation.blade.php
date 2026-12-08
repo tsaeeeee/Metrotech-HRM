@@ -43,7 +43,7 @@
     @endif
     <a href="{{ route('approvals.index') }}" class="nav-link {{ request()->routeIs('approvals.*') ? 'current' : '' }}"
        @if(request()->routeIs('approvals.*')) aria-current="page" @endif>
-        @include('partials.icon', ['name'=>'clipboard-check']) <span>Task Review</span>
+        @include('partials.icon', ['name'=>'clipboard-check']) <span>Task</span>
         @if($pendingTasks['total'] > 0)
             <span class="nav-task-count" aria-label="{{ $pendingTasks['total'] }} pending tasks">{{ $pendingTasks['total'] }}</span>
         @endif
@@ -96,7 +96,6 @@
 <a class="nav-link {{ request()->routeIs('reports.policy') ? 'current' : '' }}" href="{{ route('reports.policy') }}">@include('partials.icon',['name'=>'layers']) <span>Monthly Report</span></a>
 @endif
 @endif
-<a class="nav-link {{ request()->routeIs('attendance.cases*') ? 'current' : '' }}" href="{{ route('attendance.cases') }}">@include('partials.icon',['name'=>'activity']) <span>Attendance Requests</span></a>
 <div class="nav-label">Scheduling</div>
 @if(in_array($role, [\App\Support\Roles::HR_ADMIN, \App\Support\Roles::EXECUTIVE], true))
     <a href="{{ route('shift-templates.index') }}" class="nav-link {{ request()->routeIs('shift-templates.*') ? 'current' : '' }}"
