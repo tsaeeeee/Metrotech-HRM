@@ -9,31 +9,32 @@
     $slot = $plotWidth / max(1,$count);
     $barWidth = min(38, $slot * .62);
     $scheduledTotal = array_sum(array_column($attendanceTrend, 'scheduled'));
-    $labelEvery = max(1, (int) ceil($count / max(6, floor($width / 90))));
+    // Limit labels to seven evenly spaced dates; a forced final label caused overlaps.
+    $labelEvery = max(1, (int) ceil($count / 7));
 @endphp
 <div class="attendance-trend" data-attendance-trend>
     <div class="attendance-trend-caption"><span class="trend-legend-dot"></span>Completed shifts</div>
     <div class="attendance-trend-plot bar-chart-scroll">
-        <svg class="attendance-trend-svg attendance-bar-svg" viewBox="0 0 {{ $width }} 302" style="min-width:{{ $width > 720 ? $width : 0 }}px" role="group" aria-labelledby="trend-title trend-description">
+        <svg class="attendance-trend-svg attendance-bar-svg" viewBox="0 0 {{ $width }} 240" style="min-width:{{ $width > 720 ? $width : 0 }}px" role="group" aria-labelledby="trend-title trend-description">
             <title id="trend-title">Completed attendance by work date</title>
             <desc id="trend-description">Daily completed shifts across all teams, shown as bars. Future dates are not plotted. Focus or tap a bar for its count; full status counts are in Report details.</desc>
             @for($tick=0;$tick<=4;$tick++)
-                @php $y=254-$tick*53; @endphp
+                @php $y=196-$tick*40; @endphp
                 <line class="trend-grid" x1="58" x2="{{ $width-38 }}" y1="{{ $y }}" y2="{{ $y }}"/>
                 <text class="trend-axis" x="40" y="{{ $y+4 }}" text-anchor="end">{{ $tick*$step }}</text>
             @endfor
             @foreach($attendanceTrend as $index=>$point)
-                @php $x=58+($index+.5)*$slot; $height=($point['completed'] ?? 0)/$ceiling*212; $y=254-$height; @endphp
-                @if($index % $labelEvery===0 || $loop->last)
-                    <text class="trend-axis" x="{{ $x }}" y="284" text-anchor="middle">{{ $point['label'] }}</text>
+                @php $x=58+($index+.5)*$slot; $height=($point['completed'] ?? 0)/$ceiling*160; $y=196-$height; @endphp
+                @if($index % $labelEvery===0)
+                    <text class="trend-axis" x="{{ $x }}" y="225" text-anchor="middle">{{ $point['label'] }}</text>
                 @endif
                 @if($point['completed']!==null)
                     <g class="trend-bar" tabindex="0" role="img" data-trend-point data-x="{{ $x }}" data-y="{{ $y }}" data-label="{{ $point['label'] }}" data-value="{{ $point['completed'] }}" data-scheduled="{{ $point['scheduled'] }}"
                        aria-label="{{ $point['label'] }}: {{ $point['completed'] }} completed, {{ $point['scheduled'] }} scheduled">
                         <title>{{ $point['label'] }}: {{ $point['completed'] }} completed / {{ $point['scheduled'] }} scheduled</title>
-                        <rect x="{{ $x-$slot/2 }}" y="42" width="{{ $slot }}" height="212" fill="transparent"/>
+                        <rect x="{{ $x-$slot/2 }}" y="36" width="{{ $slot }}" height="160" fill="transparent"/>
                         <rect class="attendance-bar" x="{{ $x-$barWidth/2 }}" y="{{ $y }}" width="{{ $barWidth }}" height="{{ $height }}" rx="3"/>
-                        @if($point['completed']===0)<line class="bar-zero" x1="{{ $x-$barWidth/2 }}" x2="{{ $x+$barWidth/2 }}" y1="254" y2="254"/>@endif
+                        @if($point['completed']===0)<line class="bar-zero" x1="{{ $x-$barWidth/2 }}" x2="{{ $x+$barWidth/2 }}" y1="196" y2="196"/>@endif
                     </g>
                 @endif
             @endforeach
