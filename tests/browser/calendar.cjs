@@ -63,6 +63,19 @@ const path = require('node:path');
                             }).map(element=>element.dataset.calendarDay);
                         });
                         if (overlaps.length) throw new Error('Calendar date wraps/overflows: '+overlaps.join(','));
+                        const stable = await days.evaluate(() => {
+                            const panel=document.querySelector('.attendance-reference .dashboard-calendar-panel');
+                            const detail=panel?.querySelector('.ops-calendar-detail');
+                            if (!panel || !detail) return true;
+                            const before=panel.getBoundingClientRect().height;
+                            const extra=document.createElement('p');
+                            extra.textContent='Long calendar note '.repeat(150);
+                            detail.append(extra);
+                            const after=panel.getBoundingClientRect().height;
+                            extra.remove();
+                            return Math.abs(before-after)<1;
+                        });
+                        if (!stable) throw new Error('Calendar detail content resized its dashboard panel');
                     }
                     if (width===1366 && await page.locator('.dashboard-panels').count()) {
                         const panels=await page.locator('.dashboard-panels').boundingBox();
