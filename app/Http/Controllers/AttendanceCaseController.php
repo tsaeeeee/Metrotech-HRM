@@ -14,6 +14,12 @@ class AttendanceCaseController extends Controller
 {
     public function index(Request $request)
     {
+        return view('attendance.cases', ['title'=>'Attendance requests', ...$this->viewData($request)]);
+    }
+
+    /** Shared scoped data for the Task Attendance Request tab and legacy direct links. */
+    public function viewData(Request $request): array
+    {
         $actor = $request->user(); $q = AttendanceCase::with(['employee','team','activities','shift']);
         WorkflowAccess::scope($q,$actor);
         $people = Employee::where('is_active',true)->whereHas('currentMembership.team',fn ($t) => $t->where('is_active',true));
@@ -23,8 +29,8 @@ class AttendanceCaseController extends Controller
         });
         $focus = $request->validate(['case'=>['nullable','integer']])['case'] ?? null;
         if ($focus) $q->whereKey($focus);
-        return view('attendance.cases',['title'=>'Attendance requests','cases'=>$q->orderByDesc('id')->paginate(20)->withQueryString(),
-            'people'=>$actor->hasRole('executive') ? collect() : $people->orderBy('full_name')->get()]);
+        return ['cases'=>$q->orderByDesc('id')->paginate(20)->withQueryString(),
+            'people'=>$actor->hasRole('executive') ? collect() : $people->orderBy('full_name')->get()];
     }
 
     public function store(Request $request)
