@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="{{ asset('assets/hrm.css') }}?v=13">
 <link rel="stylesheet" href="{{ asset('assets/calendar.css') }}?v=1">
     <link rel="stylesheet" href="{{ asset('assets/compact.css') }}?v=6">
-    <link rel="stylesheet" href="{{ asset('assets/edit-dialog.css') }}?v=1">
+    <link rel="stylesheet" href="{{ asset('assets/edit-dialog.css') }}?v=2">
 </head>
 <body class="hrm-app {{ request()->boolean('modal') ? 'embedded-form-view' : '' }}">
     <a href="#main-content" class="skip-link">Skip to content</a>
@@ -83,7 +83,7 @@
     <dialog id="metrotech-edit-dialog" class="metrotech-edit-dialog" aria-labelledby="metrotech-edit-title">
         <header class="metrotech-edit-dialog-head">
             <h2 id="metrotech-edit-title">Edit record</h2>
-            <button type="button" class="metrotech-edit-dialog-close" aria-label="Close form" data-edit-dialog-close>×</button>
+            <button type="button" class="metrotech-edit-dialog-close" aria-label="Close form" data-edit-dialog-close><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
         </header>
         <div class="metrotech-edit-dialog-body">
             <p class="metrotech-edit-status" role="status" id="metrotech-edit-status">Loading form…</p>
@@ -92,7 +92,7 @@
     </dialog>
     @endunless
     <script defer src="{{ asset('assets/app.js') }}?v=1"></script>
-    <script defer src="{{ asset('assets/edit-dialog.js') }}?v=1"></script>
+    <script defer src="{{ asset('assets/edit-dialog.js') }}?v=2"></script>
 </body>
 </html>
 
