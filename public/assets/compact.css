@@ -467,3 +467,22 @@ body.hrm-app { font-size:13px; line-height:1.45; }
   .hrm-app .dashboard-v2 .attendance-reference .ops-calendar-grid {height:178px;}
   .hrm-app .dashboard-v2 .attendance-reference .ops-calendar-detail {min-height:96px;}
 }
+
+
+/* On tablet/mobile the calendar remains a fixed card; only notes scroll.
+   This preserves predictable dimensions when long entries are expanded. */
+@media(max-width:1099px){
+  .hrm-app .dashboard-v2 .attendance-reference > .panel {height:460px;min-height:0;}
+  .hrm-app .dashboard-v2 .attendance-reference .ops-calendar-body {
+    flex:1 1 auto;
+    min-height:0;
+    overflow:hidden;
+  }
+  .hrm-app .dashboard-v2 .attendance-reference .ops-calendar-detail {
+    flex:1 1 auto;
+    height:auto;
+    min-height:110px;
+    max-height:none;
+    overflow-y:auto;
+  }
+}
