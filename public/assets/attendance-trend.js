@@ -23,6 +23,7 @@ document.querySelectorAll('[data-attendance-trend]').forEach(root => {
         const matrix = svg.getScreenCTM();
         if (!matrix) return hide();
         const screen = position.matrixTransform(matrix);
+        if (screen.x < 0 || screen.x > innerWidth || screen.y < 0 || screen.y > innerHeight) return hide();
         const bounds = {width: window.innerWidth};
         const half = tooltip.offsetWidth / 2;
         tooltip.style.left = Math.max(half + 4, Math.min(bounds.width - half - 4, screen.x)) + 'px';
@@ -43,8 +44,14 @@ document.querySelectorAll('[data-attendance-trend]').forEach(root => {
         const focused = points.find(point => point === document.activeElement);
         if (focused) show(focused); else hide();
     });
-    plot.addEventListener('scroll', hide);
-    window.addEventListener('scroll', hide, {passive: true});
+    function scroll() {
+        // Keyboard focus may scroll a bar into view after the focus event.
+        // Keep its tooltip aligned instead of immediately dismissing it.
+        const focused = points.find(point => point === document.activeElement);
+        if (focused) show(focused); else hide();
+    }
+    plot.addEventListener('scroll', scroll, {passive: true});
+    window.addEventListener('scroll', scroll, {passive: true});
     window.addEventListener('resize', () => { if (selected) show(selected); });
 });
 
