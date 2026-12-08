@@ -178,6 +178,12 @@ class PendingTasksTest extends TestCase
             $route=$user->role==='employee' ? 'tasks.index' : 'approvals.index';
             $page=$this->get(route($route))->assertOk()->assertViewHas('items',fn($items)=>$items->total()===$total);
             $this->preview('tasks-inbox-'.$user->role,$page->getContent());
+            $attendanceTab=$this->get(route($route,['tab'=>'attendance']))->assertOk()
+                ->assertSee('Attendance Request')
+                ->assertSee('No attendance requests in this view.')
+                ->assertSee('aria-label="Task sections"',false);
+            $this->preview('tasks-attendance-'.$user->role,$attendanceTab->getContent());
+            $this->get(route($route,['tab'=>'history']))->assertStatus($user->role==='employee' ? 422 : 200);
         }
     }
 
