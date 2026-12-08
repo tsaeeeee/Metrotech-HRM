@@ -10,7 +10,7 @@
 <div class="dashboard-v2">
     <section class="hero-card" aria-label="Welcome and organization summary">
         <div class="hero-copy">
-            <div class="hero-overline">METROTECH / HR MANAGEMENT</div>
+            <time class="hero-overline" datetime="{{ now('Asia/Jakarta')->toDateString() }}">{{ strtoupper(now('Asia/Jakarta')->format('l, d F Y')) }}</time>
             <h1>{{ $greeting }}, {{ $displayName }} <span class="hero-wave" aria-hidden="true">✦</span></h1>
             <div class="hero-chips">
                 @if($role === \App\Support\Roles::EMPLOYEE)
@@ -37,7 +37,6 @@
         <section aria-labelledby="snapshot-title">
             <div class="section-heading">
                 <h2 id="snapshot-title">Overview</h2>
-                <span class="section-date">{{ now('Asia/Jakarta')->format('D, d M Y') }}</span>
             </div>
             <div class="overview-grid">
                 @foreach(array_slice($overview, 0, 4) as $item)
