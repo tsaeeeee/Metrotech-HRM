@@ -22,7 +22,7 @@ class CompanyPolicyTest extends TestCase
 
     public function test_calendar_entitlement_requires_evaluation_and_no_unapproved_carryover(): void
     {
-        $s=$this->person(); $e=$s['employee']; $e->update(['employment_started_on'=>'2025-11-10']);
+        $s=$this->person(); $e=$s['employee']; $e->update(['employment_started_on'=>'2026-11-10']);
         $annual=app(AnnualLeave::class);
         $this->assertNull($annual->allowance($e,'2026-11-09'));
         $this->assertEquals(12,$annual->allowance($e,'2026-11-10')->entitlement);
