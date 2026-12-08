@@ -15,7 +15,7 @@ class ApprovalController extends Controller
         $kind=$data['kind'] ?? '';
         if ($kind) $query->where('kind',$kind);
         $summary = $tasks->summary($request->user());
-        return view('workflows.approvals.index',['title'=>$personal ? 'My Tasks' : 'Task Review',
+        return view('workflows.approvals.index',['title'=>$personal ? 'My Tasks' : 'Task',
             'items'=>$query->orderBy($history ? 'queue.updated_at' : 'tasks.updated_at')->orderBy('kind')
                 ->orderBy($history ? 'queue.id' : 'tasks.id')->paginate(25)->withQueryString(),
             'personal'=>$personal, 'history'=>$history, 'taskRoute'=>$summary['route'], 'counts'=>$summary['counts']]);
