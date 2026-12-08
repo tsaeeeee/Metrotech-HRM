@@ -41,8 +41,8 @@
         @include('partials.icon', ['name' => 'shield']) <span>User Access</span>
     </a>
     @endif
-    <a href="{{ route('approvals.index') }}" class="nav-link {{ request()->routeIs('approvals.*') ? 'current' : '' }}"
-       @if(request()->routeIs('approvals.*')) aria-current="page" @endif>
+    <a href="{{ route('approvals.index') }}" class="nav-link {{ (request()->routeIs('approvals.*') || request()->routeIs('attendance.cases*')) ? 'current' : '' }}"
+       @if(request()->routeIs('approvals.*') || request()->routeIs('attendance.cases*')) aria-current="page" @endif>
         @include('partials.icon', ['name'=>'clipboard-check']) <span>Task</span>
         @if($pendingTasks['total'] > 0)
             <span class="nav-task-count" aria-label="{{ $pendingTasks['total'] }} pending tasks">{{ $pendingTasks['total'] }}</span>
@@ -58,7 +58,7 @@
 @if(in_array($role, [\App\Support\Roles::EMPLOYEE, \App\Support\Roles::TEAM_LEAD], true))
     <div class="nav-label">My Workspace</div>
     @if($role === \App\Support\Roles::EMPLOYEE)
-    <a href="{{ route('tasks.index') }}" class="nav-link {{ request()->routeIs('tasks.index') ? 'current' : '' }}" @if(request()->routeIs('tasks.index')) aria-current="page" @endif>
+    <a href="{{ route('tasks.index') }}" class="nav-link {{ (request()->routeIs('tasks.index') || request()->routeIs('attendance.cases*')) ? 'current' : '' }}" @if(request()->routeIs('tasks.index') || request()->routeIs('attendance.cases*')) aria-current="page" @endif>
         @include('partials.icon', ['name'=>'shield']) <span>My Tasks</span>
         @if($pendingTasks['total'] > 0)
             <span class="nav-task-count" aria-label="{{ $pendingTasks['total'] }} pending tasks">{{ $pendingTasks['total'] }}</span>
