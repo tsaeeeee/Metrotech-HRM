@@ -26,7 +26,7 @@ final class LeavePolicy
     public static function rule(string $type): array
     {
         $rule = self::RULES[$type];
-        if ($type === 'annual' && config('company_policy.enabled')) $rule['rule'] = '12 working days after 12 continuous months; 15 with an approved evaluation. January–December. Apply at least 7 calendar days in advance.';
+        if ($type === 'annual') $rule['rule'] = 'Company benefit: 12 working days upfront from employment start, per calendar year.' . (config('company_policy.enabled') ? ' 15 with an approved evaluation. Apply at least 7 calendar days in advance.' : '');
         return $rule;
     }
     public static function validate(array $data): void
