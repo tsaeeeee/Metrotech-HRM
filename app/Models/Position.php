@@ -17,13 +17,12 @@ class Position extends Model
     protected static function booted(): void
     {
         static::saving(function (Position $position) {
-            // Legacy importers create positions by department. Keep them in General.
-            if (!$position->division_id) {
-                $position->division_id = Division::firstOrCreate(
-                    ['department_id'=>$position->department_id,'name'=>'General'], ['is_active'=>true]
-                )->id;
+            // Preserve legacy imports by department while storing the canonical
+            // Division > Department > Position relationship consistently.
+            if (!$position->department_id) {
+                throw new \InvalidArgumentException('A position must be assigned to a department.');
             }
-            $position->department_id = Division::findOrFail($position->division_id)->department_id;
+            $position->division_id = Department::findOrFail($position->department_id)->division_id;
         });
     }
 
