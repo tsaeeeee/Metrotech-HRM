@@ -115,12 +115,12 @@ HR/TL dapat meminta rest-day work untuk anggota tim sesuai hak akses. Koreksi ja
 ### Annual leave dan allowance
 
 - Tanggal mulai bekerja diperlukan agar kelayakan dapat dihitung.
-- Pada mode baru, aplikasi menyediakan baseline 12 hari kerja setelah 12 bulan, untuk periode Januari–Desember. Peningkatan menjadi 15 memerlukan reference evaluasi yang diisi HR.
+- Dalam kedua mode approval, aplikasi menyediakan baseline 12 hari kerja sejak tanggal mulai bekerja, tanpa menunggu 12 bulan, untuk periode Januari–Desember. Saldo yang sudah disetel HR tetap dipertahankan. Pada mode aturan perusahaan, peningkatan menjadi 15 memerlukan reference evaluasi yang diisi HR.
 - Pengajuan annual leave baru pada mode ini harus paling lambat 7 hari kalender sebelum mulai.
 - Saldo tersedia memperhitungkan cuti approved, saldo awal yang terpakai, dan pengajuan Pending/Reviewed yang sudah mencadangkan hari.
 - Roster tanggal yang dipilih harus lengkap: shift, OFF atau ONCALL. Kalender libur nasional tidak otomatis mengubah seluruh roster menjadi OFF.
 - Periode allowance lama yang berbeda tidak dikonversi diam-diam. HR harus merekonsiliasi periode/saldo.
-- Pengajuan lintas periode allowance perlu dipecah. Carryover dan pengecualian sebelum 12 bulan memerlukan pencatatan otorisasi sesuai pengaturan aplikasi.
+- Pengajuan lintas periode allowance perlu dipecah. Carryover tetap mengikuti pengaturan aplikasi; tidak ada lagi syarat otorisasi untuk penggunaan annual leave dalam 12 bulan pertama.
 - Sick leave tidak diperlakukan sebagai kuota tahunan 12 hari. Durasi kasus dikonfirmasi saat review. Jenis cuti peristiwa menggunakan allowance per peristiwa; jangan mengganti tanggal peristiwa untuk menghindari limit.
 
 ### Membatalkan cuti
