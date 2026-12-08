@@ -6,16 +6,16 @@
     'use strict';
     const dialog = document.getElementById('metrotech-edit-dialog');
 
-    // Escape inside a nested browsing context does not reach the parent dialog.
-    if (!dialog) {
-        if (window.parent !== window && new URLSearchParams(location.search).get('modal') === '1') {
-            document.addEventListener('keydown', event => {
-                if (event.key === 'Escape' && !event.defaultPrevented)
-                    window.parent.postMessage({type:'metrotech-edit-close'}, location.origin);
-            });
-        }
+    // Escape inside an iframe never reaches the parent dialog, including
+    // after Laravel redirects back with field validation errors.
+    if (window.parent !== window && window.frameElement?.id === 'metrotech-edit-frame') {
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && !event.defaultPrevented)
+                window.parent.postMessage({type:'metrotech-edit-close'}, location.origin);
+        });
         return;
     }
+    if (!dialog) return;
 
     const frame = document.getElementById('metrotech-edit-frame');
     const title = document.getElementById('metrotech-edit-title');
