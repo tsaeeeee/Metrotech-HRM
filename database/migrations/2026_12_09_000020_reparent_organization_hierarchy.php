@@ -71,7 +71,7 @@ return new class extends Migration
                     $newDepartmentId = DB::table('departments')->insertGetId([
                         'division_id' => $division->id,
                         'code' => 'MIG'.str_pad((string) $division->id, 8, '0', STR_PAD_LEFT),
-                        'name' => mb_substr($department->name, 0, 85).' ('.$name.')',
+                        'name' => mb_substr($department->name, 0, 95).' ('.$division->id.')',
                         'is_active' => $department->is_active,
                         'created_at' => now(), 'updated_at' => now(),
                     ]);
@@ -96,6 +96,11 @@ return new class extends Migration
         }
         Schema::table('divisions', function (Blueprint $table): void {
             $table->unique('name', 'divisions_top_level_name_unique');
+        });
+        // Positions are now unique within their Department, not Division.
+        Schema::table('positions', function (Blueprint $table): void {
+            $table->dropUnique(['division_id','name']);
+            $table->unique(['department_id','name']);
         });
     }
 
