@@ -219,7 +219,7 @@
         if (!field('date_from').value || !field('date_to').value || field('date_to').value < field('date_from').value || (rule.event && !field('event_date').value)) {
             preview.hidden = true; preview.textContent = ''; return;
         }
-        preview.textContent = 'Checking entitlement…'; submit.disabled = true;
+        preview.hidden = Boolean(form.querySelector('.message.error')); preview.textContent = 'Checking entitlement…'; submit.disabled = true;
         controller = new AbortController(); const signal = controller.signal;
         const timeout = setTimeout(() => controller?.signal === signal && controller.abort(), 12000);
         const url = new URL(form.dataset.preview, document.baseURI);
@@ -228,6 +228,7 @@
             const response = await fetch(url, {headers: {'Accept': 'application/json'}, credentials: 'same-origin', signal});
             const data = await response.json(); if (signal.aborted) return;
             submit.disabled = false;
+            preview.hidden = !response.ok && Boolean(form.querySelector('.message.error'));
             preview.textContent = response.ok
                 ? data.requires_confirmation ? `${data.days} ${data.unit} days requested · Duration will be confirmed during review; no fixed statutory quota.`
                     : `${data.days} ${data.unit} days · ${data.available} available · ${data.available - data.days} after this request${annual ? '' : ' for this event'}`
