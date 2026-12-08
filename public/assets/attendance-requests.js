@@ -26,5 +26,14 @@
             section.querySelectorAll('input').forEach(input => { input.disabled = !visible; input.required = visible && input.type !== 'checkbox'; });
         });
     }
+    const upload = form.querySelector('[data-file-upload]');
+    const file = upload?.querySelector('input[type=file]');
+    const filename = upload?.querySelector('[data-file-name]');
+    file?.addEventListener('change', () => {
+        const chosen = file.files?.[0];
+        filename.textContent = chosen ? chosen.name : 'No file chosen';
+        filename.title = chosen?.name || '';
+        upload.classList.toggle('has-file', Boolean(chosen));
+    });
     kind.addEventListener('change',update); employee.addEventListener('change',update); update();
 })();
