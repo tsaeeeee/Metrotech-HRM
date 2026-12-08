@@ -132,7 +132,7 @@
     calendar.setAttribute('aria-label', 'Choose a date');
     const requestDialog = form.closest('dialog');
     requestDialog.append(calendar); // Portal outside the scrolling form: no layout shift or clipping.
-    calendar.addEventListener('click', event => event.stopPropagation());
+    // One delegated handler survives month changes without re-registering day listeners.
     let current = null, month = null;
     const iso = d => [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
     const display = value => value ? value.split('-').reverse().join('/') : '';
@@ -168,14 +168,14 @@
     function renderCalendar() {
         calendar.replaceChildren();
         const button = (label, action, cls = 'button button-outline') => {
-            const b = document.createElement('button'); b.type='button'; b.className=cls; b.textContent=label; b.addEventListener('click',action); return b;
+            const b = document.createElement('button'); b.type='button'; b.className=cls; b.textContent=label; b.dataset.calendarAction=action; return b;
         };
         const head = document.createElement('div'); head.className='mt-calendar-head';
         const title = document.createElement('strong');
         title.textContent=month.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
-        const previous = button('‹',()=>{month.setMonth(month.getMonth()-1);renderCalendar();});
+        const previous = button('‹','previous');
         previous.setAttribute('aria-label','Previous month');
-        const next = button('›',()=>{month.setMonth(month.getMonth()+1);renderCalendar();});
+        const next = button('›','next');
         next.setAttribute('aria-label','Next month');
         head.append(previous,title,next); calendar.append(head);
         const grid = document.createElement('div'); grid.className='mt-calendar-grid';
@@ -184,13 +184,28 @@
         for(let n=0;n<offset;n++) grid.append(document.createElement('span'));
         for(let day=1;day<=days;day++) {
             const value=iso(new Date(month.getFullYear(),month.getMonth(),day));
-            const b=button(String(day),()=>{const c=current;c.text.value=display(value);c.sync();closeCalendar(true);},'mt-calendar-day');
+            const b=button(String(day),'select','mt-calendar-day');
+            b.dataset.date=value;
             b.setAttribute('aria-label',display(value)); b.setAttribute('aria-pressed',String(value===current.input.value));
             b.disabled=Boolean(current.input.min && value<current.input.min); grid.append(b);
         }
         calendar.append(grid);
         positionCalendar();
     }
+    calendar.addEventListener('click', event => {
+        event.stopPropagation();
+        const target = event.target.closest('button[data-calendar-action]');
+        if (!target || !current) return;
+        if (target.dataset.calendarAction === 'select') {
+            const control = current;
+            control.text.value = display(target.dataset.date);
+            control.sync();
+            closeCalendar(true);
+        } else {
+            month.setMonth(month.getMonth() + (target.dataset.calendarAction === 'next' ? 1 : -1));
+            renderCalendar();
+        }
+    });
     for (const name of ['date_from','date_to','event_date']) {
         const input=field(name), text=document.createElement('input'), button=document.createElement('button'), wrapper=document.createElement('div');
         wrapper.className='mt-date-control'; text.type='text'; text.id=input.id; text.placeholder='DD/MM/YYYY';
