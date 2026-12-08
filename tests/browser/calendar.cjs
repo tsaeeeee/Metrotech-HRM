@@ -27,6 +27,13 @@ const path = require('node:path');
                     }
                     await page.keyboard.press('Escape');
                     if (await page.locator('.trend-tooltip').isVisible()) throw new Error('Tooltip did not dismiss');
+                    // Pending focus animation/scroll events must not reopen an explicitly dismissed tooltip.
+                    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+                    if (await page.locator('.trend-tooltip').isVisible()) throw new Error('Tooltip reopened after Escape');
+                    if (await bars.count() > 1) {
+                        await page.keyboard.press('ArrowRight');
+                        await page.locator('.trend-tooltip').waitFor({state:'visible',timeout:2000});
+                    }
                 } else {
                     await page.locator('[data-open-dialog]').first().click();
                     const dialog=page.locator('dialog[open]');
