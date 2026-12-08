@@ -379,3 +379,82 @@ body.hrm-app { font-size:13px; line-height:1.45; }
   .hrm-app .dashboard-v2 .attendance-reference .ops-empty-day {height:28px;}
   .hrm-app .dashboard-v2 .attendance-reference .ops-calendar-detail {min-height:96px;}
 }
+
+
+/* Unified header-row height for period / start / end controls. */
+.hrm-app .dashboard-v2 .attendance-reference .attendance-period-filter {
+  display:flex;
+  align-items:flex-end;
+  justify-content:flex-end;
+  flex-wrap:nowrap;
+  gap:8px;
+  margin-left:auto;
+}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-period-control,
+.hrm-app .dashboard-v2 .attendance-reference .attendance-date-fields label {
+  display:grid;
+  grid-template-rows:12px 32px;
+  gap:4px;
+  align-items:end;
+  margin:0;
+  min-width:0;
+  line-height:1;
+}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-period-control {width:128px;flex:0 0 128px;position:relative;}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-period-control > label,
+.hrm-app .dashboard-v2 .attendance-reference .attendance-date-fields label {
+  color:#6b7e96;
+  font-size:10px;
+  font-weight:600;
+}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-period-control > label {grid-row:1;}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-period-control > .mt-select-anchor,
+.hrm-app .dashboard-v2 .attendance-reference .attendance-period-control > select:not(.mt-select-native) {
+  grid-row:2;
+  width:128px;
+  min-width:0;
+  height:32px;
+  align-self:end;
+}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-period-control .mt-select-button {
+  height:32px!important;
+  min-height:32px!important;
+  width:100%!important;
+  padding:4px 9px;
+  box-sizing:border-box;
+  border-radius:8px;
+  border:1px solid #dce5f0;
+  background:#f8fafc;
+  font-size:11px;
+}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-date-fields {
+  display:flex;
+  flex:0 0 auto;
+  gap:8px;
+  align-items:flex-end;
+  flex-wrap:nowrap;
+}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-date-fields label {
+  grid-template-rows:12px 32px;
+}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-date-fields input {
+  grid-row:2;
+  box-sizing:border-box;
+  width:116px;
+  min-width:0;
+  height:32px;
+  min-height:32px;
+  margin:0;
+  padding:4px 7px;
+  line-height:24px;
+  border-radius:8px;
+  border:1px solid #dce5f0;
+  background:#fff;
+  font-size:11px;
+}
+@media(min-width:1100px) and (max-width:1399px){
+  .hrm-app .dashboard-v2 .attendance-reference .attendance-date-fields input {width:106px;}
+}
+@media(max-width:1099px){
+  .hrm-app .dashboard-v2 .attendance-reference .attendance-period-filter {justify-content:flex-start;flex-wrap:wrap;margin-left:0;}
+}
