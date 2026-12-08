@@ -7,12 +7,12 @@
 </a>
 @if(in_array($role, [\App\Support\Roles::HR_ADMIN, \App\Support\Roles::EXECUTIVE], true))
     <div class="nav-label">Organization</div>
+    <a href="{{ route('divisions.index') }}" class="nav-link {{ request()->routeIs('divisions.*') ? 'current' : '' }}" @if(request()->routeIs('divisions.*')) aria-current="page" @endif>
+        @include('partials.icon', ['name'=>'division']) <span>Divisions</span>
+    </a>
     <a href="{{ route('departments.index') }}" class="nav-link {{ request()->routeIs('departments.*') ? 'current' : '' }}"
        @if(request()->routeIs('departments.*')) aria-current="page" @endif>
         @include('partials.icon', ['name' => 'layers']) <span>Departments</span>
-    </a>
-    <a href="{{ route('divisions.index') }}" class="nav-link {{ request()->routeIs('divisions.*') ? 'current' : '' }}" @if(request()->routeIs('divisions.*')) aria-current="page" @endif>
-        @include('partials.icon', ['name'=>'division']) <span>Divisions</span>
     </a>
     <a href="{{ route('positions.index') }}" class="nav-link {{ request()->routeIs('positions.*') ? 'current' : '' }}"
        @if(request()->routeIs('positions.*')) aria-current="page" @endif>
