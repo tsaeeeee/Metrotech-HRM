@@ -1,18 +1,19 @@
 @extends('layouts.app')
 @section('content')
-<link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=3">
+<link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=7">
 <header class="page-header"><h1>{{ $title }}</h1></header>
 @include('workflows.alerts')
-<div class="wf-toolbar">
-    <nav class="wf-actions" aria-label="Task inbox views">
-        <a class="button {{ !$history ? 'button-primary' : 'button-outline' }}" href="{{ route($taskRoute) }}">Pending tasks · {{ array_sum($counts) }}</a>
+<div class="wf-toolbar wf-task-toolbar">
+    <nav class="wf-actions wf-task-tabs" aria-label="Task sections">
+        <a class="button {{ $tab==='pending' ? 'button-primary' : 'button-outline' }}" href="{{ route($taskRoute) }}" @if($tab==='pending') aria-current="page" @endif>Pending Task · {{ array_sum($counts) }}</a>
+        <a class="button {{ $tab==='attendance' ? 'button-primary' : 'button-outline' }}" href="{{ route($taskRoute, ['tab'=>'attendance']) }}" @if($tab==='attendance') aria-current="page" @endif>Attendance Request</a>
         @if(!$personal)
-            <a class="button {{ $history ? 'button-primary' : 'button-outline' }}" href="{{ route($taskRoute, ['tab'=>'history']) }}">History</a>
+            <a class="button {{ $history ? 'button-primary' : 'button-outline' }}" href="{{ route($taskRoute, ['tab'=>'history']) }}" @if($history) aria-current="page" @endif>History</a>
         @endif
-        <a class="button button-outline" href="{{ route('attendance.cases') }}">Attendance requests</a>
     </nav>
+    @if($tab !== 'attendance')
     <form method="GET" class="field" data-auto-submit>
-        <input type="hidden" name="tab" value="{{ $history ? 'history' : 'pending' }}">
+        <input type="hidden" name="tab" value="{{ $tab }}">
         <label for="approval-kind" class="visually-hidden">Task type</label>
         <select id="approval-kind" name="kind">
             <option value="">All tasks</option>
@@ -24,7 +25,12 @@
         </select>
         <noscript><button class="button button-outline">View</button></noscript>
     </form>
+    @endif
 </div>
+@if($tab === 'attendance')
+    @include('attendance.requests-content')
+    <script defer src="{{ asset('assets/attendance-requests.js') }}?v=2"></script>
+@else
 <section class="panel"><div class="table-scroll" tabindex="0" aria-label="Task requests">
 <table class="module-table management-table"><thead><tr><th>Employee</th><th>Task</th><th>Period</th><th>Status</th><th></th></tr></thead><tbody>
 @forelse($items as $item)
@@ -32,7 +38,7 @@
         $start = $item->kind === 'payroll' ? \Carbon\CarbonImmutable::createFromFormat('!Y-m', $item->starts) : \Carbon\CarbonImmutable::parse($item->starts);
         $end = in_array($item->kind,['attendance','leave']) ? \Carbon\CarbonImmutable::parse($item->ends) : $start->addDays(6);
         $url = match ($item->kind) {
-            'attendance' => route('attendance.cases',['case'=>$item->id]),
+            'attendance' => route($taskRoute,['tab'=>'attendance','case'=>$item->id]),
             'leave' => route('leave.show', $item->id),
             'payroll' => route('payroll.show', $item->id),
         };
@@ -52,4 +58,5 @@
 @endforelse
 </tbody></table></div></section>
 <div class="wf-pagination">{{ $items->links() }}</div>
+@endif
 @endsection
