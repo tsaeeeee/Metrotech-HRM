@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('content')
-<link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=6">
 <header class="page-header page-header-actions"><h1>Leave</h1><div class="wf-actions">
 <button type="button" class="button button-outline" data-wf-open="leave-policy">Leave policy</button>
 @if($employees->isNotEmpty())<button type="button" class="button button-primary" data-wf-open="leave-request">Request leave</button>@endif
@@ -101,5 +101,5 @@
 <div class="wf-policy-body" tabindex="0" aria-label="Leave policy list"><table class="wf-policy-table"><thead><tr><th>Leave</th><th>Entitlement / basis</th></tr></thead><tbody>@foreach(\App\Domain\Workflows\LeavePolicy::RULES as $key=>$rule)<tr><td>{{ \App\Models\LeaveRequest::TYPES[$key] }}</td><td>{{ \App\Domain\Workflows\LeavePolicy::rule($key)['rule'] }}<span class="row-secondary">{{ $rule['basis'] }}</span></td></tr>@endforeach</tbody></table>
 <p class="wf-rule">Statutory references are minimum rights, not caps on better company benefits. HR verifies event dates, supporting documents and company terms. Annual periods and carryover follow company policy.</p>
 <p class="wf-policy-sources"><a href="https://jdih.kemnaker.go.id/asset/data_puu/2023UU06_Naker.pdf" target="_blank" rel="noopener">UU 6/2023</a> · <a href="https://jdih.kemnaker.go.id/asset/data_puu/peraturan_file_13.pdf" target="_blank" rel="noopener">UU 13/2003</a> · <a href="https://peraturan.bpk.go.id/Download/349268/UU%20Nomor%204%20Tahun%202024.pdf" target="_blank" rel="noopener">UU 4/2024</a></p></div></dialog>
-<script defer src="{{ asset('assets/leave.js') }}?v=6"></script>
+<script defer src="{{ asset('assets/leave.js') }}?v=7"></script>
 @endsection
