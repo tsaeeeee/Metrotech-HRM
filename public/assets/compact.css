@@ -179,7 +179,7 @@ body.hrm-app { font-size:13px; line-height:1.45; }
 }
 @media(max-width:1099px) {
   .hrm-app .dashboard-v2 .attendance-reference > .panel {height:auto;min-height:340px;}
-  .hrm-app .dashboard-v2 .attendance-reference .attendance-trend-svg {height:auto;min-width:720px!important;}
+  .hrm-app .dashboard-v2 .attendance-reference .attendance-trend-svg {height:auto;min-width:720px;}
 }
 @media(max-width:760px){
   .hrm-app .dashboard-v2 .pending-task-card {height:auto;flex-wrap:wrap;}
