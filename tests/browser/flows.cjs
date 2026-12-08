@@ -67,7 +67,7 @@ const assert = require('node:assert/strict');
             assert(await request.isVisible(),'Attendance request opens');
             const picker=request.locator('[data-file-upload]');
             assert(await picker.locator('.mt-file-upload-trigger').isVisible(),'Metrotech custom upload button displayed');
-            assert(!await request.locator('[name=document]').isVisible(),'Native file chooser is visually hidden');
+            assert.equal(await request.locator('[name=document]').evaluate(element => getComputedStyle(element).opacity),'0','Native file chooser is visually hidden');
             await request.locator('[name=document]').setInputFiles({name:'proof.png',mimeType:'image/png',buffer:Buffer.from('test proof')});
             assert.equal((await picker.locator('[data-file-name]').textContent()).trim(),'proof.png','Selected filename is visible');
             if (role==='employee') {
