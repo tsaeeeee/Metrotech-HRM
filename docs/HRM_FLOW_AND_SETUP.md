@@ -33,9 +33,9 @@ Payroll selalu menggunakan **HR/Admin → Executive → HR/Admin**, terpisah dar
 
 ## 3. Urutan setup awal oleh HR/Admin
 
-1. **Departments:** buat Department, misalnya Operations.
-2. **Divisions:** pilih Department, lalu buat Division, misalnya Infrastructure.
-3. **Positions:** pilih Department → Division, lalu buat jabatan, misalnya Engineer.
+1. **Divisions:** buat Division paling atas, misalnya Infrastructure.
+2. **Departments:** pilih Division, lalu buat Department, misalnya Operations.
+3. **Positions:** pilih Division → Department, lalu buat jabatan, misalnya Engineer.
 4. **Worksites:** isi lokasi, zona waktu dan geofence. Periksa titik peta terhadap lokasi sebenarnya.
 5. **Teams:** buat kelompok operasional dan pilih kebijakan Shift atau Mobile. Kebijakan tidak bebas diganti setelah tim digunakan.
 6. **Employees:** isi nama, NIK unik, email kerja unik, tanggal mulai bekerja, Position dan Team aktif.
@@ -47,9 +47,9 @@ Payroll selalu menggunakan **HR/Admin → Executive → HR/Admin**, terpisah dar
 
 ### Organisasi lama setelah upgrade
 
-Position yang sudah ada ditempatkan pada Division **General** di Department yang sama. ID Position dan relasi employee tetap dipertahankan. HR dapat mengganti nama General atau memindahkan Position ke Division yang sesuai.
+Migration Update-3.8 membalik struktur menjadi **Division → Department → Position** tanpa mengganti ID Position maupun Employee. Department lama dengan beberapa Division dibagi menjadi unit Department terpisah pada setiap Division, dengan penamaan migration yang dapat ditinjau HR. Division lama bernama General menggunakan nama Department sebelumnya agar tidak muncul sebagai General tanpa konteks. Periksa kembali hasil mapping setelah deployment.
 
-Tombol Delete tersedia untuk data organisasi yang belum dipakai. Department yang masih memiliki Division/Position, Division yang masih memiliki Position, dan Position yang masih digunakan employee tidak dapat dihapus. Pindahkan keterkaitan terlebih dahulu atau nonaktifkan datanya. Penghapusan yang diizinkan masuk audit log.
+Tombol Delete tersedia untuk data organisasi yang belum dipakai. Division yang masih memiliki Department/Position, Department yang masih memiliki Position, dan Position yang masih digunakan employee tidak dapat dihapus. Pindahkan keterkaitan terlebih dahulu atau nonaktifkan datanya. Penghapusan yang diizinkan masuk audit log.
 
 ## 4. Siapa melakukan apa?
 
@@ -171,7 +171,7 @@ Status delivery `uncertain` perlu diperiksa sebelum retry agar penerima tidak me
 
 Gunakan data uji terpisah dan nonaktifkan pengiriman email nyata selama simulasi.
 
-1. HR memperlihatkan satu Department → Division → Position, satu employee, satu team dan dua approver berbeda.
+1. HR memperlihatkan satu Division → Department → Position, satu employee, satu team dan dua approver berbeda.
 2. HR membuat jadwal. Employee menunjukkan Clock In/Out dan Attendance Records.
 3. Employee mengajukan satu attendance correction; tunjukkan perpindahan badge TL → GL dan perubahan effective minutes setelah approval.
 4. Employee mengajukan Sick leave dengan lampiran, TL review, GL approve. Perlihatkan status dan dampak pada jadwal.
