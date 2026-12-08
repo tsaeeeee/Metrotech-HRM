@@ -24,17 +24,26 @@ return new class extends Migration
 
         $legacyDepartments = DB::table('departments')->orderBy('id')->get();
         $legacyDivisions = DB::table('divisions')->orderBy('id')->get();
+        // Move existing names to deterministic temporary labels first, so a
+        // renamed "General" cannot collide with a sibling still holding that
+        // name during the transition.
+        foreach ($legacyDivisions as $legacyDivision) {
+            DB::table('divisions')->where('id',$legacyDivision->id)
+                ->update(['name'=>'__HRM_MIG_'.$legacyDivision->id]);
+        }
         $usedNames = [];
 
         $uniqueDivisionName = function (string $name, string $suffix) use (&$usedNames): string {
             $base = trim($name) ?: 'General';
             $candidate = mb_substr($base, 0, 120);
             if (isset($usedNames[mb_strtolower($candidate)])) {
-                $candidate = mb_substr($base, 0, 105).' ('.$suffix.')';
+                $tail = ' ('.$suffix.')';
+                $candidate = mb_substr($base, 0, 120-mb_strlen($tail)).$tail;
             }
             $counter = 1;
             while (isset($usedNames[mb_strtolower($candidate)])) {
-                $candidate = mb_substr($base, 0, 98).' ('.$suffix.'-'.$counter++.')';
+                $tail = ' ('.$suffix.'-'.$counter++.')';
+                $candidate = mb_substr($base, 0, 120-mb_strlen($tail)).$tail;
             }
             $usedNames[mb_strtolower($candidate)] = true;
             return $candidate;
