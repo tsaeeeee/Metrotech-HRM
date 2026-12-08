@@ -109,10 +109,10 @@ class EmployeeController extends Controller
             'title' => $title,
             'employee' => $employee,
             'positions' => Position::query()
-                ->with(['department','division'])->where('is_active', true)->whereHas('division',fn ($q) => $q->where('is_active',true))
+                ->with(['department.division','division'])->where('is_active', true)->whereHas('division',fn ($q) => $q->where('is_active',true))
                 ->whereHas('department', fn ($q) => $q->where('is_active', true))
                 ->when($employee->position_id, fn ($q) => $q->orWhere('id', $employee->position_id))
-                ->get()->sortBy(fn ($p) => $p->department->name.' '.$p->division?->name.' '.$p->name),
+                ->get()->sortBy(fn ($p) => $p->division?->name.' '.$p->department?->name.' '.$p->name),
             'teams' => Team::query()
                 ->where('is_active', true)
                 ->when($employee->exists, function ($q) use ($employee): void {
