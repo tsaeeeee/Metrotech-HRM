@@ -9,9 +9,17 @@
     // Escape inside an iframe never reaches the parent dialog, including
     // after Laravel redirects back with field validation errors.
     if (window.parent !== window && window.frameElement?.id === 'metrotech-edit-frame') {
+        const dismiss = () => window.parent.postMessage({type:'metrotech-edit-close'}, location.origin);
         document.addEventListener('keydown', event => {
-            if (event.key === 'Escape' && !event.defaultPrevented)
-                window.parent.postMessage({type:'metrotech-edit-close'}, location.origin);
+            if (event.key === 'Escape' && !event.defaultPrevented) dismiss();
+        });
+        document.addEventListener('click', event => {
+            const link = event.target.closest('a');
+            if (link && (link.classList.contains('back-link') ||
+                (link.classList.contains('button-outline') && link.textContent.trim() === 'Cancel'))) {
+                event.preventDefault();
+                dismiss();
+            }
         });
         return;
     }
