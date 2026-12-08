@@ -7,8 +7,8 @@ use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
 
 class Division extends Model
 {
-    protected $fillable = ['department_id','name','is_active'];
+    protected $fillable = ['name','is_active'];
     protected function casts(): array { return ['is_active'=>'boolean']; }
-    public function department(): BelongsTo { return $this->belongsTo(Department::class); }
+    public function departments(): HasMany { return $this->hasMany(Department::class); }
     public function positions(): HasMany { return $this->hasMany(Position::class); }
 }
