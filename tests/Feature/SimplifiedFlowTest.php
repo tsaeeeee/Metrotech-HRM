@@ -38,15 +38,18 @@ class SimplifiedFlowTest extends TestCase
         $this->assertDatabaseCount('weekly_timesheets',1);
     }
     public function test_correction_two_stage_approval_preserves_raw_punches_in_both_policy_modes(): void {
+        Storage::fake('local');
         foreach ([false,true] as $i=>$policy) {
             config(['company_policy.enabled'=>$policy]);
             $s=$this->person($i+1); $other=$this->person($i+10);
             $final=$this->role('executive'); $s['team']->update(['group_leader_id'=>$final->id]);
             $session=$this->attendance($this->shift($s),420);
             $raw=AttendancePunch::where('attendance_session_id',$session->id)->get()->map->getAttributes()->all();
-            $this->actingAs($s['user'])->post(route('attendance.cases.store'),$this->correction($s))->assertSessionHasNoErrors();
+            $this->actingAs($s['user'])->post(route('attendance.cases.store'),[...$this->correction($s),'document'=>UploadedFile::fake()->image('work-log.png')])->assertSessionHasNoErrors();
             $case=AttendanceCase::where('employee_id',$s['employee']->id)->sole();
             $this->assertSame(1,app(PendingTasks::class)->summary($s['lead'])['counts']['attendance']);
+            $this->actingAs($final)->get(route('attendance.cases.document',$case))->assertOk();
+            $this->actingAs($other['user'])->get(route('attendance.cases.document',$case))->assertForbidden();
             $this->actingAs($final)->post(route('attendance.cases.decide',$case),['action'=>'approve'])->assertForbidden();
             $this->actingAs($other['lead'])->post(route('attendance.cases.decide',$case),['action'=>'review'])->assertForbidden();
             $this->actingAs($s['user'])->post(route('attendance.cases.decide',$case),['action'=>'review'])->assertForbidden();
@@ -127,6 +130,7 @@ class SimplifiedFlowTest extends TestCase
                 if (!is_dir($dir)) mkdir($dir,0700,true);
                 $html=preg_replace_callback('~<link rel="stylesheet" href="[^"]*/assets/([^"?]+)(?:\?[^" ]*)?">~',fn($m)=>'<style>'.file_get_contents(public_path('assets/'.$m[1])).'</style>',$page->getContent());
                 $html=preg_replace_callback('~<script defer src="[^"]*/assets/([^"?]+)(?:\?[^" ]*)?"></script>~',fn($m)=>'<script>'.file_get_contents(public_path('assets/'.$m[1])).'</script>',$html);
+                $html=preg_replace('~https?://[^\" ]+/assets/metrotech-logo.png~','data:image/png;base64,'.base64_encode(file_get_contents(public_path('assets/metrotech-logo.png'))),$html);
                 file_put_contents($dir.'/flow-'.$name.'-'.$actor->role.'.html',$html);
             }
         }

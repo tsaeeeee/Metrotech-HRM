@@ -27,10 +27,10 @@
 @forelse($cases as $case)
 <section class="panel wf-history"><h2>{{ \App\Models\AttendanceCase::KINDS[$case->kind] }} · {{ $case->work_date->format('d M Y') }}</h2>
 <p>{{ $case->employee->full_name }} · {{ $case->team->name }} · {{ ucfirst($case->status) }}{{ $case->emergency ? ' · Emergency' : '' }}</p><p>{{ $case->reason }}</p>
-@if($case->document_path && (auth()->user()->hasRole('hr_admin') || \App\Domain\Workflows\WorkflowAccess::own(auth()->user(),$case->employee_id) || \App\Domain\Workflows\WorkflowAccess::review(auth()->user(),$case->employee_id,$case->team_id) || \App\Domain\Workflows\WorkflowAccess::groupTeams(auth()->user())->whereKey($case->team_id)->exists()))
+@if($case->document_path && \App\Domain\Workflows\WorkflowAccess::view(auth()->user(),$case->employee_id,$case->team_id))
 <a href="{{ route('attendance.cases.document',$case) }}">Download supporting document</a>@endif
 @if($case->claimed_in)<p>Reported clock in: {{ $case->claimed_in->timezone($case->shift_assignment_id ? ($case->shift?->timezone ?? 'Asia/Jakarta') : 'Asia/Jakarta')->format('d M H:i T') }}</p>@endif
-@if($case->claimed_out)<p>Reported checkout: {{ $case->claimed_out->timezone('Asia/Jakarta')->format('d M H:i') }} WIB · {{ $case->unpaid_break_minutes }} unpaid break min</p>@endif
+@if($case->claimed_out)<p>Reported checkout: {{ $case->claimed_out->timezone($case->shift?->timezone ?? 'Asia/Jakarta')->format('d M H:i T') }} · {{ $case->unpaid_break_minutes }} unpaid break min</p>@endif
 @if($case->decision_note)<p>{{ $case->decision_note }}</p>@endif
 @php
 $first=$case->status==='pending' && \App\Domain\Workflows\WorkflowAccess::review(auth()->user(),$case->employee_id,$case->team_id);

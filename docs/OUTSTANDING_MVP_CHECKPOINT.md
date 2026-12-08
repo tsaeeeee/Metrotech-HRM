@@ -1,5 +1,8 @@
 # Metrotech HRM — OUTSTANDING CHECKPOINT / MVP v1
 
+> Historical implementation notes. Weekly Timesheets are retired as of the 8 December 2026 update. Use [HRM flow and setup](HRM_FLOW_AND_SETUP.md) for current menus and approvals.
+
+
 **Tanggal baseline:** 2026-10-19  
 **Source of truth:** development branch `feature/hrm-v1-foundation`  
 **MVP scope LOCKED:** Batch 1 → Batch 2 → Batch 3. No recruitment, performance, payroll, asset or helpdesk expansion until these three pass end-to-end acceptance.

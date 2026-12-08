@@ -1,5 +1,8 @@
 # Batch 3 + 4 — Weekly timesheets, leave and scheduling
 
+> Historical implementation notes. Weekly Timesheets are retired as of the 8 December 2026 update. Use [HRM flow and setup](HRM_FLOW_AND_SETUP.md) for current menus and approvals.
+
+
 Implementation: 22 October 2026. Batch 5 (payroll, payslips, bank transfers) remains deferred.
 
 ## Delivered behavior

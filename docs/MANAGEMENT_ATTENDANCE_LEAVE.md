@@ -1,5 +1,7 @@
 # Attendance and leave policy — management review
 
+Current operational guide: [HRM flow and setup](HRM_FLOW_AND_SETUP.md). Weekly Timesheets are retired.
+
 This is an opt-in implementation of the internal draft marked effective 1 November 2026. Installing it does not switch on the rules, backdate decisions, regenerate October demo records or send payroll email. No biometric matching or payroll formulas were added.
 
 ## Configure in staging
@@ -25,7 +27,7 @@ This is an opt-in implementation of the internal draft marked effective 1 Novemb
 ## Limits
 
 - Selfie evidence remains the current identity mechanism; face recognition is deferred.
-- Device GPS uncertainty can exceed 30 m indoors. Do not relax the perimeter to compensate; record an evidence incident and verify the timesheet. Technical failures alone do not establish absence.
-- For a missed shift with no raw punch, the evidence incident records the decision; any time adjustment belongs to the existing weekly correction flow. Approved time corrections and raw punches remain distinguishable.
+- Device GPS uncertainty can exceed 30 m indoors. Do not relax the perimeter to compensate; record an evidence incident and review the attendance evidence. Technical failures alone do not establish absence.
+- For a missed shift with no raw punch, the evidence incident records the decision; the incident does not create worked hours. Attendance requests can correct a completed session or resolve a missing checkout; creating a manual session without a Clock In is not supported. Approved time corrections and raw punches remain distinguishable.
 - The monthly report is available in the app; it is not a scheduled Founder email. It is operational information, not a payroll reconciliation or determination of statutory benefits. Management remains responsible for classifying emergencies and written exceptions.
 - Run the existing full Laravel suite and the UAT cases above on the staged release. Switch the flag off to stop applying the policy; retain migrations and audit records. Do not use a destructive reset or migrate rollback as a toggle.

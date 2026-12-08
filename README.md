@@ -2,7 +2,7 @@
 
 Internal HR management platform for PT Metro Tech Global.
 
-**Status:** independent Laravel 13 development POC. Authentication, four role dashboards, Organization master data, Worksite registry, Employee Directory, Team policies/membership history, Shift Templates, weekly Shift Roster, and a consistent Metrotech UI are implemented. Employee account provisioning, GPS attendance, timesheets and payroll are **not implemented yet**.
+**Current guide:** [HRM setup and approval flow](docs/HRM_FLOW_AND_SETUP.md). The app includes employee access, attendance, leave, Payroll, personal calendar and dashboards. Weekly Timesheet submissions are retired; attendance exceptions use Attendance requests. Organization follows Department → Division → Position.
 
 ## Branch policy
 - `main`: safe repository landing branch, historical scaffolding.

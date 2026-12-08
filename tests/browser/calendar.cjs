@@ -16,7 +16,11 @@ const path = require('node:path');
                 if (kind==='bars') {
                     const bars=page.locator('[data-trend-point]');
                     if (!await bars.count()) throw new Error('No bars');
+                    const plot=page.locator('.attendance-trend-plot');
+                    const before=await plot.boundingBox();
                     await bars.first().focus();
+                    const after=await plot.boundingBox();
+                    if (Math.abs(before.width-after.width)>1 || Math.abs(before.height-after.height)>1) throw new Error('Inspecting a bar changes the chart size');
                     if (!await page.locator('.trend-tooltip').isVisible()) throw new Error('Keyboard tooltip missing');
                     await page.keyboard.press('Escape');
                     if (await page.locator('.trend-tooltip').isVisible()) throw new Error('Tooltip did not dismiss');

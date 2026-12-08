@@ -53,5 +53,5 @@ exit(1);
 "${compose[@]}" up -d --no-build --no-deps --force-recreate payroll-worker calendar-scheduler
 trap - ERR
 "${compose[@]}" ps app payroll-worker calendar-scheduler
-echo 'HRM deployed with the patched PHP baseline. Run the role/PWA checks in docs/BATCH3_4_TIMESHEETS_LEAVE.md and Payroll checks in docs/BATCH5_PAYROLL.md.'
+echo 'HRM deployed with the patched PHP baseline. Run the role/flow checks in docs/HRM_FLOW_AND_SETUP.md and Payroll checks in docs/BATCH5_PAYROLL.md.'
 

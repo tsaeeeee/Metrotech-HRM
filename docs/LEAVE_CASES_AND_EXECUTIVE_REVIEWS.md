@@ -1,5 +1,8 @@
 # Leave cases and executive reviews
 
+> Historical implementation notes. Weekly Timesheets are retired as of the 8 December 2026 update. Use [HRM flow and setup](HRM_FLOW_AND_SETUP.md) for current menus and approvals.
+
+
 Implemented 23 October 2026. Additive follow-up to batches 3–4. The next module is named **Payroll**; it is not part of this deployment.
 
 ## Leave

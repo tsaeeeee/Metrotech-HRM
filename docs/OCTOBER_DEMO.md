@@ -1,5 +1,8 @@
 # October 2026 presentation reset
 
+> Historical implementation notes. Weekly Timesheets are retired as of the 8 December 2026 update. Use [HRM flow and setup](HRM_FLOW_AND_SETUP.md) for current menus and approvals.
+
+
 Run `bash deploy/demo-reset.sh --execute` from the HRM repository on
 `feature/hrm-v1-foundation`. This is a destructive, repeatable demo reset, not an
 incremental import. It builds the new image first, previews affected records,

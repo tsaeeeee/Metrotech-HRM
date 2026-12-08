@@ -14,7 +14,7 @@ class AttendanceCaseController extends Controller
 {
     public function index(Request $request)
     {
-        $actor = $request->user(); $q = AttendanceCase::with(['employee','team','activities']);
+        $actor = $request->user(); $q = AttendanceCase::with(['employee','team','activities','shift']);
         WorkflowAccess::scope($q,$actor);
         $people = Employee::where('is_active',true)->whereHas('currentMembership.team',fn ($t) => $t->where('is_active',true));
         if (!$actor->hasRole('hr_admin')) $people->where(function ($q) use ($actor) {
@@ -169,8 +169,7 @@ class AttendanceCaseController extends Controller
     public function document(Request $request, AttendanceCase $case)
     {
         $actor=$request->user();
-        abort_unless($actor->hasRole('hr_admin') || WorkflowAccess::own($actor,$case->employee_id)
-            || WorkflowAccess::review($actor,$case->employee_id,$case->team_id) || WorkflowAccess::groupTeams($actor)->whereKey($case->team_id)->exists(),403);
+        abort_unless(WorkflowAccess::view($actor,$case->employee_id,$case->team_id),403);
         return PrivateDocument::download($case->document_path);
     }
 

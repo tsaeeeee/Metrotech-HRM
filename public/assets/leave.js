@@ -66,6 +66,7 @@
             const url = new URL(allowance.dataset.lookup, document.baseURI);
             ['employee_id', 'type', 'event_date', 'period_from'].forEach(name => {if (field(name).value) url.searchParams.set(name, field(name).value);});
             allowance.querySelector('[type=submit]').disabled = true;
+            const timeout = setTimeout(() => lookup?.signal === signal && lookup.abort(), 12000);
             let loaded = false;
             try {
                 const response = await fetch(url, {headers: {'Accept': 'application/json'}, signal});
@@ -74,10 +75,11 @@
                 if (!signal.aborted && data.allowance) set(data.allowance);
                 if (!signal.aborted) { layout(); showOpening(false); loaded = true; }
             } catch (e) {
-                if (e.name !== 'AbortError') { feedback.textContent = 'Unable to load existing allowance. Close and reopen this form before saving.'; feedback.hidden = false; }
+                if (lookup?.signal === signal) { feedback.textContent = 'Unable to load existing allowance. Close and reopen this form before saving.'; feedback.hidden = false; }
                 return;
             } finally {
-                if (!signal.aborted) allowance.querySelector('[type=submit]').disabled = !loaded;
+                clearTimeout(timeout);
+                if (lookup?.signal === signal) allowance.querySelector('[type=submit]').disabled = !loaded;
             }
         }
         function open(data) {
@@ -142,6 +144,7 @@
         }
         preview.textContent = 'Checking entitlement…'; submit.disabled = true;
         controller = new AbortController(); const signal = controller.signal;
+        const timeout = setTimeout(() => controller?.signal === signal && controller.abort(), 12000);
         const url = new URL(form.dataset.preview, document.baseURI);
         ['employee_id', 'type', 'date_from', 'date_to', 'event_date'].forEach(name => {if (field(name).value && !field(name).disabled) url.searchParams.set(name, field(name).value);});
         try {
@@ -152,7 +155,12 @@
                 ? data.requires_confirmation ? `${data.days} ${data.unit} days requested · Duration will be confirmed during review; no fixed statutory quota.`
                     : `${data.days} ${data.unit} days · ${data.available} available · ${data.available - data.days} after this request${annual ? '' : ' for this event'}`
                 : Object.values(data.errors || {}).flat().join(' ') || 'Unable to check entitlement. You can submit to validate the request again.';
-        } catch (e) {if (e.name !== 'AbortError') { submit.disabled = false; preview.textContent = 'Unable to check entitlement. Submission will validate the request again.'; }}
+        } catch (e) {
+            if (controller?.signal === signal) preview.textContent = 'Unable to check entitlement. Submission will validate the request again.';
+        } finally {
+            clearTimeout(timeout);
+            if (controller?.signal === signal) submit.disabled = false;
+        }
     }
     ['employee_id', 'type', 'date_from', 'date_to', 'event_date'].forEach(name => field(name).addEventListener('change', update));
     update();

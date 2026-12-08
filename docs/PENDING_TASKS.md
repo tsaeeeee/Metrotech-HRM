@@ -1,5 +1,8 @@
 # Pending tasks
 
+> Historical implementation notes. Weekly Timesheets are retired as of the 8 December 2026 update. Use [HRM flow and setup](HRM_FLOW_AND_SETUP.md) for current menus and approvals.
+
+
 Each dashboard contains one My Tasks card. Its count matches the Task Review badge
 in desktop and mobile navigation. Employees use My Tasks instead of the review inbox.
 Counts refresh on each page request and are independent of month and list filters.
