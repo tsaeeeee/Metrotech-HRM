@@ -99,7 +99,8 @@ class AttendanceCaseController extends Controller
             if ($path) \Illuminate\Support\Facades\Storage::disk('local')->delete($path);
             throw $ex;
         }
-        return to_route('attendance.cases')->with('success','Attendance request submitted.');
+        return to_route($actor->hasRole('employee') ? 'tasks.index' : 'approvals.index', ['tab'=>'attendance'])
+            ->with('success','Attendance request submitted.');
     }
 
     public function decide(Request $request, AttendanceCase $case)
