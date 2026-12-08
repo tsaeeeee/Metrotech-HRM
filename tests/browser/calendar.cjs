@@ -3,8 +3,8 @@ const path = require('node:path');
 (async () => {
     const browser = await chromium.launch({channel:'chrome',headless:true});
     try {
-        for (const width of [1440,390,320]) {
-            const page = await browser.newPage({viewport:{width,height:900}});
+        for (const [width,height] of [[1440,900],[1366,768],[390,900],[320,900]]) {
+            const page = await browser.newPage({viewport:{width,height}});
             const errors=[]; page.on('pageerror',e=>errors.push(e.message));
             for (const kind of ['page','bars','passwords']) {
                 await page.goto('file://'+path.resolve(`storage/framework/testing/payroll-preview/calendar-${kind}.html`));
@@ -33,6 +33,40 @@ const path = require('node:path');
                     if (await bars.count() > 1) {
                         await page.keyboard.press('ArrowRight');
                         await page.locator('.trend-tooltip').waitFor({state:'visible',timeout:2000});
+                    }
+                    const labels = await page.locator('.attendance-trend-svg text.trend-axis[y="225"]').evaluateAll(els => els.map(el => {
+                        const rect = el.getBoundingClientRect();
+                        return {left:rect.left,right:rect.right, text:el.textContent};
+                    }));
+                    for (let i=1;i<labels.length;i++) {
+                        if (labels[i].left < labels[i-1].right - 1) throw new Error('Chart dates overlap: '+JSON.stringify([labels[i-1],labels[i]]));
+                    }
+                    const report = page.locator('.trend-report-details');
+                    if (await report.count()) {
+                        const panel = page.locator('.attendance-team-panel');
+                        const original = await panel.boundingBox();
+                        await report.locator('summary').click();
+                        if (!await page.locator('.trend-report-popover').isVisible()) throw new Error('Report popover is missing');
+                        const expanded = await panel.boundingBox();
+                        if (Math.abs(original.height-expanded.height)>1) throw new Error('Opening report details resizes dashboard chart panel');
+                        await report.locator('summary').click();
+                    }
+                    const days = page.locator('.attendance-reference .ops-calendar-day');
+                    if (await days.count()) {
+                        const overlaps = await days.evaluateAll(elements => {
+                            const grid = elements[0].closest('.ops-calendar-grid').getBoundingClientRect();
+                            return elements.filter(element => {
+                                const box=element.getBoundingClientRect(), text=element.querySelector('span');
+                                return box.left < grid.left-1 || box.right > grid.right+1
+                                    || getComputedStyle(text).whiteSpace !== 'nowrap'
+                                    || text.scrollHeight > text.clientHeight+2;
+                            }).map(element=>element.dataset.calendarDay);
+                        });
+                        if (overlaps.length) throw new Error('Calendar date wraps/overflows: '+overlaps.join(','));
+                    }
+                    if (width===1366 && await page.locator('.dashboard-panels').count()) {
+                        const panels=await page.locator('.dashboard-panels').boundingBox();
+                        if (panels.y+panels.height>height+8) throw new Error('Dashboard panels extend below laptop fold: '+(panels.y+panels.height));
                     }
                 } else {
                     await page.locator('[data-open-dialog]').first().click();
