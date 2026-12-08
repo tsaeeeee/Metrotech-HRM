@@ -183,7 +183,8 @@ class PendingTasksTest extends TestCase
                 ->assertSee('No attendance requests in this view.')
                 ->assertSee('aria-label="Task sections"',false);
             $this->preview('tasks-attendance-'.$user->role,$attendanceTab->getContent());
-            $this->get(route($route,['tab'=>'history']))->assertStatus($user->role==='employee' ? 422 : 200);
+            if ($user->role==='employee') $this->getJson(route($route,['tab'=>'history']))->assertUnprocessable();
+            else $this->get(route($route,['tab'=>'history']))->assertOk();
         }
     }
 
