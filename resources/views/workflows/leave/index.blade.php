@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('content')
-<link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=4">
+<link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=5">
 <header class="page-header page-header-actions"><h1>Leave</h1><div class="wf-actions">
 <button type="button" class="button button-outline" data-wf-open="leave-policy">Leave policy</button>
 @if($employees->isNotEmpty())<button type="button" class="button button-primary" data-wf-open="leave-request">Request leave</button>@endif
@@ -24,16 +24,15 @@
 @forelse($balances as $balance)
 @php
     $person = $balance['employee']; $allowance = $balance['allowance']; $usage = $balance['usage'];
-    $eligibleOn = $person->employment_started_on?->addYearNoOverflow();
-    $advanced = config('company_policy.enabled') && $allowance?->advance_ref && $person->employment_started_on?->toDateString() <= $balanceDate;
-    $ready = $eligibleOn && ($eligibleOn->toDateString() <= $balanceDate || $advanced) && $allowance && (!$usage['unknown'] || $allowance->legacy_reviewed);
+    $eligibleOn = $person->employment_started_on;
+    $ready = $eligibleOn && $eligibleOn->toDateString() <= $balanceDate && $allowance && (!$usage['unknown'] || $allowance->legacy_reviewed);
     $edit = ['type'=>'annual','event_date'=>'','employee_id'=>$person->id,'version'=>$allowance?->version ?? 0,'period_from'=>$allowance?->period_from->toDateString() ?? '',
         'period_to'=>$allowance?->period_to->toDateString() ?? '', 'entitlement'=>$allowance?->entitlement ?? 12,'carryover'=>$allowance?->carryover ?? 0,
         'opening_used'=>$allowance?->opening_used ?? 0,'legacy_reviewed'=>$allowance?->legacy_reviewed ?? false,'advance_ref'=>$allowance?->advance_ref, 'evaluation_ref'=>$allowance?->evaluation_ref, 'carryover_ref'=>$allowance?->carryover_ref, 'reconcile_required'=>($usage['unknown'] ?? 0) > 0];
 @endphp
 <tr><td><div class="wf-person"><strong>{{ $person->full_name }}</strong><span class="row-secondary">NIK {{ $person->employee_number }}</span></div></td>
 <td><div class="wf-person">@if($allowance)<span>{{ $allowance->period_from->format('d M Y') }} – {{ $allowance->period_to->format('d M Y') }}</span>@else<span class="row-secondary">Not configured</span>@endif
-@if(!$eligibleOn)<span class="wf-warning">Employment date needed</span>@elseif($advanced)<span class="row-secondary">Advance authorized</span>@elseif($eligibleOn->toDateString() > $balanceDate)<span class="row-secondary">Eligible {{ $eligibleOn->format('d M Y') }}</span>@elseif($usage && $usage['unknown'] && !$allowance->legacy_reviewed)<span class="wf-warning">Reconcile earlier leave</span>@endif</div></td>
+@if(!$eligibleOn)<span class="wf-warning">Employment date needed</span>@elseif($eligibleOn->toDateString() > $balanceDate)<span class="row-secondary">Eligible {{ $eligibleOn->format('d M Y') }}</span>@elseif($usage && $usage['unknown'] && !$allowance->legacy_reviewed)<span class="wf-warning">Reconcile earlier leave</span>@endif</div></td>
 <td>{{ $usage ? $usage['total'] : '—' }}@if($allowance?->carryover)<span class="row-secondary">incl. {{ $allowance->carryover }} carried</span>@endif</td>
 <td>{{ $usage ? $usage['used'] : '—' }}</td><td>{{ $usage ? $usage['pending'] : '—' }}</td><td><strong>{{ $ready ? $usage['available'] : '—' }}</strong></td>
 @if(auth()->user()->hasRole('hr_admin'))<td><button type="button" class="button button-outline" data-allowance="{{ json_encode($edit) }}">{{ $allowance ? 'Edit balance' : 'Set allowance' }}</button></td>@endif</tr>
@@ -56,10 +55,9 @@
 <div class="form-grid">
 <div class="field field-full"><label for="leave-employee">Employee</label><select id="leave-employee" name="employee_id" required>@foreach($employees as $employee)<option value="{{ $employee->id }}" @selected((int) old('employee_id') === $employee->id)>{{ $employee->full_name }} · {{ $employee->employee_number }}</option>@endforeach</select></div>
 <div class="field field-full"><label for="leave-type">Type of leave</label><select id="leave-type" name="type" required>@foreach(\App\Models\LeaveRequest::TYPES as $key=>$label)<option value="{{ $key }}" data-rule="{{ json_encode(\App\Domain\Workflows\LeavePolicy::rule($key)) }}" @selected(old('type','annual') === $key)>{{ $label }}</option>@endforeach</select></div>
-<details class="wf-inline-help field-full"><summary>View policy</summary><p class="wf-rule" id="leave-rule"></p></details>
 <div class="field field-full" data-event-field><label for="leave-event">Event / case date</label><input id="leave-event" type="date" name="event_date" value="{{ old('event_date') }}"><span class="wf-rule">Use the same event date for split requests.</span></div>
 <div class="field"><label for="leave-from">From</label><input id="leave-from" type="date" name="date_from" value="{{ old('date_from') }}" required></div>
-<div class="field"><label for="leave-to">Through</label><input id="leave-to" type="date" name="date_to" value="{{ old('date_to') }}" required></div>
+<div class="field"><label for="leave-to">To</label><input id="leave-to" type="date" name="date_to" value="{{ old('date_to') }}" required></div>
 <p class="wf-balance-preview field-full" id="leave-preview" role="status" hidden></p>
 <div class="field field-full"><label for="leave-reason">Reason</label><textarea id="leave-reason" name="reason" rows="3" required minlength="3" maxlength="2000">{{ old('reason') }}</textarea></div>
 <label class="field field-full" for="leave-document"><span id="leave-document-label">Supporting document (optional)</span><input id="leave-document" type="file" name="document" accept="application/pdf,image/jpeg,image/png"><small>Choose a PDF, JPEG or PNG · up to 5 MB. Visible only to you and authorized reviewers.</small></label>
@@ -84,7 +82,7 @@
 @if(config('company_policy.enabled'))
 <div class="field field-full" data-annual-only><label for="evaluation_ref">Evaluation reference · required for 15 days</label><input id="evaluation_ref" name="evaluation_ref" maxlength="255" value="{{ old('evaluation_ref') }}"></div>
 <div class="field field-full" data-annual-only><label for="carryover_ref">Written supervisor approval · required for carryover</label><input id="carryover_ref" name="carryover_ref" maxlength="255" value="{{ old('carryover_ref') }}"></div>
-<div class="field field-full" data-annual-only><label for="advance_ref">Written advance authorization · only for early eligibility</label><input id="advance_ref" name="advance_ref" maxlength="255" value="{{ old('advance_ref') }}"></div>
+<input type="hidden" id="advance_ref" name="advance_ref" value="{{ old('advance_ref') }}">
 @endif
 <details id="allowance-opening" class="wf-form-extra field-full" @if(old('_form') === 'allowance' && (old('carryover') || old('opening_used') || old('legacy_reviewed') || $errors->any())) open @endif>
 <summary>Opening balance adjustments</summary>
@@ -103,5 +101,5 @@
 <div class="wf-policy-body" tabindex="0" aria-label="Leave policy list"><table class="wf-policy-table"><thead><tr><th>Leave</th><th>Entitlement / basis</th></tr></thead><tbody>@foreach(\App\Domain\Workflows\LeavePolicy::RULES as $key=>$rule)<tr><td>{{ \App\Models\LeaveRequest::TYPES[$key] }}</td><td>{{ \App\Domain\Workflows\LeavePolicy::rule($key)['rule'] }}<span class="row-secondary">{{ $rule['basis'] }}</span></td></tr>@endforeach</tbody></table>
 <p class="wf-rule">Statutory references are minimum rights, not caps on better company benefits. HR verifies event dates, supporting documents and company terms. Annual periods and carryover follow company policy.</p>
 <p class="wf-policy-sources"><a href="https://jdih.kemnaker.go.id/asset/data_puu/2023UU06_Naker.pdf" target="_blank" rel="noopener">UU 6/2023</a> · <a href="https://jdih.kemnaker.go.id/asset/data_puu/peraturan_file_13.pdf" target="_blank" rel="noopener">UU 13/2003</a> · <a href="https://peraturan.bpk.go.id/Download/349268/UU%20Nomor%204%20Tahun%202024.pdf" target="_blank" rel="noopener">UU 4/2024</a></p></div></dialog>
-<script defer src="{{ asset('assets/leave.js') }}?v=5"></script>
+<script defer src="{{ asset('assets/leave.js') }}?v=6"></script>
 @endsection
