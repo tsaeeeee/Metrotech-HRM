@@ -35,7 +35,7 @@
     <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table">
         <table class="module-table management-table">
             <thead><tr>
-                <th>Employee ID</th><th>Employee</th><th>Department</th><th>Position</th><th>Team</th><th>Status</th>
+                <th>Employee ID</th><th>Employee</th><th>Division / Department</th><th>Position</th><th>Team</th><th>Status</th>
                 @if($canManage)<th class="col-action">Action</th>@endif
             </tr></thead>
             <tbody>
@@ -46,7 +46,7 @@
                         <strong>{{ $employee->full_name }}</strong>
                         <div class="row-secondary">{{ $employee->work_email }}</div>
                     </td>
-                    <td>{{ $employee->position?->department?->name ?? '—' }} · {{ $employee->position?->division?->name ?? '—' }}</td>
+                    <td>{{ $employee->position?->division?->name ?? '—' }} → {{ $employee->position?->department?->name ?? '—' }}</td>
                     <td>{{ $employee->position?->name ?? '—' }}</td>
                     <td>
                         {{ $employee->currentMembership?->team?->name ?? 'Unassigned' }}
