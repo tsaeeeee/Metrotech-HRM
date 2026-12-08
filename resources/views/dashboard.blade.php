@@ -59,13 +59,15 @@
                     <h2 id="attendance-chart-title">Attendance Report</h2>
                     <form class="attendance-period-filter" data-date-filter action="{{ route($isHr ? 'dashboard.hr' : 'dashboard.executive') }}" method="GET">
                         <input type="hidden" name="month" value="{{ $month->format('Y-m') }}">
-                        <label class="visually-hidden" for="attendance-range">Attendance period</label>
-                        <select id="attendance-range" name="range" data-range-select>
-                            <option value="today" @selected($period === 'today')>Today</option>
-                            <option value="week" @selected($period === 'week')>Last 7 days</option>
-                            <option value="month" @selected($period === 'month')>Selected month</option>
-                            <option value="custom" @selected($period === 'custom')>Custom dates</option>
-                        </select>
+                        <div class="attendance-period-control">
+                            <label for="attendance-range">Period</label>
+                            <select id="attendance-range" name="range" data-range-select>
+                                <option value="today" @selected($period === 'today')>Today</option>
+                                <option value="week" @selected($period === 'week')>Last 7 days</option>
+                                <option value="month" @selected($period === 'month')>Selected month</option>
+                                <option value="custom" @selected($period === 'custom')>Custom dates</option>
+                            </select>
+                        </div>
                         <div class="attendance-date-fields" data-custom-dates @if($period !== 'custom') hidden @endif>
                             <label>From<input type="date" name="from" value="{{ $chartFrom?->toDateString() ?? now('Asia/Jakarta')->subDays(6)->toDateString() }}" data-range-date></label>
                             <label>To<input type="date" name="to" value="{{ $chartTo?->toDateString() ?? now('Asia/Jakarta')->toDateString() }}" data-range-date></label>
