@@ -174,12 +174,12 @@ body.hrm-app { font-size:13px; line-height:1.45; }
    .hrm-app .topbar {min-height:54px;}
   .hrm-app .topbar-inner {min-height:54px;padding:6px 16px;}
   .hrm-app .dashboard-v2 .dashboard-insights.attendance-reference {grid-template-columns:minmax(0,1.6fr) minmax(330px,1fr);gap:10px;}
-  .hrm-app .dashboard-v2 .attendance-reference .attendance-trend-svg {min-width:0!important;width:100%;height:auto;aspect-ratio:auto;}
-  .hrm-app .dashboard-v2 .attendance-reference .bar-chart-scroll {overflow-x:hidden;}
+  .hrm-app .dashboard-v2 .attendance-reference .attendance-trend-svg {width:100%;height:auto;aspect-ratio:auto;}
+  .hrm-app .dashboard-v2 .attendance-reference .bar-chart-scroll {overflow-x:auto;overflow-y:visible;}
 }
 @media(max-width:1099px) {
   .hrm-app .dashboard-v2 .attendance-reference > .panel {height:auto;min-height:340px;}
-  .hrm-app .dashboard-v2 .attendance-reference .attendance-trend-svg {height:auto;}
+  .hrm-app .dashboard-v2 .attendance-reference .attendance-trend-svg {height:auto;min-width:720px!important;}
 }
 @media(max-width:760px){
   .hrm-app .dashboard-v2 .pending-task-card {height:auto;flex-wrap:wrap;}
