@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Division;
+use App\Models\Department;
 use App\Models\Position;
 use App\Support\MasterAudit;
 use Illuminate\Http\RedirectResponse;
@@ -28,7 +28,7 @@ class PositionController extends Controller
             'title' => 'Add Position',
             'kind' => 'position',
             'record' => new Position(['is_active' => true]),
-            'divisions' => Division::with('department')->where('is_active',true)->whereHas('department',fn ($q) => $q->where('is_active',true))->orderBy('name')->get(),
+            'departments' => Department::with('division')->where('is_active',true)->whereHas('division',fn ($q) => $q->where('is_active',true))->orderBy('name')->get(),
         ]);
     }
 
@@ -50,8 +50,8 @@ class PositionController extends Controller
             'title' => 'Edit Position',
             'kind' => 'position',
             'record' => $position,
-            'divisions' => Division::with('department')->where(fn ($q) => $q->where('is_active',true)->whereHas('department',fn ($d) => $d->where('is_active',true)))
-                ->orWhere('id',$position->division_id)->orderBy('name')->get(),
+            'departments' => Department::with('division')->where(fn ($q) => $q->where('is_active',true)->whereHas('division',fn ($d) => $d->where('is_active',true)))
+                ->orWhere('id',$position->department_id)->orderBy('name')->get(),
         ]);
     }
 
@@ -83,15 +83,15 @@ class PositionController extends Controller
     private function validated(Request $request, ?Position $position = null): array
     {
         $data=$request->validate([
-            'division_id'=>['required','integer',Rule::exists('divisions','id')],
+            'department_id'=>['required','integer',Rule::exists('departments','id')],
             'name'=>['required','string','min:2','max:120',Rule::unique('positions','name')
-                ->where('division_id',$request->input('division_id'))->ignore($position?->id)],
+                ->where('department_id',$request->input('department_id'))->ignore($position?->id)],
             'is_active'=>['required','boolean'],
         ]);
-        $division=Division::with('department')->findOrFail($data['division_id']);
-        if ((!$division->is_active || !$division->department->is_active) && (int)$position?->division_id !== $division->id) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['division_id'=>'Select an active division under an active department.']);
+        $department=Department::with('division')->findOrFail($data['department_id']);
+        if ((!$department->is_active || !$department->division?->is_active) && (int)$position?->department_id !== $department->id) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['department_id'=>'Select an active department under an active division.']);
         }
-        return [...$data,'department_id'=>$division->department_id];
+        return [...$data,'division_id'=>$department->division_id];
     }
 }
