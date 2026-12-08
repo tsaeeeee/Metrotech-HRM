@@ -49,13 +49,15 @@ class LeaveAllowanceTest extends TestCase
     {
         $s = $this->person(); $this->shift($s,'2026-11-16'); $data = $this->annual($s,['date_to'=>'2026-11-16']);
         $this->actingAs($s['user'])->post(route('leave.store'),$data)->assertSessionHasErrors('workflow');
-        $allowance = $this->funded($s); $s['employee']->update(['employment_started_on'=>'2026-01-01']);
-        $this->post(route('leave.store'),$data)->assertSessionHasErrors('workflow');
-        $s['employee']->update(['employment_started_on'=>'2025-11-16']);
+        $s['employee']->update(['employment_started_on'=>'2026-11-16']);
+        $this->assertSame(12, app(AnnualLeave::class)->allowance($s['employee']->fresh(),'2026-11-16')->entitlement);
+        $this->assertNull(app(AnnualLeave::class)->allowance($s['employee']->fresh(),'2026-11-15'));
         $this->post(route('leave.store'),$this->annual($s))->assertSessionHasErrors('workflow'); // Nov 17 not rostered.
         $this->post(route('leave.store'),$this->annual($s,['date_from'=>'2026-12-31','date_to'=>'2027-01-01']))->assertSessionHasErrors('workflow');
         $this->assertDatabaseCount('leave_requests',0);
-        $this->post(route('leave.store'),$data)->assertSessionHasNoErrors(); // Exact anniversary is eligible.
+        $this->post(route('leave.store'),$data)->assertSessionHasNoErrors(); // Employment start date is eligible without an explicit allowance.
+        $this->assertSame(11,app(AnnualLeave::class)->usage(app(AnnualLeave::class)->allowance($s['employee']->fresh(),'2026-11-16'))['available']);
+        $this->assertDatabaseCount('leave_allowances',0);
     }
     public function test_pending_requests_prevent_overspending_and_rejection_releases_reserved_days(): void
     {
@@ -151,7 +153,7 @@ class LeaveAllowanceTest extends TestCase
         $s = $this->person(); $this->funded($s); $this->shift($s,'2026-11-16');
         $this->actingAs($s['user'])->post(route('leave.store'),$this->annual($s,['date_to'=>'2026-11-16']))->assertSessionHasNoErrors();
         $this->expectException(ValidationException::class);
-        AllowanceManager::guardEmploymentDate($s['employee']->fresh(),'2026-01-01');
+        AllowanceManager::guardEmploymentDate($s['employee']->fresh(),'2026-11-17');
     }
     public function test_modal_reopens_after_validation_failure_and_navbar_has_one_product_label(): void
     {
