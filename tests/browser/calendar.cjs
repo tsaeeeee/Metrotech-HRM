@@ -77,6 +77,25 @@ const path = require('node:path');
                         });
                         if (!stable) throw new Error('Calendar detail content resized its dashboard panel');
                     }
+                    if (width >= 1366 && await page.locator('.attendance-reference').count()) {
+                        const proportions = await page.locator('.attendance-team-panel').evaluate(panel => {
+                            const svg=panel.querySelector('.attendance-trend-svg');
+                            const outer=panel.getBoundingClientRect();
+                            const graph=svg.getBoundingClientRect();
+                            const calendar=document.querySelector('.attendance-reference .ops-calendar-day');
+                            return {
+                                panelWidth:outer.width, graphWidth:graph.width,
+                                dayFont:calendar ? parseFloat(getComputedStyle(calendar).fontSize) : 0,
+                                actualSvgHeight:graph.height
+                            };
+                        });
+                        if (proportions.graphWidth < proportions.panelWidth * .82)
+                            throw new Error('Attendance chart is too narrow: '+JSON.stringify(proportions));
+                        if (proportions.dayFont < 11)
+                            throw new Error('Calendar dates are too small: '+JSON.stringify(proportions));
+                        if (proportions.actualSvgHeight < 180)
+                            throw new Error('Attendance chart is too flat: '+JSON.stringify(proportions));
+                    }
                     if (width===1366 && await page.locator('.dashboard-panels').count()) {
                         const panels=await page.locator('.dashboard-panels').boundingBox();
                         if (panels.y+panels.height>height+8) throw new Error('Dashboard panels extend below laptop fold: '+(panels.y+panels.height));
