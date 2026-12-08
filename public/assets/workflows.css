@@ -35,3 +35,33 @@
 #leave-request #leave-document{max-width:100%;font:inherit;cursor:pointer}
 #leave-request #leave-document::file-selector-button{border:1px solid #ccd9e8;border-radius:6px;background:#edf3fb;color:#183b66;padding:6px 10px;margin-right:8px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
 #leave-request #leave-document::file-selector-button:hover{background:#dce9fa}
+
+
+/* Task workspace: three ordered views share one route and visual navigation. */
+.hrm-app .wf-task-toolbar {align-items:center;gap:9px;margin:0 0 12px;}
+.hrm-app .wf-task-tabs {align-items:center;gap:6px;min-width:0;}
+.hrm-app .wf-task-tabs .button {min-height:32px;padding:6px 12px;border-radius:8px;font-size:11px;white-space:nowrap;}
+.hrm-app .wf-task-tabs .button[aria-current=page] {box-shadow:0 0 0 1px #1763b5;}
+.hrm-app .wf-task-toolbar > .field {min-width:145px;margin-left:auto;}
+.hrm-app .wf-attendance-top {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;min-width:0;}
+.hrm-app .wf-attendance-top .wf-flow {margin:0;flex:1;min-width:0;font-size:11px;}
+.hrm-app .wf-attendance-top > .button {flex-shrink:0;}
+/* All remaining native file controls still inherit Metrotech styling. */
+.hrm-app input[type=file]::file-selector-button {border:1px solid #cedbec;background:#eef4fc;color:#1d4676;border-radius:7px;font:inherit;font-size:11px;font-weight:650;padding:7px 10px;margin-right:9px;cursor:pointer;}
+.hrm-app input[type=file]::file-selector-button:hover {background:#dfecfc;border-color:#aec9e8;}
+/* Attendance form: real file input remains accessible and keeps native upload behavior. */
+.hrm-app .wf-dialog .mt-file-upload {position:relative;display:flex;align-items:center;gap:10px;min-height:40px;padding:5px 8px;min-width:0;border:1px solid #dce5f0;border-radius:9px;background:#fff;}
+.hrm-app .wf-dialog .mt-file-upload-input {position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;margin:-1px!important;padding:0!important;border:0!important;opacity:0;overflow:hidden;clip-path:inset(50%);}
+.hrm-app .wf-dialog .mt-file-upload-trigger {margin:0;flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:5px 10px;border:1px solid #c9d9ec;background:#eaf2fc;color:#1a4474;border-radius:7px;font-size:11px;font-weight:700;cursor:pointer;}
+.hrm-app .wf-dialog .mt-file-upload-trigger:hover {background:#dceafc;border-color:#9abce6;}
+.hrm-app .wf-dialog .mt-file-upload-input:focus-visible + .mt-file-upload-trigger {outline:3px solid #91b9f0;outline-offset:2px;}
+.hrm-app .wf-dialog .mt-file-upload-trigger .ui-icon {width:15px;height:15px;flex-basis:15px;}
+.hrm-app .wf-dialog .mt-file-upload-name {font-size:11px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#6d7f95;line-height:1.3;}
+.hrm-app .wf-dialog .mt-file-upload.has-file .mt-file-upload-name {color:#244b79;font-weight:650;}
+@media(max-width:760px) {
+  .hrm-app .wf-task-toolbar {align-items:stretch;}
+  .hrm-app .wf-task-tabs {flex-wrap:nowrap;max-width:100%;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain;}
+  .hrm-app .wf-task-tabs .button {flex:0 0 auto;min-height:38px;}
+  .hrm-app .wf-task-toolbar > .field {margin-left:0;}
+  .hrm-app .wf-attendance-top {align-items:flex-start;flex-wrap:wrap;}
+}
