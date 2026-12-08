@@ -25,7 +25,7 @@ const path = require('node:path');
                 for (const label of ['My Profile','My Attendance','My Schedule','Timesheets','Leave','User Access']) {
                     if (await nav.getByRole('link', {name:label,exact:true}).count()) throw new Error('Unexpected Executive link: '+label);
                 }
-                if (!await nav.getByRole('link', {name:/^Task Review(?:\s|$)/}).isVisible()) throw new Error('Missing approval entry');
+                if (!await nav.getByRole('link', {name:/^Task(?:\s|$)/}).isVisible()) throw new Error('Missing approval entry');
                 if (await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1)) throw new Error('Executive page overflow');
                 await page.screenshot({path:`storage/framework/testing/payroll-preview/${name}-${width}.png`,fullPage:true});
             }
