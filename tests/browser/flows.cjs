@@ -65,6 +65,11 @@ const assert = require('node:assert/strict');
             await page.locator('[data-open-dialog="attendance-request"]').click();
             const request=page.locator('#attendance-request-form');
             assert(await request.isVisible(),'Attendance request opens');
+            const picker=request.locator('[data-file-upload]');
+            assert(await picker.locator('.mt-file-upload-trigger').isVisible(),'Metrotech custom upload button displayed');
+            assert(!await request.locator('[name=document]').isVisible(),'Native file chooser is visually hidden');
+            await request.locator('[name=document]').setInputFiles({name:'proof.png',mimeType:'image/png',buffer:Buffer.from('test proof')});
+            assert.equal((await picker.locator('[data-file-name]').textContent()).trim(),'proof.png','Selected filename is visible');
             if (role==='employee') {
                 await request.locator('[name=claimed_in]').fill('2026-11-02T08:00');
                 await request.locator('[name=claimed_out]').fill('2026-11-02T17:00');
