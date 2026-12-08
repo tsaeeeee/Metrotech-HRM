@@ -96,6 +96,24 @@ const path = require('node:path');
                         if (proportions.actualSvgHeight < 180)
                             throw new Error('Attendance chart is too flat: '+JSON.stringify(proportions));
                     }
+                    if (width>=1366 && await page.locator('.attendance-reference').count()) {
+                        const panels=page.locator('.attendance-reference > .panel');
+                        const plotPanel=await panels.nth(0).boundingBox();
+                        const calendarPanel=await panels.nth(1).boundingBox();
+                        const chartTitle=await page.locator('#attendance-chart-title').boundingBox();
+                        const calendarTitle=await page.locator('#ops-calendar-title').boundingBox();
+                        if (Math.abs(plotPanel.height-calendarPanel.height)>2)
+                            throw new Error('Dashboard chart/calendar card heights differ');
+                        if (Math.abs(chartTitle.y-calendarTitle.y)>4)
+                            throw new Error('Dashboard panel titles do not share a baseline');
+                        const calendarDetail=page.locator('.attendance-reference .ops-calendar-detail');
+                        const detail=await calendarDetail.boundingBox();
+                        const dateGrid=await page.locator('.attendance-reference .ops-calendar-grid').boundingBox();
+                        if (detail.y < dateGrid.y+dateGrid.height+5)
+                            throw new Error('Calendar notes are too close to date grid');
+                        if (detail.height < 90)
+                            throw new Error('Calendar notes area is too cramped');
+                    }
                     if (width===1366 && await page.locator('.dashboard-panels').count()) {
                         const panels=await page.locator('.dashboard-panels').boundingBox();
                         if (panels.y+panels.height>height+8) throw new Error('Dashboard panels extend below laptop fold: '+(panels.y+panels.height));
