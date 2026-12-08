@@ -17,7 +17,7 @@ final class ResetHrmData
         'attendance_punches', 'attendance_sessions', 'roster_day_marks', 'shift_assignments',
         'team_memberships', 'team_lead_assignments', 'employee_access_invitations',
         'dashboard_notes', 'master_audit_logs', 'employees', 'teams', 'shift_templates',
-        'worksites', 'positions', 'divisions', 'departments', 'sessions', 'password_reset_tokens',
+        'worksites', 'positions', 'departments', 'divisions', 'sessions', 'password_reset_tokens',
         'cache', 'cache_locks',
     ];
 
