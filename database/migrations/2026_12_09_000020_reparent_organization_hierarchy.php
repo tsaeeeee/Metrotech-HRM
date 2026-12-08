@@ -103,6 +103,14 @@ return new class extends Migration
         if (DB::table('positions')->whereNull('division_id')->exists()) {
             throw new RuntimeException('Organization hierarchy conversion left unassigned positions.');
         }
+        $inconsistent = DB::table('positions as p')
+            ->leftJoin('departments as d','d.id','=','p.department_id')
+            ->where(function ($q): void {
+                $q->whereNull('d.id')->orWhereRaw('p.division_id IS NOT d.division_id');
+            })->count();
+        if ($inconsistent > 0 || (DB::getDriverName() === 'sqlite' && DB::select('PRAGMA foreign_key_check'))) {
+            throw new RuntimeException('Organization hierarchy conversion failed referential integrity checks.');
+        }
         Schema::table('divisions', function (Blueprint $table): void {
             $table->unique('name', 'divisions_top_level_name_unique');
         });
