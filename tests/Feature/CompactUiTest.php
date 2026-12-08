@@ -85,7 +85,7 @@ class CompactUiTest extends TestCase
         $hr = User::factory()->create(['role' => 'hr_admin', 'is_active' => true]);
         $this->actingAs($hr)->get(route('departments.index'))
             ->assertOk()->assertSee('id="metrotech-edit-dialog"', false)
-            ->assertSee('assets/edit-dialog.js?v=1');
+            ->assertSee('assets/edit-dialog.js?v=2');
 
         foreach (['departments','divisions','positions','worksites','employees','teams','shift-templates','shift-assignments'] as $resource) {
             $response = $this->get(route($resource.'.create',['modal'=>1]));
@@ -94,6 +94,8 @@ class CompactUiTest extends TestCase
                 ->assertSee('method="POST"',false);
         }
         $this->assertStringContainsString('grid-template-rows:12px 32px', file_get_contents(public_path('assets/compact.css')));
+        $this->assertStringContainsString('height:auto',file_get_contents(public_path('assets/edit-dialog.css')));
+        $this->assertStringContainsString('ResizeObserver',file_get_contents(public_path('assets/edit-dialog.js')));
     }
 
     public function test_mobile_navigation_keeps_semantic_summary_and_table_region_is_keyboard_accessible(): void
