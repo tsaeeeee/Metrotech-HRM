@@ -5,12 +5,14 @@ document.querySelectorAll('[data-attendance-trend]').forEach(root => {
     const tooltip = root.querySelector('.trend-tooltip');
     const points = [...root.querySelectorAll('[data-trend-point]')];
     let selected = null;
+    let dismissed = null;
     function hide() {
         tooltip.hidden = true;
         selected?.classList.remove('active');
         selected = null;
     }
     function show(point) {
+        if (dismissed === point) return;
         selected?.classList.remove('active');
         selected = point;
         point.classList.add('active');
@@ -32,15 +34,19 @@ document.querySelectorAll('[data-attendance-trend]').forEach(root => {
     }
     points.forEach((point, index) => {
         point.addEventListener('pointerenter', () => show(point));
-        point.addEventListener('click', () => show(point));
+        point.addEventListener('pointermove', () => {
+            if (dismissed === point) { dismissed = null; show(point); }
+        });
+        point.addEventListener('click', () => { dismissed = null; show(point); });
         point.addEventListener('focus', () => {
+            dismissed = null;
             point.scrollIntoView({block:'nearest',inline:'nearest'});
             show(point);
             requestAnimationFrame(() => { if (document.activeElement === point) show(point); });
         });
-        point.addEventListener('blur', hide);
+        point.addEventListener('blur', () => { dismissed = null; hide(); });
         point.addEventListener('keydown', event => {
-            if (event.key === 'Escape') { hide(); return; }
+            if (event.key === 'Escape') { dismissed = point; hide(); return; }
             const next = event.key === 'ArrowRight' ? index + 1 : event.key === 'ArrowLeft' ? index - 1 : null;
             if (next !== null) { event.preventDefault(); points[Math.max(0, Math.min(points.length - 1, next))].focus(); }
         });
