@@ -31,7 +31,7 @@ class ExecutiveWorkspaceTest extends TestCase
 
         $this->actingAs($boss['user']);
         $nav = view('partials.navigation', ['role'=>'executive'])->render();
-        foreach (['Departments','Positions','Employees','Teams','Worksites','Task Review','Payroll','Shift Roster','Schedule','Attendance Records'] as $label) {
+        foreach (['Departments','Positions','Employees','Teams','Worksites','Task','Payroll','Shift Roster','Schedule','Attendance Records'] as $label) {
             $this->assertStringContainsString('<span>'.$label.'</span>', $nav);
         }
         foreach (['My Workspace','My Profile','My Attendance','My Schedule','User Access','<span>Timesheets</span>','<span>Leave</span>'] as $label) {
@@ -40,6 +40,7 @@ class ExecutiveWorkspaceTest extends TestCase
         $this->preview('executive-dashboard', $this->get(route('dashboard.executive'))->assertOk()->getContent());
         $review = $this->get(route('approvals.index'))->assertOk()->assertSeeText($worker['employee']->full_name)
             ->assertSeeText('Pending tasks')->assertDontSeeText('Weekly timesheet');
+        $review->assertSee('Attendance requests')->assertDontSee('Task Review');
         $this->preview('executive-review', $review->getContent());
         $this->get(route('leave.index'))->assertOk()->assertDontSee('data-wf-open="leave-request"', false)
             ->assertDontSee('id="leave-request"', false)->assertDontSee('data-allowance=', false);
