@@ -21,7 +21,7 @@ class EmployeeController extends Controller
         $search = trim((string) $request->query('q', ''));
         $teamFilter = $request->integer('team');
 
-        $query = Employee::query()->with(['position.department', 'currentMembership.team']);
+        $query = Employee::query()->with(['position.department', 'position.division', 'currentMembership.team']);
 
         if ($search !== '') {
             $query->where(function ($q) use ($search): void {
@@ -109,10 +109,10 @@ class EmployeeController extends Controller
             'title' => $title,
             'employee' => $employee,
             'positions' => Position::query()
-                ->with('department')->where('is_active', true)
+                ->with(['department','division'])->where('is_active', true)->whereHas('division',fn ($q) => $q->where('is_active',true))
                 ->whereHas('department', fn ($q) => $q->where('is_active', true))
                 ->when($employee->position_id, fn ($q) => $q->orWhere('id', $employee->position_id))
-                ->get()->sortBy(fn ($p) => $p->department->name.' '.$p->name),
+                ->get()->sortBy(fn ($p) => $p->department->name.' '.$p->division?->name.' '.$p->name),
             'teams' => Team::query()
                 ->where('is_active', true)
                 ->when($employee->exists, function ($q) use ($employee): void {
@@ -147,12 +147,12 @@ class EmployeeController extends Controller
             'employment_started_on'=>['nullable','date_format:Y-m-d','before_or_equal:today'],
         ]);
 
-        $position = Position::query()->with('department')->findOrFail($data['position_id']);
+        $position = Position::query()->with(['department','division'])->findOrFail($data['position_id']);
         $samePosition = $employee && (int) $employee->position_id === (int) $position->id;
 
-        if ((!$position->is_active || !$position->department?->is_active) && !$samePosition) {
+        if ((!$position->is_active || !$position->division?->is_active || !$position->department?->is_active) && !$samePosition) {
             throw ValidationException::withMessages([
-                'position_id' => 'Select an active position under an active department.',
+                'position_id' => 'Select an active position under an active division and department.',
             ]);
         }
 

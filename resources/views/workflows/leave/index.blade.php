@@ -6,13 +6,14 @@
 @if($employees->isNotEmpty())<button type="button" class="button button-primary" data-wf-open="leave-request">Request leave</button>@endif
 </div></header>
 @include('workflows.alerts')
+@if($employees->isEmpty() && !auth()->user()->hasRole('executive'))<div class="message" role="status">No eligible employee is available. HR must activate the employee profile and assign an active team before a leave request can be created.</div>@endif
 <section class="panel wf-balance-panel">
 <div class="wf-balance-heading"><h2>{{ $balanceType === 'annual' ? 'Annual leave balance' : 'Leave balance' }}</h2>
 <form method="GET" class="wf-balance-filters">
 <input type="hidden" name="status" value="{{ request('status') }}">
-<div class="field wf-type-filter"><label for="balance-type" class="visually-hidden">Type of leave</label><select id="balance-type" name="balance_type" onchange="this.form.requestSubmit()">@foreach(\App\Models\LeaveRequest::TYPES as $key=>$label)<option value="{{ $key }}" @selected($balanceType === $key)>{{ $label }}</option>@endforeach</select></div>
+<div class="field wf-type-filter"><label for="balance-type" class="visually-hidden">Type of leave</label><select id="balance-type" name="balance_type" data-auto-submit>@foreach(\App\Models\LeaveRequest::TYPES as $key=>$label)<option value="{{ $key }}" @selected($balanceType === $key)>{{ $label }}</option>@endforeach</select></div>
 @if($balanceType === 'annual')
-<div class="field wf-date-filter"><label for="balance-date">As of</label><input id="balance-date" type="date" name="balance_date" value="{{ $balanceDate }}" required onchange="if(this.form.checkValidity()) this.form.requestSubmit()"></div>
+<div class="field wf-date-filter"><label for="balance-date">As of</label><input id="balance-date" type="date" name="balance_date" value="{{ $balanceDate }}" required data-auto-submit></div>
 @else
 <input type="hidden" name="balance_date" value="{{ $balanceDate }}">
 @endif
@@ -42,7 +43,7 @@
 @include('workflows.leave.case-balances')
 @endif
 </section><div class="wf-pagination">{{ $balanceType === 'annual' ? $balances->links() : $cases->links() }}</div>
-<div class="wf-toolbar wf-request-heading"><h2>Requests</h2><form method="GET" class="field" onchange="this.requestSubmit()"><input type="hidden" name="balance_date" value="{{ $balanceDate }}"><input type="hidden" name="balance_type" value="{{ $balanceType }}"><label for="leave-status" class="visually-hidden">Request status</label><select id="leave-status" name="status"><option value="">All requests</option>@foreach(['pending','reviewed','approved','rejected','cancelled'] as $status)<option value="{{ $status }}" @selected(request('status') === $status)>{{ ucfirst($status) }}</option>@endforeach</select><noscript><button class="button button-outline">View</button></noscript></form></div>
+<div class="wf-toolbar wf-request-heading"><h2>Requests</h2><form method="GET" class="field" data-auto-submit><input type="hidden" name="balance_date" value="{{ $balanceDate }}"><input type="hidden" name="balance_type" value="{{ $balanceType }}"><label for="leave-status" class="visually-hidden">Request status</label><select id="leave-status" name="status"><option value="">All requests</option>@foreach(['pending','reviewed','approved','rejected','cancelled'] as $status)<option value="{{ $status }}" @selected(request('status') === $status)>{{ ucfirst($status) }}</option>@endforeach</select><noscript><button class="button button-outline">View</button></noscript></form></div>
 <section class="panel"><div class="table-scroll" tabindex="0" aria-label="Leave requests"><table class="module-table management-table"><thead><tr><th>Employee</th><th>Leave</th><th>Dates</th><th>Status</th><th></th></tr></thead><tbody>
 @forelse($leaves as $leave)<tr><td><div class="wf-person"><strong>{{ $leave->employee->full_name }}</strong><span class="row-secondary">NIK {{ $leave->employee->employee_number }} · {{ $leave->team->name }}</span></div></td><td>{{ \App\Models\LeaveRequest::TYPES[$leave->type] }}</td><td>{{ $leave->date_from->format('d M Y') }} – {{ $leave->date_to->format('d M Y') }}</td><td><span class="status {{ $leave->status === 'approved' ? 'status-ok' : '' }}">{{ ucfirst($leave->status) }}</span></td><td><a class="button button-outline" href="{{ route('leave.show', $leave) }}">Open</a></td></tr>
 @empty<tr><td colspan="5" class="table-empty">No leave requests.</td></tr>@endforelse
@@ -56,15 +57,13 @@
 <div class="field field-full"><label for="leave-employee">Employee</label><select id="leave-employee" name="employee_id" required>@foreach($employees as $employee)<option value="{{ $employee->id }}" @selected((int) old('employee_id') === $employee->id)>{{ $employee->full_name }} · {{ $employee->employee_number }}</option>@endforeach</select></div>
 <div class="field field-full"><label for="leave-type">Type of leave</label><select id="leave-type" name="type" required>@foreach(\App\Models\LeaveRequest::TYPES as $key=>$label)<option value="{{ $key }}" data-rule="{{ json_encode(\App\Domain\Workflows\LeavePolicy::rule($key)) }}" @selected(old('type','annual') === $key)>{{ $label }}</option>@endforeach</select></div>
 <details class="wf-inline-help field-full"><summary>View policy</summary><p class="wf-rule" id="leave-rule"></p></details>
-<div class="field field-full" data-event-field hidden><label for="leave-event">Event / case date</label><input id="leave-event" type="date" name="event_date" value="{{ old('event_date') }}"><span class="wf-rule">Use the same event date for split requests.</span></div>
+<div class="field field-full" data-event-field><label for="leave-event">Event / case date</label><input id="leave-event" type="date" name="event_date" value="{{ old('event_date') }}"><span class="wf-rule">Use the same event date for split requests.</span></div>
 <div class="field"><label for="leave-from">From</label><input id="leave-from" type="date" name="date_from" value="{{ old('date_from') }}" required></div>
 <div class="field"><label for="leave-to">Through</label><input id="leave-to" type="date" name="date_to" value="{{ old('date_to') }}" required></div>
 <p class="wf-balance-preview field-full" id="leave-preview" role="status" hidden></p>
 <div class="field field-full"><label for="leave-reason">Reason</label><textarea id="leave-reason" name="reason" rows="3" required minlength="3" maxlength="2000">{{ old('reason') }}</textarea></div>
-@if(config('company_policy.enabled'))
-<label class="field field-full">Supporting document (optional)<input type="file" name="document" accept="application/pdf,image/jpeg,image/png"><small>PDF, JPEG or PNG · up to 5 MB</small></label>
-@endif
-<details class="wf-form-extra field-full" data-reference-field hidden><summary>Supporting reference <span data-reference-optional>(optional)</span></summary><div class="field"><label for="leave-reference">Document reference</label><input id="leave-reference" name="supporting_reference" value="{{ old('supporting_reference') }}" maxlength="255" placeholder="Reference shared with HR"><span class="wf-rule">Avoid including medical details.</span></div></details>
+<label class="field field-full" for="leave-document"><span id="leave-document-label">Supporting document (optional)</span><input id="leave-document" type="file" name="document" accept="application/pdf,image/jpeg,image/png"><small>Choose a PDF, JPEG or PNG · up to 5 MB. Visible only to you and authorized reviewers.</small></label>
+<details class="wf-form-extra field-full" data-reference-field><summary>Supporting reference <span data-reference-optional>(optional)</span></summary><div class="field"><label for="leave-reference">Document reference</label><input id="leave-reference" name="supporting_reference" value="{{ old('supporting_reference') }}" maxlength="255" placeholder="Reference shared with HR"><span class="wf-rule">Avoid including medical details.</span></div></details>
 </div><div class="wf-dialog-actions"><button type="button" class="button button-outline" data-wf-close>Cancel</button><button id="leave-submit" class="button button-primary">Submit request</button></div>
 </form></dialog>
 @endif
@@ -104,5 +103,5 @@
 <div class="wf-policy-body" tabindex="0" aria-label="Leave policy list"><table class="wf-policy-table"><thead><tr><th>Leave</th><th>Entitlement / basis</th></tr></thead><tbody>@foreach(\App\Domain\Workflows\LeavePolicy::RULES as $key=>$rule)<tr><td>{{ \App\Models\LeaveRequest::TYPES[$key] }}</td><td>{{ \App\Domain\Workflows\LeavePolicy::rule($key)['rule'] }}<span class="row-secondary">{{ $rule['basis'] }}</span></td></tr>@endforeach</tbody></table>
 <p class="wf-rule">Statutory references are minimum rights, not caps on better company benefits. HR verifies event dates, supporting documents and company terms. Annual periods and carryover follow company policy.</p>
 <p class="wf-policy-sources"><a href="https://jdih.kemnaker.go.id/asset/data_puu/2023UU06_Naker.pdf" target="_blank" rel="noopener">UU 6/2023</a> · <a href="https://jdih.kemnaker.go.id/asset/data_puu/peraturan_file_13.pdf" target="_blank" rel="noopener">UU 13/2003</a> · <a href="https://peraturan.bpk.go.id/Download/349268/UU%20Nomor%204%20Tahun%202024.pdf" target="_blank" rel="noopener">UU 4/2024</a></p></div></dialog>
-<script defer src="{{ asset('assets/leave.js') }}?v=4"></script>
+<script defer src="{{ asset('assets/leave.js') }}?v=5"></script>
 @endsection

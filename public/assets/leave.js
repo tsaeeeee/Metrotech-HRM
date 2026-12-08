@@ -15,7 +15,7 @@
         if (dialog.dataset.reopen === 'true') dialog.showModal();
     });
     const allowance = document.getElementById('leave-allowance-form');
-    if (allowance) {
+    if (allowance && allowance.elements.namedItem('employee_id')?.options.length) {
         const field = name => allowance.elements.namedItem(name);
         const feedback = document.getElementById('allowance-feedback');
         const opening = document.getElementById('allowance-opening');
@@ -117,7 +117,7 @@
         layout();
     }
     const form = document.getElementById('leave-request-form');
-    if (!form) return;
+    if (!form || !form.elements.namedItem('employee_id')?.options.length) return;
     const field = name => form.elements.namedItem(name);
     const preview = document.getElementById('leave-preview');
     const submit = document.getElementById('leave-submit');
@@ -127,14 +127,15 @@
         const type = field('type').value, annual = type === 'annual';
         const rule = JSON.parse(field('type').selectedOptions[0].dataset.rule);
         document.getElementById('leave-rule').textContent = rule.rule;
-        form.querySelector('[data-event-field]').hidden = annual;
-        field('event_date').required = rule.event; field('event_date').disabled = annual;
+        form.querySelector('[data-event-field]').hidden = !rule.event;
+        document.getElementById('leave-document-label').textContent = type === 'sick' ? 'Supporting reference · upload file (optional)' : 'Supporting document (optional)';
+        field('event_date').required = rule.event; field('event_date').disabled = !rule.event;
         const reference = form.querySelector('[data-reference-field]');
-        reference.hidden = annual;
+        reference.hidden = annual || type === 'sick';
         if (referenceType !== type) reference.open = type === 'miscarriage' || Boolean(field('supporting_reference').value);
         referenceType = type;
         form.querySelector('[data-reference-optional]').hidden = type === 'miscarriage';
-        field('supporting_reference').disabled = annual; field('supporting_reference').required = type === 'miscarriage';
+        field('supporting_reference').disabled = annual || type === 'sick'; field('supporting_reference').required = type === 'miscarriage';
         field('date_to').min = field('date_from').value; preview.hidden = false;
         if (!field('date_from').value || !field('date_to').value || field('date_to').value < field('date_from').value || (rule.event && !field('event_date').value)) {
             preview.hidden = true; preview.textContent = ''; return;
@@ -146,11 +147,11 @@
         try {
             const response = await fetch(url, {headers: {'Accept': 'application/json'}, credentials: 'same-origin', signal});
             const data = await response.json(); if (signal.aborted) return;
-            submit.disabled = !response.ok;
+            submit.disabled = false;
             preview.textContent = response.ok
                 ? data.requires_confirmation ? `${data.days} ${data.unit} days requested · Duration will be confirmed during review; no fixed statutory quota.`
                     : `${data.days} ${data.unit} days · ${data.available} available · ${data.available - data.days} after this request${annual ? '' : ' for this event'}`
-                : Object.values(data.errors || {}).flat().join(' ') || 'Unable to check this entitlement.';
+                : Object.values(data.errors || {}).flat().join(' ') || 'Unable to check entitlement. You can submit to validate the request again.';
         } catch (e) {if (e.name !== 'AbortError') { submit.disabled = false; preview.textContent = 'Unable to check entitlement. Submission will validate the request again.'; }}
     }
     ['employee_id', 'type', 'date_from', 'date_to', 'event_date'].forEach(name => field(name).addEventListener('change', update));

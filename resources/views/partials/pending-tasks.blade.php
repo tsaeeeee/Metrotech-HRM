@@ -5,7 +5,7 @@
         <strong class="pending-task-total">{{ number_format($pendingTasks['total']) }}</strong>
     </a>
     <div class="pending-task-links">
-        @foreach(['leave'=>'Leave', 'timesheet'=>'Timesheets', 'payroll'=>'Payroll','attendance'=>'Attendance'] as $kind=>$label)
+        @foreach(['leave'=>'Leave', 'payroll'=>'Payroll','attendance'=>'Attendance'] as $kind=>$label)
             @if(($pendingTasks['counts'][$kind] ?? 0) > 0)
                 <a class="pending-task-category" href="{{ route($pendingTasks['route'], ['kind'=>$kind]) }}"><span>{{ $label }}</span><strong>{{ $pendingTasks['counts'][$kind] }}</strong></a>
             @endif

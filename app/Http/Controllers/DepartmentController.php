@@ -64,6 +64,18 @@ class DepartmentController extends Controller
         return redirect()->route('departments.index')->with('success', 'Department updated.');
     }
 
+    public function destroy(Department $department): RedirectResponse
+    {
+        DB::transaction(function () use ($department) {
+            $record=Department::lockForUpdate()->findOrFail($department->id);
+            if ($record->divisions()->exists() || $record->positions()->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['delete'=>'This department still has divisions or positions. Move or delete them first, or mark it inactive.']);
+            }
+            MasterAudit::record($record,'deleted',$record->getAttributes()); $record->delete();
+        });
+        return to_route('departments.index')->with('success','Department deleted.');
+    }
+
     private function validated(Request $request, ?Department $department = null): array
     {
         return $request->validate([

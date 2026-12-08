@@ -164,10 +164,10 @@ class EmployeeAccessTest extends TestCase
             ->assertRedirect(route('dashboard'));
         $this->assertAuthenticatedAs($user);
         $this->get(route('dashboard'))->assertRedirect(route('dashboard.executive'));
-        foreach (['dashboard.executive', 'approvals.index', 'timesheets.index', 'leave.index', 'payroll.index'] as $route) {
+        foreach (['dashboard.executive', 'approvals.index', 'leave.index', 'payroll.index'] as $route) {
             $this->get(route($route))->assertOk();
         }
-        $this->get(route('timesheets.show', [$other, $team]))->assertOk();
+        $this->get('/timesheets')->assertNotFound();
         $this->assertTrue(\App\Domain\Workflows\WorkflowAccess::decide($user, $other->id));
         $this->assertFalse(\App\Domain\Workflows\WorkflowAccess::decide($user, $employee->id));
         $this->get(route('access.index'))->assertForbidden();

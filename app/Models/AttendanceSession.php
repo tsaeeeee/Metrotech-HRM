@@ -35,6 +35,11 @@ class AttendanceSession extends Model
         return $this->belongsTo(ShiftAssignment::class, 'shift_assignment_id');
     }
 
+    public function requests(): HasMany
+    {
+        return $this->hasMany(AttendanceCase::class,'shift_assignment_id','shift_assignment_id');
+    }
+
     public function punches(): HasMany
     {
         return $this->hasMany(AttendancePunch::class);

@@ -14,7 +14,6 @@ class AttendanceCaseController extends Controller
 {
     public function index(Request $request)
     {
-        abort_unless(config('company_policy.enabled'),404);
         $actor = $request->user(); $q = AttendanceCase::with(['employee','team','activities']);
         WorkflowAccess::scope($q,$actor);
         $people = Employee::where('is_active',true)->whereHas('currentMembership.team',fn ($t) => $t->where('is_active',true));
@@ -30,10 +29,9 @@ class AttendanceCaseController extends Controller
 
     public function store(Request $request)
     {
-        abort_unless(config('company_policy.enabled'),404);
         $d=$request->validate(['employee_id'=>['required','integer'],'work_date'=>['required','date_format:Y-m-d'],
             'kind'=>['required',Rule::in(array_diff(array_keys(AttendanceCase::KINDS),['schedule','leave_cancel']))],'reason'=>['required','string','min:3','max:2000'],
-            'claimed_out'=>['nullable','date_format:Y-m-d\TH:i'],'unpaid_break_minutes'=>['nullable','integer','between:0,1440'],'emergency'=>['nullable','boolean'],'document'=>['nullable','file','mimes:pdf,jpeg,png','max:5120']]);
+            'claimed_in'=>['nullable','date_format:Y-m-d\TH:i'],'claimed_out'=>['nullable','date_format:Y-m-d\TH:i'],'unpaid_break_minutes'=>['nullable','integer','between:0,1440'],'emergency'=>['nullable','boolean'],'document'=>['nullable','file','mimes:pdf,jpeg,png','max:5120']]);
         $actor=$request->user();
         $path=null;
         try {
@@ -41,11 +39,13 @@ class AttendanceCaseController extends Controller
             $e=Employee::lockForUpdate()->findOrFail($d['employee_id']); $team=$e->currentMembership()->first()?->team;
             abort_unless($e->is_active && $team?->is_active,403);
             $kind=$d['kind']; $date=$d['work_date'];
-            abort_unless(WorkflowAccess::selfService($actor,$e->id) || ($kind==='rest_work' && ($actor->hasRole('hr_admin') || WorkflowAccess::review($actor,$e->id,$team->id))),403);
+            if (!(WorkflowAccess::selfService($actor,$e->id) || ($kind==='rest_work' && ($actor->hasRole('hr_admin') || WorkflowAccess::review($actor,$e->id,$team->id)))))
+                WorkflowGuard::reject('Employees submit their own attendance explanations or corrections. HR and Team Leaders may request rest-day work for their team.');
             WorkflowGuard::schedule($e->id,$date);
             $shift=ShiftAssignment::where('team_id',$team->id)->where('employee_id',$e->id)->whereDate('work_date',$date)->where('status','scheduled')->first();
             $session=$shift ? AttendanceSession::where('shift_assignment_id',$shift->id)->first() : null;
-            $now=CarbonImmutable::now('UTC'); $out=null; $break=null;
+            $now=CarbonImmutable::now('UTC'); $in=null; $out=null; $break=null; $snapshot=null;
+            if ($kind==='late_in' && !config('company_policy.enabled')) WorkflowGuard::reject('Late unlock is not required under the current attendance policy.');
             $extra=in_array($kind,['rest_work','oncall'],true);
             $urgent=$extra && (bool)($d['emergency'] ?? false);
             if ($extra) {
@@ -58,6 +58,19 @@ class AttendanceCaseController extends Controller
                 if (!$shift) WorkflowGuard::reject('No scheduled shift for this team on that date.');
                 if ($kind==='late_in' && ($shift->policy_type!=='ms' || $session || $now->lte($shift->starts_at_utc->addMinutes(15)) || $now->gt($shift->ends_at_utc->addMinutes(120))))
                     WorkflowGuard::reject('A late unlock requires a current Shift assignment with no Clock In.');
+                if ($kind==='hours' && (!$session || $session->status!=='insufficient_hours'))
+                    WorkflowGuard::reject('Choose a completed attendance record marked insufficient hours. Explain the shortfall; recorded hours will stay unchanged.');
+                if ($kind==='correction') {
+                    if (!$session || !$session->clock_out_at_utc || empty($d['claimed_in']) || empty($d['claimed_out']) || !isset($d['unpaid_break_minutes']))
+                        WorkflowGuard::reject('Choose a completed attendance record and enter both actual times plus unpaid break minutes. Use Missing Clock Out for an open session.');
+                    $in=CarbonImmutable::parse($d['claimed_in'],$shift->timezone)->utc();
+                    $out=CarbonImmutable::parse($d['claimed_out'],$shift->timezone)->utc();
+                    $elapsed=intdiv($out->timestamp-$in->timestamp,60);
+                    if ($out->gt($now) || $elapsed<1 || $elapsed>1440 || $in->lt($shift->starts_at_utc->subHours(4)) || $out->gt($shift->ends_at_utc->addHours(4)) || $d['unpaid_break_minutes']>$elapsed)
+                        WorkflowGuard::reject('Check the actual times and break against the selected shift. Future times and intervals longer than 24 hours are not allowed.');
+                    $break=$d['unpaid_break_minutes'];
+                    $snapshot=$session->only(['id','status','clock_in_at_utc','clock_out_at_utc','effective_minutes','unpaid_break_minutes']);
+                }
                 if ($kind==='missing_out') {
                     if (!$session || $session->status!=='open' || empty($d['claimed_out']) || !isset($d['unpaid_break_minutes']))
                         WorkflowGuard::reject('An open session, actual checkout time and unpaid break minutes are required.');
@@ -72,7 +85,7 @@ class AttendanceCaseController extends Controller
                 WorkflowGuard::reject('An open or approved request of this type already exists for this date.');
             $path=PrivateDocument::store($d['document'] ?? null);
             $case=AttendanceCase::create(['employee_id'=>$e->id,'team_id'=>$team->id,'kind'=>$kind,'work_date'=>$date,'reason'=>$d['reason'],
-                'shift_assignment_id'=>$shift?->id,'scheduled_start'=>$shift?->starts_at_utc,'claimed_out'=>$out,'unpaid_break_minutes'=>$break,
+                'shift_assignment_id'=>$shift?->id,'scheduled_start'=>$shift?->starts_at_utc,'claimed_in'=>$in,'attendance_snapshot'=>$snapshot,'claimed_out'=>$out,'unpaid_break_minutes'=>$break,
                 'emergency'=>$urgent,'document_path'=>$path,'requested_by'=>$actor->id,'status'=>'pending']);
             MasterAudit::record($case,'requested');
         });
@@ -85,7 +98,6 @@ class AttendanceCaseController extends Controller
 
     public function decide(Request $request, AttendanceCase $case)
     {
-        abort_unless(config('company_policy.enabled'),404);
         $d=$request->validate(['action'=>['required',Rule::in(['review','approve','reject'])],'note'=>['nullable','required_if:action,reject','string','max:1000']]);
         DB::transaction(function () use ($case,$request,$d) {
             $e=Employee::lockForUpdate()->findOrFail($case->employee_id);
@@ -110,10 +122,19 @@ class AttendanceCaseController extends Controller
                 if ($d['action']==='approve' && $c->kind==='late_in') {
                     $shift=ShiftAssignment::findOrFail($c->shift_assignment_id);
                     if (now('UTC')->gt($shift->ends_at_utc->addMinutes(120)) || AttendanceSession::where('shift_assignment_id',$shift->id)->exists())
-                        WorkflowGuard::reject('The punch window is no longer available. Reject the unlock and use the timesheet correction instead.');
+                        WorkflowGuard::reject('The punch window is no longer available. Reject the unlock and ask the employee to report a GPS / camera incident with a reason.');
                 }
                 if ($d['action']==='approve' && $c->kind==='schedule') {
                     app(\App\Domain\Scheduling\RosterDay::class)->apply($c->proposed_roster,$actor->id,app(\App\Domain\Scheduling\ScheduleManager::class),$c);
+                }
+                if ($d['action']==='approve' && $c->kind==='correction') {
+                    $s=AttendanceSession::where('shift_assignment_id',$c->shift_assignment_id)->lockForUpdate()->firstOrFail();
+                    $current=$s->only(['id','status','clock_in_at_utc','clock_out_at_utc','effective_minutes','unpaid_break_minutes']);
+                    if (json_encode($current)!==json_encode($c->attendance_snapshot)) WorkflowGuard::reject('The attendance changed after this request. Reject it and request a new correction.');
+                    $previous=$s->getAttributes();
+                    $s->update(['status'=>'corrected','effective_minutes'=>intdiv($c->claimed_out->timestamp-$c->claimed_in->timestamp,60)-$c->unpaid_break_minutes,
+                        'unpaid_break_minutes'=>$c->unpaid_break_minutes]);
+                    MasterAudit::record($s,'time_corrected',$previous);
                 }
                 if ($d['action']==='approve' && $c->kind==='missing_out') {
                     $s=AttendanceSession::where('shift_assignment_id',$c->shift_assignment_id)->lockForUpdate()->firstOrFail();
@@ -133,7 +154,7 @@ class AttendanceCaseController extends Controller
 
     public function verifyActivity(Request $request, AttendanceCase $case, AttendanceActivity $activity)
     {
-        abort_unless(config('company_policy.enabled') && (int)$activity->attendance_case_id===(int)$case->id &&
+        abort_unless((int)$activity->attendance_case_id===(int)$case->id &&
             WorkflowAccess::review($request->user(),$case->employee_id,$case->team_id),403);
         DB::transaction(function () use ($case,$activity,$request) {
             Employee::lockForUpdate()->findOrFail($case->employee_id);
@@ -155,7 +176,7 @@ class AttendanceCaseController extends Controller
 
     public function activity(Request $request, AttendanceCase $case)
     {
-        abort_unless(config('company_policy.enabled') && WorkflowAccess::selfService($request->user(),$case->employee_id),403);
+        abort_unless(WorkflowAccess::selfService($request->user(),$case->employee_id),403);
         $d=$request->validate(['start'=>['required','date_format:Y-m-d\TH:i'],'end'=>['required','date_format:Y-m-d\TH:i'],'description'=>['required','string','min:3','max:1000']]);
         DB::transaction(function () use ($d,$case) {
             $e=Employee::lockForUpdate()->findOrFail($case->employee_id);

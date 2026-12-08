@@ -28,8 +28,6 @@ class ExecutiveWorkspaceTest extends TestCase
             ->assertRedirect()->assertSessionHasNoErrors();
         $leave = LeaveRequest::query()->sole();
         $this->leaveAction($worker['lead'], $leave, 'review')->assertSessionHasNoErrors();
-        $this->actingAs($worker['lead'])->post($this->weekUrl($worker), $this->reviewPayload($worker, 'submit'))
-            ->assertRedirect()->assertSessionHasNoErrors();
 
         $this->actingAs($boss['user']);
         $nav = view('partials.navigation', ['role'=>'executive'])->render();
@@ -41,24 +39,19 @@ class ExecutiveWorkspaceTest extends TestCase
         }
         $this->preview('executive-dashboard', $this->get(route('dashboard.executive'))->assertOk()->getContent());
         $review = $this->get(route('approvals.index'))->assertOk()->assertSeeText($worker['employee']->full_name)
-            ->assertSeeText('Pending tasks')->assertSeeText('Weekly timesheet');
+            ->assertSeeText('Pending tasks')->assertDontSeeText('Weekly timesheet');
         $this->preview('executive-review', $review->getContent());
         $this->get(route('leave.index'))->assertOk()->assertDontSee('data-wf-open="leave-request"', false)
             ->assertDontSee('id="leave-request"', false)->assertDontSee('data-allowance=', false);
         $this->get(route('leave.show', $leave))->assertOk()->assertSeeText('Approve leave');
-        $this->get(route('timesheets.show', [$worker['employee'],$worker['team'],'week'=>'2026-11-02']))
-            ->assertOk()->assertSeeText('Approve week')->assertDontSeeText('My weekly submission');
         $this->leaveAction($boss['user'], $leave, 'approve')->assertRedirect()->assertSessionHasNoErrors();
-        $this->post($this->weekUrl($worker), $this->reviewPayload($worker, 'approve'))
-            ->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('approved', $leave->fresh()->status);
-        $this->assertSame('approved', WeeklyTimesheet::query()->sole()->status);
         foreach (['access.index','employees.create','payroll.create','attendance.index','my.schedule'] as $route) {
             $this->get(route($route))->assertForbidden();
         }
         foreach (['hr_admin','employee','team_lead'] as $role) {
             $nav = view('partials.navigation', ['role'=>$role])->render();
-            $this->assertStringContainsString('<span>Timesheets</span>', $nav);
+            $this->assertStringNotContainsString('<span>Timesheets</span>', $nav);
             $this->assertStringContainsString('<span>Leave</span>', $nav);
         }
     }
@@ -77,15 +70,7 @@ class ExecutiveWorkspaceTest extends TestCase
         $this->get(route('leave.preview', $this->leavePayload($s)))->assertForbidden();
         $this->leaveAction($s['user'], $leave, 'cancel', ['note'=>'Personal withdrawal'])->assertForbidden();
         $this->leaveAction($s['user'], $leave, 'approve')->assertForbidden();
-        $this->get(route('timesheets.show', [$s['employee'],$s['team'],'week'=>'2026-11-02']))
-            ->assertOk()->assertDontSeeText('My weekly submission')->assertDontSeeText('Request an attendance change');
-        foreach (['send_review','request_change'] as $action) {
-            $this->post($this->weekUrl($s), $this->reviewPayload($s, $action, extra:['reason'=>'Personal correction','work_date'=>'2026-11-02']))->assertForbidden();
-        }
-        $this->actingAs($s['lead'])->post($this->weekUrl($s), $this->reviewPayload($s, 'return', extra:['dates'=>['2026-11-02'],'note'=>'Please explain']))
-            ->assertRedirect()->assertSessionHasNoErrors();
-        $sheet = WeeklyTimesheet::query()->sole();
-        $this->actingAs($s['user'])->post(route('timesheets.correct', $sheet), ['version'=>$sheet->version,'work_date'=>'2026-11-02','reason'=>'Personal correction'])->assertForbidden();
+        $this->get('/timesheets')->assertNotFound();
         $this->assertSame('pending', $leave->fresh()->status);
         $this->assertDatabaseCount('timesheet_corrections', 0);
     }

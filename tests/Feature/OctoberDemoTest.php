@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Domain\Maintenance\{OctoberDemoData, ResetHrmData};
-use App\Domain\Workflows\{PendingTasks, WeekSummary};
+use App\Domain\Workflows\{PendingTasks};
 use App\Models\{AttendancePunch, AttendanceSession, Employee, LeaveRequest, PayrollEntry, User, WeeklyTimesheet};
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -53,17 +53,11 @@ class OctoberDemoTest extends TestCase
         $this->assertSame(8,User::count()); $this->assertSame(4,Employee::count());
         $this->assertSame(88,$result['shifts']); $this->assertSame(83,$result['sessions']); $this->assertSame(166,$result['punches']);
         foreach (['sessions','cache','jobs','failed_jobs','workflow_mail','employee_access_invitations'] as $table) $this->assertDatabaseCount($table,0);
-        $this->assertSame(8,WeeklyTimesheet::where('status','approved')->count());
-        $this->assertSame(2,WeeklyTimesheet::where('status','returned')->count());
-        $this->assertSame(1,WeeklyTimesheet::where('status','submitted')->count());
-        $this->assertSame(1,WeeklyTimesheet::where('status','pending')->count());
         foreach (['pending','reviewed','approved','rejected'] as $status) $this->assertSame(1,LeaveRequest::where('status',$status)->count());
         foreach (['draft','submitted','approved','paid'] as $status) $this->assertSame(1,PayrollEntry::where('status',$status)->count());
         $this->assertSame(2,AttendanceSession::where('status','insufficient_hours')->count());
         $this->assertFalse(AttendanceSession::whereDate('work_date','<','2026-10-01')->orWhereDate('work_date','>','2026-10-31')->exists());
-        foreach (WeeklyTimesheet::all() as $sheet) {
-            $this->assertSame($sheet->source_hash,app(WeekSummary::class)->build($sheet->employee_id,$sheet->team_id,$sheet->week_start->toDateString())['hash']);
-        }
+        $this->assertDatabaseCount('weekly_timesheets',0);
         $tsabit=User::where('email','tsabit@metrotech.id')->sole();
         $this->assertSame('Muhammad Tsabit Imanadi',$tsabit->name);
         $this->assertSame('20260025',$tsabit->employee->employee_number);
@@ -88,14 +82,6 @@ class OctoberDemoTest extends TestCase
         $this->actingAs($admin)->post(route('payroll.transition',$entry),['version'=>$entry->fresh()->version,'action'=>'paid',
             'payment_date'=>'2026-10-31','payment_reference'=>'DEMO-UI-NO-TRANSFER','payment_confirmed'=>1])->assertSessionHasNoErrors();
         $this->actingAs($tsabit)->get(route('payroll.show',$entry))->assertOk()->assertSeeText('9.000.000');
-        $sheet=WeeklyTimesheet::where('employee_id',$tsabit->employee->id)->where('status','returned')->sole();
-        $this->post(route('timesheets.correct',$sheet),['version'=>$sheet->version,'work_date'=>'2026-10-21',
-            'reason'=>'DEMO family appointment, keep the six actual working hours.'])->assertSessionHasNoErrors();
-        $person=['employee'=>$tsabit->employee,'team'=>$sheet->team];
-        $this->post($this->weekUrl($person),$this->reviewPayload($person,'send_review','2026-10-19'))->assertSessionHasNoErrors();
-        $this->actingAs($lead)->post($this->weekUrl($person),$this->reviewPayload($person,'submit','2026-10-19',['note'=>'DEMO documented early departure.']))->assertSessionHasNoErrors();
-        $this->actingAs($boss)->post($this->weekUrl($person),$this->reviewPayload($person,'approve','2026-10-19'))->assertSessionHasNoErrors();
-        $this->assertSame('approved',$sheet->fresh()->status);
         $leave=LeaveRequest::where('employee_id',$tsabit->employee->id)->sole();
         $this->leaveAction($lead,$leave,'review')->assertSessionHasNoErrors();
         $this->leaveAction($boss,$leave->fresh(),'approve')->assertSessionHasNoErrors();

@@ -29,8 +29,9 @@ class MasterDataTest extends TestCase
         $department = Department::query()->where('code', 'OPS')->firstOrFail();
         $this->assertDatabaseHas('departments', ['id' => $department->id, 'name' => 'Operations']);
 
+        $division=\App\Models\Division::create(['department_id'=>$department->id,'name'=>'Engineering']);
         $this->post(route('positions.store'), [
-            'department_id' => $department->id, 'name' => 'Network Engineer', 'is_active' => '1',
+            'division_id' => $division->id, 'name' => 'Network Engineer', 'is_active' => '1',
         ])->assertRedirect(route('positions.index'));
 
         $this->assertDatabaseHas('positions', [
@@ -135,11 +136,12 @@ class MasterDataTest extends TestCase
             'code' => 'OLD', 'name' => 'Inactive Department', 'is_active' => false,
         ]);
 
+        $division=\App\Models\Division::create(['department_id'=>$department->id,'name'=>'Old division']);
         $this->post(route('positions.store'), [
-            'department_id' => $department->id,
+            'division_id' => $division->id,
             'name' => 'Suspended Position',
             'is_active' => '1',
-        ])->assertSessionHasErrors('department_id');
+        ])->assertSessionHasErrors('division_id');
 
         $this->assertDatabaseCount('positions', 0);
     }

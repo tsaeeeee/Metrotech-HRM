@@ -60,7 +60,7 @@ final class AttendanceDashboard
                 continue;
             }
             $key = match ($shift->attendance_status) {
-                'valid' => 'completed',
+                'valid', 'corrected' => 'completed',
                 'open' => 'open',
                 'insufficient_hours', 'needs_review' => 'review',
                 default => CarbonImmutable::parse($shift->ends_at_utc, 'UTC')->lessThan($now)
@@ -93,7 +93,7 @@ final class AttendanceDashboard
         foreach ($monthShifts as $shift) {
             $key = substr($shift->work_date,0,10);
             $daily[$key]['scheduled']++;
-            if ($shift->attendance_status === 'valid') {
+            if (in_array($shift->attendance_status, ['valid','corrected'], true)) {
                 $daily[$key]['completed']++;
             } elseif (in_array($shift->attendance_status, ['insufficient_hours','needs_review'],true)
                 || ($shift->attendance_status === null

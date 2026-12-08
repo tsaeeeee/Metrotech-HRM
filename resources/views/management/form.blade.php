@@ -35,7 +35,7 @@
                     <input id="name" name="name" type="text" value="{{ old('name', $record->name) }}"
                            maxlength="120" placeholder="Operations" required>
                 </div>
-            @elseif ($kind === 'position')
+            @elseif ($kind === 'division')
                 <div class="field">
                     <label for="department_id">Department</label>
                     <div class="select-wrap">
@@ -48,9 +48,17 @@
                     </div>
                 </div>
                 <div class="field">
-                    <label for="name">Position Name</label>
+                    <label for="name">Division Name</label>
                     <input id="name" name="name" type="text" value="{{ old('name', $record->name) }}" maxlength="120" required>
                 </div>
+            @elseif ($kind === 'position')
+                <div class="field field-full"><label for="division_id">Department → Division</label>
+                    <select id="division_id" name="division_id" required><option value="">Select division</option>
+                    @foreach($divisions as $division)<option value="{{ $division->id }}" @selected((string)old('division_id',$record->division_id)===(string)$division->id)>{{ $division->department->name }} → {{ $division->name }}</option>@endforeach
+                    </select>
+                    @if($divisions->isEmpty())<span class="field-hint">Create an active <a href="{{ route('divisions.create') }}">Division</a> first.</span>@endif
+                </div>
+                <div class="field field-full"><label for="name">Position Name</label><input id="name" name="name" value="{{ old('name',$record->name) }}" maxlength="120" required></div>
             @else
                 <div class="field">
                     <label for="code">Worksite Code</label>

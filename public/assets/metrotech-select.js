@@ -66,29 +66,31 @@
         const item = elements[index];
         if (item) {
             selectButton.setAttribute('aria-activedescendant',item.id);
-            if (scrollIntoView) item.scrollIntoView({block:'nearest'});
+            if (scrollIntoView) {
+                // Scroll the list itself, never the modal or page beneath it.
+                const top = item.offsetTop, bottom = top + item.offsetHeight;
+                if (top < popup.scrollTop) popup.scrollTop = top;
+                else if (bottom > popup.scrollTop + popup.clientHeight) popup.scrollTop = bottom - popup.clientHeight;
+            }
         }
     }
 
     function position() {
         if (!popup || !anchor) return;
         const rect = anchor.getBoundingClientRect();
-        const maxWidth = window.innerWidth - 20;
-        const width = Math.min(maxWidth, Math.max(210, rect.width));
-        const left = Math.max(10, Math.min(window.innerWidth - width - 10, rect.left));
+        const dialog = backing?.closest('dialog[open]');
+        const bounds = dialog ? dialog.getBoundingClientRect() : {left:0,top:0,right:innerWidth,bottom:innerHeight};
+        const top = Math.max(8,bounds.top+8), bottom = Math.min(innerHeight-8,bounds.bottom-8);
+        const leftEdge = Math.max(8,bounds.left+8), rightEdge = Math.min(innerWidth-8,bounds.right-8);
+        const width = Math.min(rightEdge-leftEdge, Math.max(210,rect.width));
         popup.style.width = width+'px';
-        popup.style.left = left+'px';
-        const availableBelow = window.innerHeight - rect.bottom - 12;
-        const availableAbove = rect.top - 12;
-        const height = Math.min(300, Math.max(96, Math.max(availableBelow,availableAbove)-8));
+        popup.style.left = Math.max(leftEdge,Math.min(rightEdge-width,rect.left))+'px';
+        const below = Math.max(0,bottom-rect.bottom-5), above = Math.max(0,rect.top-top-5);
+        const upward = below < 160 && above > below;
+        const height = Math.min(280,upward ? above : below);
         popup.style.maxHeight = height+'px';
-        if (availableBelow < 180 && availableAbove > availableBelow) {
-            popup.style.top = 'auto';
-            popup.style.bottom = (window.innerHeight - rect.top + 5)+'px';
-        } else {
-            popup.style.bottom = 'auto';
-            popup.style.top = (rect.bottom + 5)+'px';
-        }
+        popup.style.bottom = 'auto';
+        popup.style.top = (upward ? rect.top-5-Math.min(height,popup.scrollHeight) : rect.bottom+5)+'px';
     }
 
     function open(select) {
@@ -141,7 +143,7 @@
     function keyboard(event,select) {
         const active = openControl === select;
         if (event.key === 'Escape' && active) {
-            event.preventDefault();close({restoreFocus:true});return;
+            event.preventDefault();event.stopPropagation();close({restoreFocus:true});return;
         }
         if (event.key === 'Tab' && active) {close();return;}
         if (event.key === 'ArrowDown'||event.key === 'ArrowUp') {
@@ -218,7 +220,12 @@
         if (openControl && popup && !popup.contains(event.target)
             && !anchor?.contains(event.target)) close();
     });
-    window.addEventListener('scroll',()=>{if(openControl)close();},true);
+    window.addEventListener('scroll',event=>{
+        if (openControl && popup && event.target !== popup && !popup.contains(event.target)) close();
+    },true);
+    document.addEventListener('close',event=>{
+        if (backing && event.target.contains(backing)) close();
+    },true);
     window.addEventListener('resize',()=>{if(openControl)position();});
     document.querySelectorAll('select').forEach(enhance);
     // Forms added dynamically inherit the same behavior.

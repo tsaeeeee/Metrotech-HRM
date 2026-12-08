@@ -11,6 +11,9 @@
        @if(request()->routeIs('departments.*')) aria-current="page" @endif>
         @include('partials.icon', ['name' => 'layers']) <span>Departments</span>
     </a>
+    <a href="{{ route('divisions.index') }}" class="nav-link {{ request()->routeIs('divisions.*') ? 'current' : '' }}" @if(request()->routeIs('divisions.*')) aria-current="page" @endif>
+        @include('partials.icon', ['name'=>'division']) <span>Divisions</span>
+    </a>
     <a href="{{ route('positions.index') }}" class="nav-link {{ request()->routeIs('positions.*') ? 'current' : '' }}"
        @if(request()->routeIs('positions.*')) aria-current="page" @endif>
         @include('partials.icon', ['name' => 'briefcase']) <span>Positions</span>
@@ -92,8 +95,8 @@
 @if(in_array($role,['executive','hr_admin'],true))
 <a class="nav-link {{ request()->routeIs('reports.policy') ? 'current' : '' }}" href="{{ route('reports.policy') }}">@include('partials.icon',['name'=>'layers']) <span>Monthly Report</span></a>
 @endif
-<a class="nav-link {{ request()->routeIs('attendance.cases*') ? 'current' : '' }}" href="{{ route('attendance.cases') }}">@include('partials.icon',['name'=>'activity']) <span>Attendance Requests</span></a>
 @endif
+<a class="nav-link {{ request()->routeIs('attendance.cases*') ? 'current' : '' }}" href="{{ route('attendance.cases') }}">@include('partials.icon',['name'=>'activity']) <span>Attendance Requests</span></a>
 <div class="nav-label">Scheduling</div>
 @if(in_array($role, [\App\Support\Roles::HR_ADMIN, \App\Support\Roles::EXECUTIVE], true))
     <a href="{{ route('shift-templates.index') }}" class="nav-link {{ request()->routeIs('shift-templates.*') ? 'current' : '' }}"
@@ -110,9 +113,6 @@
     </a>
 @endif
 @if($role !== \App\Support\Roles::EXECUTIVE)
-<a href="{{ route('timesheets.index') }}" class="nav-link {{ request()->routeIs('timesheets.*') ? 'current' : '' }}" @if(request()->routeIs('timesheets.*')) aria-current="page" @endif>
-    @include('partials.icon', ['name'=>'timesheet']) <span>Timesheets</span>
-</a>
 <a href="{{ route('leave.index') }}" class="nav-link {{ request()->routeIs('leave.*') ? 'current' : '' }}" @if(request()->routeIs('leave.*')) aria-current="page" @endif>
     @include('partials.icon', ['name'=>'umbrella']) <span>Leave</span>
 </a>

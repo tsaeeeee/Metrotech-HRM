@@ -14,6 +14,8 @@ class Department extends Model
         return ['is_active' => 'boolean'];
     }
 
+    public function divisions(): HasMany { return $this->hasMany(Division::class); }
+
     public function positions(): HasMany
     {
         return $this->hasMany(Position::class);

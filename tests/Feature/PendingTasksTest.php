@@ -99,10 +99,10 @@ class PendingTasksTest extends TestCase
         $a=$this->person(); $b=$this->person(2); $hr=$this->role('hr_admin'); $exec=$this->role('executive');
         $leaveA=$this->leave($a,'pending'); $this->leave($b,'reviewed');
         $weekA=$this->week($a,'submitted'); $this->week($b,'pending');
-        $this->assertSame(['leave'=>1,'timesheet'=>1,'payroll'=>0],app(PendingTasks::class)->summary($a['lead'])['counts']);
+        $this->assertSame(['leave'=>1,'attendance'=>0,'payroll'=>0],app(PendingTasks::class)->summary($a['lead'])['counts']);
         $this->assertSame(0,$this->total($b['lead']));
-        $this->assertSame(2,$this->total($hr));
-        $this->assertSame(2,$this->total($exec));
+        $this->assertSame(1,$this->total($hr));
+        $this->assertSame(1,$this->total($exec));
         $this->assertSame(0,$this->total($a['user']));
         $this->actingAs($a['lead'])->get(route('approvals.index'))->assertOk()
             ->assertSeeText($a['employee']->full_name)->assertDontSeeText($b['employee']->full_name);
@@ -111,25 +111,25 @@ class PendingTasksTest extends TestCase
         $this->assertSame(0,$this->total($a['user']));
         $leaveA->update(['status'=>'reviewed']); $weekA->update(['status'=>'pending']);
         $this->assertSame(0,$this->total($a['lead']));
-        $this->assertSame(4,$this->total($exec));
+        $this->assertSame(2,$this->total($exec));
         $this->actingAs($exec)->get(route('approvals.index',['kind'=>'leave']))->assertOk()->assertViewHas('items',fn($items)=>$items->total()===2);
     }
 
-    public function test_personal_tasks_only_include_own_returned_or_reopened_weeks(): void
+    public function test_retired_weeks_are_not_personal_tasks(): void
     {
         $a=$this->person(); $b=$this->person(2);
         $returned=$this->week($a,'returned'); $reopened=$this->week($a,'reopened','2026-10-12');
         $this->week($a,'submitted','2026-10-05'); $this->week($b,'returned');
         $this->payroll($b,$this->role('hr_admin'));
-        $this->assertSame(2,$this->total($a['user']));
+        $this->assertSame(0,$this->total($a['user']));
         $this->actingAs($a['user'])->get(route('tasks.index'))->assertOk()
-            ->assertSeeText('Correct / resubmit week')->assertSeeText('Resubmit week')
+            ->assertDontSeeText('Correct / resubmit week')->assertSeeText('No tasks awaiting your action.')
             ->assertDontSeeText($b['employee']->full_name)->assertDontSeeText('Private salary label');
         $this->get(route('approvals.index'))->assertForbidden();
         $this->get(route('tasks.index',['kind'=>'payroll']))->assertOk()->assertViewHas('items',fn($items)=>$items->total()===0);
         $this->getJson(route('tasks.index',['tab'=>'history']))->assertUnprocessable();
-        $this->get(route('dashboard.employee'))->assertOk()->assertSee('data-pending-tasks="2"',false)
-            ->assertSee(route('tasks.index'),false)->assertSee('aria-label="2 pending tasks"',false);
+        $this->get(route('dashboard.employee'))->assertOk()->assertSee('data-pending-tasks="0"',false)
+            ->assertSee(route('tasks.index'),false)->assertDontSee('nav-task-count',false);
         $returned->update(['status'=>'submitted']); $reopened->update(['status'=>'pending']);
         $this->get(route('dashboard.employee'))->assertOk()->assertSee('data-pending-tasks="0"',false);
     }
@@ -171,7 +171,9 @@ class PendingTasksTest extends TestCase
             $total=$this->total($user);
             $dashboard=$this->actingAs($user)->get(route($user->dashboardRoute()))->assertOk()
                 ->assertSee('data-pending-tasks="'.$total.'"',false)
-                ->assertSee('aria-label="'.$total.' pending tasks"',false);
+;
+            if ($total) $dashboard->assertSee('aria-label="'.$total.' pending tasks"',false);
+            else $dashboard->assertDontSee('nav-task-count',false);
             $this->preview('tasks-dashboard-'.$user->role,$dashboard->getContent());
             $route=$user->role==='employee' ? 'tasks.index' : 'approvals.index';
             $page=$this->get(route($route))->assertOk()->assertViewHas('items',fn($items)=>$items->total()===$total);

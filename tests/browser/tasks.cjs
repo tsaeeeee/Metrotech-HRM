@@ -21,19 +21,22 @@ const path = require('node:path');
                     const taskLink = nav.getByRole('link', {name:role==='employee' ? /My Tasks/ : /Task Review/});
                     if (await taskLink.count() !== 1) throw new Error(`${name}: missing task link`);
                     const badge = taskLink.locator('.nav-task-count');
-                    if (!(await badge.isVisible())) throw new Error(`${name}: missing badge`);
+                    const empty = !await badge.count();
+                    if (empty && role !== 'employee') throw new Error(`${name}: missing badge`);
+                    if (!empty) {
                     const box = await badge.boundingBox();
                     const parent = await taskLink.boundingBox();
                     if (box.x+box.width > parent.x+parent.width+1) throw new Error(`${name}: badge clipped`);
+                    }
                     if (kind === 'dashboard') {
                         const card = page.locator('[data-pending-tasks]');
                         if (await card.count() !== 1) throw new Error(`${name}: expected one task card`);
                         const total = await card.getAttribute('data-pending-tasks');
-                        if ((await badge.innerText()).trim() !== total) throw new Error(`${name}: inconsistent count`);
+                        if ((empty ? '0' : (await badge.innerText()).trim()) !== total) throw new Error(`${name}: inconsistent count`);
                         if (await card.locator('a.pending-task-summary').getAttribute('href') !== await taskLink.getAttribute('href')) {
                             throw new Error(`${name}: card/sidebar destinations differ`);
                         }
-                    } else if (!(await page.getByRole('link', {name:'Open task', exact:true}).count())) {
+                    } else if (!empty && !(await page.getByRole('link', {name:'Open task', exact:true}).count())) {
                         throw new Error(`${name}: missing direct task links`);
                     }
                     if (width < 1024) await page.locator('.mobile-menu summary').click();

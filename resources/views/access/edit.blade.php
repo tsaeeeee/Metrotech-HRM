@@ -108,7 +108,7 @@
         <div class="access-help-body">
             <p><strong>Employee</strong> — own profile, schedule and attendance.</p>
             <p><strong>Team Lead</strong> — own workspace plus assigned team rosters and attendance.</p>
-            <p><strong>Executive</strong> — company-wide timesheet, leave and payroll approvals. No managed team required.</p>
+            <p><strong>Executive</strong> — payroll approval and company reports. Leave and attendance approval follow the assigned team reviewers.</p>
             <p><strong>HR / Admin</strong> — manages user access. Password and invitation secrets are not stored in audit logs.</p>
             <p>Disabling access revokes sessions without deleting employee or shift history.</p>
         </div>

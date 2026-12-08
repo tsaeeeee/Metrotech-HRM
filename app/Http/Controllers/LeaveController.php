@@ -53,7 +53,7 @@ class LeaveController extends Controller
         ]);
         $employee=Employee::findOrFail($data['employee_id']);
         abort_unless($request->user()->hasRole('hr_admin') || WorkflowAccess::selfService($request->user(),$employee->id),403);
-        $request->validate(['document'=>[config('company_policy.enabled')?'nullable':'prohibited','file','mimes:pdf,jpeg,png','max:5120']]);
+        $request->validate(['document'=>['nullable','file','mimes:pdf,jpeg,png','max:5120']]);
         $path=\App\Domain\Workflows\PrivateDocument::store($request->file('document'));
         try {
             $leave = $manager->request($request->user(), [...$data,'document_path'=>$path]);

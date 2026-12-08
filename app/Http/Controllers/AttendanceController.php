@@ -126,7 +126,7 @@ class AttendanceController extends Controller
         abort_unless(in_array($role, [Roles::HR_ADMIN, Roles::EXECUTIVE, Roles::TEAM_LEAD], true), 403);
 
         $query = AttendanceSession::query()
-            ->with(['employee:id,employee_number,full_name', 'assignment.shiftTemplate', 'punches'])
+            ->with(['employee:id,employee_number,full_name', 'assignment.shiftTemplate', 'punches', 'requests'])
             ->latest('id');
 
         if ($role === Roles::TEAM_LEAD) {

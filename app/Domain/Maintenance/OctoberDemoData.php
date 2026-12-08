@@ -4,9 +4,9 @@ namespace App\Domain\Maintenance;
 
 use App\Domain\Payroll\PayrollManager;
 use App\Domain\Scheduling\ShiftClock;
-use App\Domain\Workflows\{AllowanceManager, LeaveManager, TimesheetManager, WeekSummary};
+use App\Domain\Workflows\{AllowanceManager, LeaveManager};
 use App\Models\{AttendancePunch, AttendanceSession, Department, Employee, Position, RosterDayMark,
-    ShiftAssignment, ShiftTemplate, Team, User, WeeklyTimesheet, Worksite};
+    ShiftAssignment, ShiftTemplate, Team, User, Worksite};
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\{Auth, DB, Schema};
 use RuntimeException;
@@ -108,23 +108,6 @@ final class OctoberDemoData
                     }
                 }
 
-                // Advance through the real workflow services so hashes, snapshots and events agree.
-                foreach ($people as $person) foreach (['2026-10-05','2026-10-12'] as $week) {
-                    $this->weekAction($person['user'],$person,$week,'send_review');
-                    $this->weekAction($lead,$person,$week,'submit');
-                    $this->weekAction($executive,$person,$week,'approve');
-                }
-                foreach ($people as $i=>$person) {
-                    $this->weekAction($person['user'],$person,'2026-10-19','send_review');
-                    if ($i < 2) {
-                        $date=$i===0 ? '2026-10-21' : '2026-10-22';
-                        $sheet=$this->weekAction($lead,$person,'2026-10-19','return',[
-                            'dates'=>[$date],'note'=>'DEMO: explain the early clock-out before weekly approval.']);
-                        if ($i===1) app(TimesheetManager::class)->correct($person['user'],$sheet,[
-                            'version'=>$sheet->version,'work_date'=>$date,'reason'=>'DEMO: approved family appointment; keep the actual seven recorded hours.']);
-                    } elseif ($i===3) $this->weekAction($lead,$person,'2026-10-19','submit');
-                }
-
                 $leaveManager=app(LeaveManager::class);
                 foreach ($people as $i=>$person) {
                     $from=match($i) { 0,1=>'2026-10-26',2=>'2026-10-28',default=>'2026-10-31' };
@@ -166,12 +149,4 @@ final class OctoberDemoData
         }
     }
 
-    private function weekAction(User $actor, array $person, string $week, string $action, array $extra=[]): WeeklyTimesheet
-    {
-        $sheet=WeeklyTimesheet::where('employee_id',$person['employee']->id)->where('team_id',$person['team']->id)->whereDate('week_start',$week)->first();
-        $summary=app(WeekSummary::class)->build($person['employee']->id,$person['team']->id,$week);
-        return app(TimesheetManager::class)->transition($actor,$person['employee'],$person['team']->id,$week,[
-            'action'=>$action,'version'=>$sheet?->version ?? 0,'correction_revision'=>$sheet?->corrections()->max('id') ?? 0,
-            'source_hash'=>$summary['hash'],...$extra]);
-    }
 }

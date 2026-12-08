@@ -1,0 +1,72 @@
+/* Shared compact spacing; fixed controls and contained scrolling avoid layout jumps. */
+[hidden] { display:none !important; }
+html { scrollbar-gutter:stable; }
+body.hrm-app { font-size:13px; line-height:1.45; }
+.hrm-app .main { padding:18px clamp(14px,2vw,26px) 28px; }
+.hrm-app .sidebar-nav { padding:12px 10px; }
+.hrm-app .nav-link { font-size:13px; padding:9px 12px; min-height:38px; gap:9px; }
+.hrm-app .nav-label { font-size:10px; padding-top:18px; padding-bottom:6px; }
+.hrm-app .topbar-inner { min-height:60px; padding-top:8px; padding-bottom:8px; }
+.hrm-app .topbar-product { font-size:18px; }
+.hrm-app .page-header { margin-bottom:14px; gap:8px; }
+.hrm-app .page-header h1 { font-size:20px; }
+.hrm-app .form-panel { padding:16px; }
+.hrm-app .form-grid { gap:12px; }
+.hrm-app .form-stack { gap:12px; }
+.hrm-app .field { min-width:0; gap:5px; }
+.hrm-app .field label { font-size:12px; }
+.hrm-app .button { min-height:34px; font-size:12px; padding:7px 11px; flex-shrink:0; white-space:nowrap; line-height:1.3; }
+.hrm-app .button[aria-busy=true] { opacity:.7; cursor:progress; }
+.hrm-app .button-danger { color:#b42318; border-color:#f0c3bd; }
+.hrm-app .panel-heading { padding:11px 14px; min-height:44px; }
+.hrm-app .management-table td { padding:9px 12px; }
+.hrm-app .management-table .row-secondary { white-space:normal; overflow-wrap:break-word; }
+.hrm-app .col-action { width:auto; }
+.hrm-app .row-actions { display:flex; justify-content:flex-end; gap:6px; align-items:center; white-space:nowrap; }
+.hrm-app .row-actions form { margin:0; }
+.hrm-app .form-actions { margin-top:14px; padding-top:12px; }
+.hrm-app .hero-card { min-height:120px; padding:18px 20px; }
+.hrm-app .hero-card h1 { font-size:clamp(21px,2vw,27px); }
+.hrm-app .overview-card { min-height:104px; padding:13px; }
+.hrm-app .dashboard-v2 { gap:16px; }
+.hrm-app .calendar-page { gap:16px; align-items:start; }
+.hrm-app .calendar-content { padding:16px; }
+.hrm-app .calendar-inline { min-width:0; gap:8px; }
+.hrm-app .ops-calendar-switch { display:grid; grid-template-columns:32px minmax(104px,1fr) 32px; flex-shrink:0; gap:6px; }
+.hrm-app .ops-calendar-switch strong { font-size:12px; min-width:104px; white-space:nowrap; }
+.hrm-app .ops-calendar-switch a { width:32px; height:32px; }
+.hrm-app .ops-calendar-grid { grid-auto-rows:36px; align-items:center; }
+.hrm-app .ops-calendar-day { width:100%; height:34px; min-height:34px; white-space:nowrap; }
+.hrm-app .ops-calendar-body { padding:10px 14px 14px; }
+.hrm-app .ops-calendar-detail { height:220px; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable; padding-right:4px; }
+.hrm-app .ops-calendar-detail .calendar-agenda { min-width:0; }
+.hrm-app .calendar-dialog { padding:18px; }
+.hrm-app .attendance-period-filter { align-items:end; justify-content:flex-end; max-width:100%; }
+.hrm-app .attendance-period-filter > .mt-select-anchor { flex:0 0 160px; width:160px; }
+.hrm-app .attendance-date-fields { gap:8px; }
+.hrm-app .attendance-date-fields input { width:140px; max-width:100%; }
+.hrm-app .attendance-trend-plot { min-width:0; }
+.hrm-app .trend-tooltip { position:fixed; pointer-events:none; width:210px; max-width:calc(100vw - 20px); white-space:normal; overflow-wrap:break-word; }
+.hrm-app .mt-select-anchor { width:100%; min-width:0; }
+.hrm-app .mt-select-value { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hrm-app .mt-select-menu { position:fixed; overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
+.hrm-app .mt-select-option { flex-shrink:0; }
+.hrm-app .wf-dialog { padding:0; overflow:hidden; }
+.hrm-app .wf-dialog[open] { display:flex; flex-direction:column; }
+.hrm-app .wf-dialog > .wf-dialog-head { flex:none; margin:0; padding:14px 16px; border-bottom:1px solid #e7edf4; }
+.hrm-app .wf-dialog-head h2 { font-size:16px; }
+.hrm-app .wf-dialog > form { overflow-y:auto; min-height:0; padding:14px 16px; overscroll-behavior:contain; scrollbar-gutter:stable; }
+.hrm-app .wf-dialog-actions { position:sticky; bottom:-14px; background:#fff; padding:12px 0 2px; }
+.hrm-app .wf-policy-body { padding:0 16px 14px; }
+.hrm-app .wf-history { margin:12px 0; padding:14px; }
+.hrm-app .wf-dialog .field input[type=file] { height:auto; min-height:38px; padding:7px; }
+.hrm-app .form-submit-status { display:block; font-size:12px; color:#385475; margin-top:8px; }
+@media(max-width:760px) {
+    .hrm-app .main { padding:12px 12px 24px; }
+    .hrm-app .calendar-page { grid-template-columns:minmax(0,1fr); }
+    .hrm-app .dashboard-calendar-panel > .panel-heading { flex-wrap:wrap; gap:10px; }
+    .hrm-app .attendance-period-filter { justify-content:flex-start; width:100%; }
+    .hrm-app .button, .hrm-app .mt-select-button { min-height:40px; }
+    .hrm-app .field input:not([type=checkbox]),.hrm-app .field select,.hrm-app .field textarea,.hrm-app .calendar-dialog input,.hrm-app .calendar-dialog textarea { font-size:16px; }
+    .hrm-app .calendar-page .ops-calendar-detail { height:240px; }
+}

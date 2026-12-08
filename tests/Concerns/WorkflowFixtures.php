@@ -41,16 +41,6 @@ trait WorkflowFixtures
         return $session;
     }
     private function role(string $role): User { return User::factory()->create(['role'=>$role,'is_active'=>true]); }
-    private function reviewPayload(array $s, string $action, string $week = '2026-11-02', array $extra = []): array
-    {
-        $sheet = \App\Models\WeeklyTimesheet::query()->where('employee_id', $s['employee']->id)->where('team_id', $s['team']->id)->whereDate('week_start',$week)->first();
-        return [...[
-            'week'=>$week,'action'=>$action,'version'=>$sheet?->version ?? 0,
-            'correction_revision'=>$sheet?->corrections()->max('id') ?? 0,
-            'source_hash'=>app(\App\Domain\Workflows\WeekSummary::class)->build($s['employee']->id,$s['team']->id,$week)['hash'],
-        ], ...$extra];
-    }
-    private function weekUrl(array $s): string { return route('timesheets.transition', [$s['employee'],$s['team']]); }
     private function leavePayload(array $s, array $extra = []): array
     {
         return [...['employee_id'=>$s['employee']->id,'type'=>'permission','date_from'=>'2026-11-16','date_to'=>'2026-11-17','reason'=>'Family event'],...$extra];

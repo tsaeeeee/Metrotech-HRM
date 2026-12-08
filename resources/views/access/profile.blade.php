@@ -11,7 +11,7 @@
         <div><h2>{{ $employee->full_name }}</h2><p>{{ $employee->employee_number }} · {{ $employee->work_email }}</p></div>
     </div>
     <dl class="details">
-        <div><dt>Department</dt><dd>{{ $employee->position?->department?->name ?? '—' }}</dd></div>
+        <div><dt>Department</dt><dd>{{ $employee->position?->department?->name ?? '—' }} · {{ $employee->position?->division?->name ?? '—' }}</dd></div>
         <div><dt>Position</dt><dd>{{ $employee->position?->name ?? '—' }}</dd></div>
         <div><dt>Team</dt><dd>{{ $employee->currentMembership?->team?->name ?? 'Unassigned' }}</dd></div>
         <div><dt>Policy</dt><dd>{{ $employee->currentMembership?->team?->policyLabel() ?? '—' }}</dd></div>

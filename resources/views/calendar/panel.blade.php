@@ -38,6 +38,7 @@
                     </span>
                 </a>
             @endfor
+            @for($blank=$month->dayOfWeek+$month->daysInMonth;$blank<42;$blank++)<span class="ops-empty-day" aria-hidden="true"></span>@endfor
         </div>
         <div class="ops-calendar-detail">
             <div class="calendar-inline"><strong>{{ $dayStart->format('D, d M Y') }}</strong><button class="button button-outline" type="button" data-open-dialog="new-calendar-note">Add Note</button></div>

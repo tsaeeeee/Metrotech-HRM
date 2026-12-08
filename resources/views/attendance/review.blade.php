@@ -19,7 +19,9 @@
                         <td>{{ $session->clock_in_at_utc->timezone($session->timezone)->format('H:i') }}</td>
                         <td>{{ $session->clock_out_at_utc?->timezone($session->timezone)->format('H:i') ?? 'Pending' }}</td>
                         <td><span class="status {{ $session->status === 'valid' ? 'status-ok' : '' }}">{{ str_replace('_',' ',ucfirst($session->status)) }}</span>
-                            <div class="row-secondary">{{ $session->elapsed_minutes === null ? '—' : $session->elapsed_minutes.' min' }}</div></td>
+                            <div class="row-secondary">Recorded: {{ $session->elapsed_minutes === null ? '—' : $session->elapsed_minutes.' min' }}</div>
+                            @if($session->effective_minutes !== null)<div class="row-secondary">Effective: {{ $session->effective_minutes }} min</div>@endif
+                            @foreach($session->requests->where('status','approved') as $approved)<a class="row-secondary" href="{{ route('attendance.cases',['case'=>$approved->id]) }}">{{ \App\Models\AttendanceCase::KINDS[$approved->kind] }} · approved</a>@endforeach</td>
                         <td>
                             @php
                                 $evidence = $session->punches->sortBy(fn ($proof) => $proof->punch_type === 'in' ? 0 : 1)

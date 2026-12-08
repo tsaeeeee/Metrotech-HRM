@@ -26,7 +26,6 @@ final class LeaveManager
             if ($end->lessThan($start) || $start->diffInDays($end) > ($data['type'] === 'annual' ? 89 : 365) || $start->lessThan(CarbonImmutable::today('Asia/Jakarta')->subDays(90))) WorkflowGuard::reject('Choose up to 90 calendar days for annual leave or 366 for other leave, starting no more than 90 days ago.');
             if (LeaveRequest::query()->where('employee_id', $employee->id)->whereIn('status', ['pending','reviewed','approved'])
                 ->whereDate('date_from', '<=', $data['date_to'])->whereDate('date_to', '>=', $data['date_from'])->exists()) WorkflowGuard::reject('An active leave request overlaps these dates.');
-            foreach ($this->dates($data['date_from'], $data['date_to']) as $date) WorkflowGuard::period($employee->id, $date);
             LeavePolicy::validate($data);
             $annual = $data['type'] === 'annual' ? app(AnnualLeave::class)->check($employee,$data['date_from'],$data['date_to']) : null;
             $case = $data['type'] !== 'annual' ? app(CaseLeave::class)->check($employee,$data) : null;
@@ -71,7 +70,6 @@ final class LeaveManager
                 abort_unless($owner, 403);
                 if ($leave->status !== 'reviewed') WorkflowGuard::reject('This request needs a first-stage review before final approval.');
                 $this->teamUnchanged($employee, $leave);
-                foreach ($this->dates($leave->date_from->toDateString(), $leave->date_to->toDateString()) as $date) WorkflowGuard::period($employee->id, $date);
                 if (AttendanceSession::query()->where('employee_id', $employee->id)
                     ->whereDate('work_date', '>=', $leave->date_from->toDateString())->whereDate('work_date', '<=', $leave->date_to->toDateString())->exists()) WorkflowGuard::reject('Attendance already exists on these dates. Resolve the attendance exception instead of replacing it with leave.');
                 $shifts = ShiftAssignment::query()->where('employee_id', $employee->id)->where('status', 'scheduled')
@@ -111,7 +109,6 @@ final class LeaveManager
                     }
                     if (!$note || $leave->date_from->toDateString() <= CarbonImmutable::today('Asia/Jakarta')->toDateString()) WorkflowGuard::reject('Approved leave can only be cancelled before it starts, with a reason.');
                     $this->teamUnchanged($employee, $leave);
-                    foreach ($this->dates($leave->date_from->toDateString(), $leave->date_to->toDateString()) as $date) WorkflowGuard::period($employee->id, $date);
                     foreach ($leave->schedule_backup ?? [] as $saved) {
                         $shift = ShiftAssignment::query()->lockForUpdate()->findOrFail($saved['id']);
                         if ($shift->status !== 'cancelled' || $shift->starts_at_utc->lessThanOrEqualTo(now())) WorkflowGuard::reject('A saved shift has changed or already started. The leave cannot be cancelled automatically.');

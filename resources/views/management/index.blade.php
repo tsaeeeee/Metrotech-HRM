@@ -12,6 +12,7 @@
     @endif
 </header>
 
+@if($errors->any())<div class="message error" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 @if (session('success'))
     <div class="message success" role="status">{{ session('success') }}</div>
 @endif
@@ -23,7 +24,9 @@
                 @if ($kind === 'department')
                     <th>Code</th><th>Department</th>
                 @elseif ($kind === 'position')
-                    <th>Position</th><th>Department</th>
+                    <th>Position</th><th>Division</th><th>Department</th>
+                @elseif ($kind === 'division')
+                    <th>Division</th><th>Department</th>
                 @else
                     <th>Code</th><th>Worksite</th><th>GPS Coordinates</th><th>Radius</th>
                 @endif
@@ -38,7 +41,10 @@
                             <td>{{ $record->name }}</td>
                         @elseif ($kind === 'position')
                             <td>{{ $record->name }}</td>
+                            <td>{{ $record->division?->name ?? '—' }}</td>
                             <td>{{ $record->department?->name ?? '—' }}</td>
+                        @elseif ($kind === 'division')
+                            <td>{{ $record->name }}</td><td>{{ $record->department?->name ?? '—' }}</td>
                         @else
                             <td class="mono">{{ $record->code }}</td>
                             <td>
@@ -50,11 +56,14 @@
                         @endif
                         <td><span class="status {{ $record->is_active ? 'status-ok' : '' }}">{{ $record->is_active ? 'Active' : 'Inactive' }}</span></td>
                         @if ($canManage)
-                            <td class="col-action"><a href="{{ route($plural . '.edit', $record) }}" class="text-link">Edit</a></td>
+                            <td class="col-action"><div class="row-actions"><a href="{{ route($plural . '.edit', $record) }}" class="button button-outline">Edit</a>
+                            @if(in_array($kind,['department','division','position'],true))
+                            <form method="POST" action="{{ route($plural.'.destroy',$record) }}" data-confirm="Delete {{ $kind }} {{ $record->name }}? This is allowed only when it is unused.">@csrf @method('DELETE')<button class="button button-outline button-danger" type="submit">Delete</button></form>
+                            @endif</div></td>
                         @endif
                     </tr>
                 @empty
-                    <tr><td class="table-empty" colspan="{{ $kind === 'worksite' ? ($canManage ? 6 : 5) : ($canManage ? 4 : 3) }}">No {{ strtolower($title) }} added yet.</td></tr>
+                    <tr><td class="table-empty" colspan="{{ $kind === 'worksite' ? ($canManage ? 6 : 5) : ($canManage ? ($kind === 'position' ? 5 : 4) : ($kind === 'position' ? 4 : 3)) }}">No {{ strtolower($title) }} added yet.</td></tr>
                 @endforelse
             </tbody>
         </table>

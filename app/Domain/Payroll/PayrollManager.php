@@ -1,8 +1,7 @@
 <?php
 namespace App\Domain\Payroll;
 
-use App\Models\{Employee, PayrollEntry, User, WeeklyTimesheet};
-use Carbon\CarbonImmutable;
+use App\Models\{Employee, PayrollEntry, User};
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -65,7 +64,6 @@ final class PayrollManager
                 $prepared = $payload['form_actors']['prepared'] ?? ['name'=>User::find($locked->created_by)?->name ?? '-', 'at'=>$locked->created_at->toIso8601String()];
                 $payload = $this->payload($locked->employee, $payload['lines']);
                 $payload['form_actors'] = ['prepared'=>$prepared, 'reviewed'=>['name'=>$actor->name, 'at'=>now()->toIso8601String()]];
-                $payload['timesheets'] = $this->timesheets($locked);
                 $locked->status = 'submitted';
             } elseif ($action === 'approve' || $action === 'return') {
                 if ($locked->status !== 'submitted') self::reject('This payroll is not awaiting approval.');
@@ -96,19 +94,6 @@ final class PayrollManager
             }
             $locked->payload = $payload;
         }, $data['note'] ?? null);
-    }
-
-    // Only approved snapshots are referenced. Clip at logical work dates, including boundary weeks.
-    public function timesheets(PayrollEntry $entry): array
-    {
-        $start = CarbonImmutable::createFromFormat('!Y-m', $entry->period, 'Asia/Jakarta');
-        return WeeklyTimesheet::where('employee_id', $entry->employee_id)->where('status','approved')
-            ->whereDate('week_start','>=',$start->subDays(6)->toDateString())->whereDate('week_start','<=',$start->endOfMonth()->toDateString())
-            ->orderBy('week_start')->get()->map(function ($sheet) use ($entry) {
-                $rows = collect($sheet->snapshot)->filter(fn ($row) => str_starts_with($row['date'], $entry->period));
-                return ['id'=>$sheet->id, 'team_id'=>$sheet->team_id, 'week'=>$sheet->week_start->toDateString(), 'version'=>$sheet->version,
-                    'minutes'=>(int) $rows->sum(fn ($row) => $row['correction']['minutes'] ?? $row['minutes']), 'days'=>$rows->whereNotNull('shift_id')->count()];
-            })->all();
     }
 
     public function mutate(PayrollEntry $entry, int $version, User $actor, string $action, callable $change, ?string $note = null): PayrollEntry

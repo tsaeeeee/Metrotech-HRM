@@ -46,7 +46,7 @@
                         <strong>{{ $employee->full_name }}</strong>
                         <div class="row-secondary">{{ $employee->work_email }}</div>
                     </td>
-                    <td>{{ $employee->position?->department?->name ?? '—' }}</td>
+                    <td>{{ $employee->position?->department?->name ?? '—' }} · {{ $employee->position?->division?->name ?? '—' }}</td>
                     <td>{{ $employee->position?->name ?? '—' }}</td>
                     <td>
                         {{ $employee->currentMembership?->team?->name ?? 'Unassigned' }}

@@ -10,15 +10,13 @@
             <a class="button {{ $history ? 'button-primary' : 'button-outline' }}" href="{{ route($taskRoute, ['tab'=>'history']) }}">History</a>
         @endif
     </nav>
-    <form method="GET" class="field" onchange="this.requestSubmit()">
+    <form method="GET" class="field" data-auto-submit>
         <input type="hidden" name="tab" value="{{ $history ? 'history' : 'pending' }}">
         <label for="approval-kind" class="visually-hidden">Task type</label>
         <select id="approval-kind" name="kind">
             <option value="">All tasks</option>
             @if(!$personal)<option value="leave" @selected(request('kind')==='leave')>Leave · {{ $counts['leave'] }}</option>@endif
-            @if(!$history && isset($counts['attendance']))<option value="attendance" @selected(request('kind')==='attendance')>Attendance · {{ $counts['attendance'] }}</option>@endif
-            <option value="timesheet" @selected(request('kind')==='timesheet')>Weekly timesheets · {{ $counts['timesheet'] }}</option>
-            <option value="changes" @selected(request('kind')==='changes')>With attendance changes</option>
+            @if(isset($counts['attendance']))<option value="attendance" @selected(request('kind')==='attendance')>Attendance · {{ $counts['attendance'] }}</option>@endif
             @if(!$history && in_array(auth()->user()->role, ['hr_admin','executive'], true))
                 <option value="payroll" @selected(request('kind')==='payroll')>Payroll · {{ $counts['payroll'] }}</option>
             @endif
@@ -36,12 +34,11 @@
             'attendance' => route('attendance.cases',['case'=>$item->id]),
             'leave' => route('leave.show', $item->id),
             'payroll' => route('payroll.show', $item->id),
-            default => route('timesheets.show', [$item->employee_id, $item->team_id, 'week'=>$start->toDateString()]),
         };
     @endphp
     <tr>
         <td><div class="wf-person"><strong>{{ $item->full_name }}</strong><span class="row-secondary">NIK {{ $item->employee_number }}@if($item->team_name) · {{ $item->team_name }}@endif</span></div></td>
-        <td><div class="wf-person"><strong>{{ $item->kind === 'leave' ? \App\Models\LeaveRequest::TYPES[$item->detail] : ($item->kind === 'attendance' ? \App\Models\AttendanceCase::KINDS[$item->detail] : ($item->kind === 'payroll' ? 'Payroll' : 'Weekly timesheet')) }}</strong>
+        <td><div class="wf-person"><strong>{{ $item->kind === 'leave' ? \App\Models\LeaveRequest::TYPES[$item->detail] : ($item->kind === 'attendance' ? \App\Models\AttendanceCase::KINDS[$item->detail] : 'Payroll') }}</strong>
             @if(!$history)<span class="row-secondary">{{ $item->action_label }}</span>@endif
             @if($item->changes)<span class="row-secondary">Includes attendance change history</span>@endif
         </div></td>

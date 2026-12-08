@@ -58,6 +58,9 @@
 @case('umbrella')
 <path d="M3 12a9 9 0 0 1 18 0H3ZM12 12v7a2 2 0 0 0 4 0M12 2v1"/>
 @break
+@case('division')
+<rect x="8" y="3" width="8" height="5" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/>
+@break
 @case('timesheet')
 <path d="M20 11V4a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h6M4 8h16M9 3v18M4 13h7M4 17h7"/><circle cx="17" cy="17" r="5"/><path d="M17 14v3l2 1"/>
 @break

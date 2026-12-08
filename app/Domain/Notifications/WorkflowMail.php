@@ -1,6 +1,6 @@
 <?php
 namespace App\Domain\Notifications;
-use App\Models\{User,Employee,LeaveRequest,WeeklyTimesheet,PayrollEntry};
+use App\Models\{User,Employee,LeaveRequest,PayrollEntry};
 use App\Domain\Workflows\WorkflowAccess;
 use Illuminate\Support\Facades\{DB,Queue};
 use App\Jobs\SendWorkflowDigest;
@@ -8,17 +8,14 @@ use App\Jobs\SendWorkflowDigest;
 final class WorkflowMail
 {
  public function workflow($event): void {
-  if (!config('workflow_mail.enabled')) return;
-  $source=$event->leave_request_id ? 'leave' : 'timesheet';
-  $record=$source==='leave' ? LeaveRequest::find($event->leave_request_id) : WeeklyTimesheet::find($event->weekly_timesheet_id);
+  if (!config('workflow_mail.enabled') || !$event->leave_request_id) return;
+  $record=LeaveRequest::find($event->leave_request_id);
   if (!$record) return;
-  $action=$event->action;
-  $audience=match(true) {
-   ($source==='leave' && $action==='requested') || ($source==='timesheet' && in_array($action,['send_review','correction'])) => 'reviewer',
-   in_array($action,['approve','reject','return','reopen','cancel']) => 'employee',
-   default => null,
+  $audience=match($event->action) {
+   'requested'=>'reviewer', 'review'=>'final',
+   'approve','reject','cancel'=>'employee', default=>null,
   };
-  if ($audience) $this->record($source,$record->id,$action,$audience,'workflow:'.$event->id,$event->actor_id);
+  if ($audience) $this->record('leave',$record->id,$event->action,$audience,'workflow:'.$event->id,$event->actor_id);
  }
  public function payroll($event): void {
   if (!config('workflow_mail.enabled')) return;
@@ -48,14 +45,14 @@ final class WorkflowMail
   if ($user->role==='executive') return false;
   if (!$user->is_active || ($user->employee && !$user->employee->is_active)) return false;
   if ($source==='schedule') return in_array($user->role,['employee','team_lead']) && $user->employee?->id===$id;
-  $r=match($source){'leave'=>LeaveRequest::find($id),'timesheet'=>WeeklyTimesheet::find($id),'payroll'=>PayrollEntry::find($id),default=>null};
+  $r=match($source){'leave'=>LeaveRequest::find($id),'payroll'=>PayrollEntry::find($id),default=>null};
   if (!$r) return false;
   if ($source==='payroll') {
    if ($audience==='executive') return $user->hasRole('executive') && $r->status==='submitted' && $r->created_by!==$user->id && $user->employee?->id!==$r->employee_id;
    return $user->hasRole('hr_admin') && in_array($r->status,['approved','draft']);
   }
   if ($audience==='employee') return in_array($user->role,['employee','team_lead']) && WorkflowAccess::own($user,$r->employee_id);
-  if ($audience==='executive') return WorkflowAccess::decide($user,$r->employee_id,$r->team_id,$r->reviewed_by,$r->requested_by) && $r->status===($source==='leave'?'reviewed':'pending');
-  return WorkflowAccess::review($user,$r->employee_id,$r->team_id) && in_array($r->status,$source==='leave'?['pending']:['submitted','returned','reopened']);
+  if ($audience==='final') return WorkflowAccess::decide($user,$r->employee_id,$r->team_id,$r->reviewed_by,$r->requested_by) && $r->status==='reviewed';
+  return WorkflowAccess::review($user,$r->employee_id,$r->team_id) && $r->status==='pending';
  }
 }

@@ -10,6 +10,7 @@ use App\Http\Controllers\DashboardNoteController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\PositionController;
+use App\Http\Controllers\DivisionController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\ShiftTemplateController;
 use App\Http\Controllers\ShiftAssignmentController;
@@ -75,10 +76,6 @@ Route::middleware(['auth', 'active.account'])->group(function (): void {
         Route::post('/attendance-requests/{case}/activity', [\App\Http\Controllers\AttendanceCaseController::class,'activity'])->name('attendance.cases.activity');
         Route::get('/approvals', [\App\Http\Controllers\ApprovalController::class, 'index'])->middleware('role:hr_admin,team_lead,executive')->name('approvals.index');
         Route::get('/my/tasks', [\App\Http\Controllers\ApprovalController::class, 'index'])->middleware('role:employee')->name('tasks.index');
-        Route::get('/timesheets', [\App\Http\Controllers\TimesheetController::class, 'index'])->name('timesheets.index');
-        Route::get('/timesheets/{employee}/{team}', [\App\Http\Controllers\TimesheetController::class, 'show'])->name('timesheets.show');
-        Route::post('/timesheets/{employee}/{team}', [\App\Http\Controllers\TimesheetController::class, 'transition'])->name('timesheets.transition');
-        Route::post('/timesheet-corrections/{timesheet}', [\App\Http\Controllers\TimesheetController::class, 'correct'])->name('timesheets.correct');
         Route::get('/leave', [\App\Http\Controllers\LeaveController::class, 'index'])->name('leave.index');
         Route::post('/leave', [\App\Http\Controllers\LeaveController::class, 'store'])->name('leave.store');
         Route::get('/leave-allowances/lookup', [\App\Http\Controllers\LeaveController::class, 'allowanceLookup'])->middleware('role:hr_admin')->name('leave.allowance.lookup');
@@ -119,6 +116,7 @@ Route::middleware(['auth', 'active.account'])->group(function (): void {
 
     Route::middleware('role:hr_admin,executive')->group(function (): void {
         Route::get('/management/departments', [DepartmentController::class, 'index'])->name('departments.index');
+        Route::get('/management/divisions', [DivisionController::class, 'index'])->name('divisions.index');
         Route::get('/management/positions', [PositionController::class, 'index'])->name('positions.index');
         Route::get('/management/worksites', [WorksiteController::class, 'index'])->name('worksites.index');
         Route::get('/management/employees', [EmployeeController::class, 'index'])->name('employees.index');
@@ -141,6 +139,10 @@ Route::middleware(['auth', 'active.account'])->group(function (): void {
         Route::post('/management/departments', [DepartmentController::class, 'store'])->name('departments.store');
         Route::get('/management/departments/{department}/edit', [DepartmentController::class, 'edit'])->name('departments.edit');
         Route::patch('/management/departments/{department}', [DepartmentController::class, 'update'])->name('departments.update');
+
+        Route::delete('/management/departments/{department}', [DepartmentController::class,'destroy'])->name('departments.destroy');
+        Route::delete('/management/positions/{position}', [PositionController::class,'destroy'])->name('positions.destroy');
+        Route::resource('/management/divisions', DivisionController::class)->except(['index','show']);
 
         Route::get('/management/positions/create', [PositionController::class, 'create'])->name('positions.create');
         Route::post('/management/positions', [PositionController::class, 'store'])->name('positions.store');

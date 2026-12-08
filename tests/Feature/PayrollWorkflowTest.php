@@ -143,17 +143,17 @@ class PayrollWorkflowTest extends TestCase
         $this->action($hr,$second,'reopen',['note'=>'Correct amount'])->assertSessionHasNoErrors();
         $this->assertSame('draft',$second->fresh()->status); $this->assertNull($second->fresh()->approved_at);
     }
-    public function test_timesheet_reference_uses_approved_corrected_minutes_and_clips_boundary_week(): void
+    public function test_payroll_submission_does_not_depend_on_retired_timesheets(): void
     {
         $s=$this->person(); $hr=$this->role('hr_admin'); $entry=$this->draft($s,$hr);
         $sheet=WeeklyTimesheet::create(['employee_id'=>$s['employee']->id,'team_id'=>$s['team']->id,'week_start'=>'2026-09-28','status'=>'approved','version'=>3,'source_hash'=>str_repeat('a',64),'snapshot'=>[
             ['date'=>'2026-09-30','shift_id'=>1,'minutes'=>600],['date'=>'2026-10-01','shift_id'=>2,'minutes'=>300,'correction'=>['minutes'=>480]]]]);
         WeeklyTimesheet::create(['employee_id'=>$s['employee']->id,'team_id'=>$s['team']->id,'week_start'=>'2026-10-05','status'=>'pending','version'=>1,'source_hash'=>str_repeat('a',64),'snapshot'=>[['date'=>'2026-10-05','shift_id'=>3,'minutes'=>600]]]);
         $this->action($hr,$entry,'submit')->assertSessionHasNoErrors();
-        $this->assertCount(1,$entry->fresh()->payload['timesheets']);
-        $this->assertSame(480,$entry->fresh()->payload['timesheets'][0]['minutes']);
+        $this->assertArrayNotHasKey('timesheets',$entry->fresh()->payload);
+        $this->assertArrayNotHasKey('timesheets',$entry->fresh()->payload);
         $sheet->update(['status'=>'reopened']);
-        $this->assertSame(480,$entry->fresh()->payload['timesheets'][0]['minutes']);
+        $this->assertArrayNotHasKey('timesheets',$entry->fresh()->payload);
         $this->assertSame(7400000,$entry->fresh()->payload['net']);
     }
     public function test_pdf_requires_password_is_aes256_and_is_available_only_to_owner_and_managers(): void
