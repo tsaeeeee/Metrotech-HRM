@@ -63,7 +63,7 @@ const path = require('node:path');
                             }).map(element=>element.dataset.calendarDay);
                         });
                         if (overlaps.length) throw new Error('Calendar date wraps/overflows: '+overlaps.join(','));
-                        const stable = await days.evaluate(() => {
+                        const stable = await days.first().evaluate(() => {
                             const panel=document.querySelector('.attendance-reference .dashboard-calendar-panel');
                             const detail=panel?.querySelector('.ops-calendar-detail');
                             if (!panel || !detail) return true;
