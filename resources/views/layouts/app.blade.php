@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="{{ asset('assets/calendar.css') }}?v=1">
     <link rel="stylesheet" href="{{ asset('assets/compact.css') }}?v=5">
 </head>
-<body class="hrm-app">
+<body class="hrm-app {{ request()->boolean('modal') ? 'embedded-form-view' : '' }}">
     <a href="#main-content" class="skip-link">Skip to content</a>
     @php $role = auth()->user()->role; @endphp
     <div class="app-shell">
@@ -78,7 +78,20 @@
         </div>
     </div>
     <script defer src="{{ asset('assets/metrotech-select.js') }}?v=3"></script>
+    @unless(request()->boolean('modal'))
+    <dialog id="metrotech-edit-dialog" class="metrotech-edit-dialog" aria-labelledby="metrotech-edit-title">
+        <header class="metrotech-edit-dialog-head">
+            <h2 id="metrotech-edit-title">Edit record</h2>
+            <button type="button" class="metrotech-edit-dialog-close" aria-label="Close form" data-edit-dialog-close>×</button>
+        </header>
+        <div class="metrotech-edit-dialog-body">
+            <p class="metrotech-edit-status" role="status" id="metrotech-edit-status">Loading form…</p>
+            <iframe id="metrotech-edit-frame" title="Metrotech edit form" loading="eager"></iframe>
+        </div>
+    </dialog>
+    @endunless
     <script defer src="{{ asset('assets/app.js') }}?v=1"></script>
+    <script defer src="{{ asset('assets/edit-dialog.js') }}?v=1"></script>
 </body>
 </html>
 
