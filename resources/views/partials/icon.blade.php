@@ -31,6 +31,9 @@
 @case('search')
 <circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>
 @break
+@case('upload')
+<path d="M12 16V3m0 0-5 5m5-5 5 5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>
+@break
 @case('arrow-left')
 <path d="M19 12H5m6-6-6 6 6 6"/>
 @break
