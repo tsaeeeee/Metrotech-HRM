@@ -119,8 +119,8 @@ class DashboardUiV2Test extends TestCase
         ]);
 
         $this->actingAs($hr)->get(route('dashboard.hr'))->assertOk()
-            ->assertSeeText('Managed Services')
-            ->assertSeeText('Scheduled')
+            ->assertSeeText('Attendance Report')
+            ->assertDontSeeText('Report details')
             ->assertSeeText('1 Shifts Today');
     }
 }
