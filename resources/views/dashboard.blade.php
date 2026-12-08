@@ -109,7 +109,7 @@
 
             @include('calendar.panel')
         </div>
-        <script defer src="{{ asset('assets/attendance-trend.js') }}?v=3"></script>
+        <script defer src="{{ asset('assets/attendance-trend.js') }}?v=4"></script>
 
     @elseif($role === \App\Support\Roles::TEAM_LEAD)
         <section class="panel role-panel">
