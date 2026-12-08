@@ -18,8 +18,10 @@ const path = require('node:path');
                     }
                     if (width < 1024) await page.locator('.mobile-menu summary').click();
                     const nav = page.locator(width < 1024 ? '.mobile-menu nav' : '.sidebar-nav');
-                    const taskLink = nav.getByRole('link', {name:role==='employee' ? /My Tasks/ : /Task Review/});
+                    const taskLink = nav.getByRole('link', {name:role==='employee' ? /My Tasks/ : /Task(?! Review)/});
                     if (await taskLink.count() !== 1) throw new Error(`${name}: missing task link`);
+                    if (await nav.getByRole('link',{name:'Attendance Requests',exact:true}).count()) throw new Error(`${name}: duplicate attendance request navigation`);
+                    if (kind === 'inbox' && !(await page.getByRole('link',{name:'Attendance requests',exact:true}).count())) throw new Error(`${name}: Task page must link to attendance requests`);
                     const badge = taskLink.locator('.nav-task-count');
                     const empty = !await badge.count();
                     if (empty && role !== 'employee') throw new Error(`${name}: missing badge`);
