@@ -60,6 +60,12 @@ class DepartmentController extends Controller
         DB::transaction(function () use ($data, $department): void {
             $before = $department->getAttributes();
             $department->update($data);
+            if ((int)$before['division_id'] !== (int)$department->division_id) {
+                // Moving a department must not leave its positions linked to
+                // the prior top-level division.
+                DB::table('positions')->where('department_id',$department->id)
+                    ->update(['division_id'=>$department->division_id,'updated_at'=>now()]);
+            }
             MasterAudit::record($department, 'updated', $before);
         });
 
