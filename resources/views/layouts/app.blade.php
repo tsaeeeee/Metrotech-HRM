@@ -12,7 +12,7 @@
     <link rel="icon" type="image/svg+xml" href="{{ asset('assets/metrotech-favicon.svg') }}">
     <link rel="stylesheet" href="{{ asset('assets/hrm.css') }}?v=13">
 <link rel="stylesheet" href="{{ asset('assets/calendar.css') }}?v=1">
-    <link rel="stylesheet" href="{{ asset('assets/compact.css') }}?v=4">
+    <link rel="stylesheet" href="{{ asset('assets/compact.css') }}?v=5">
 </head>
 <body class="hrm-app">
     <a href="#main-content" class="skip-link">Skip to content</a>
