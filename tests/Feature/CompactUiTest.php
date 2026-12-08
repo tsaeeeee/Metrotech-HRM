@@ -61,7 +61,11 @@ class CompactUiTest extends TestCase
             ->assertDontSee('Click a day to edit. Drag across cells');
 
         $this->get(route('dashboard.hr'))->assertOk()
-            ->assertDontSeeText('Live records from your Metrotech HRM database');
+            ->assertDontSeeText('Live records from your Metrotech HRM database')
+            ->assertSee('class="hero-overline"', false)
+            ->assertDontSee('METROTECH / HR MANAGEMENT')
+            ->assertDontSee('class="section-date"',false)
+            ->assertSeeText('Open full calendar');
     }
 
     public function test_shared_ui_styles_have_single_line_tables_without_globally_disabling_scroll(): void
