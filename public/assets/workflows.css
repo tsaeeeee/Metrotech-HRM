@@ -17,3 +17,21 @@
 .wf-balance-preview{margin:0;padding:10px 12px;border-radius:8px;background:#f0f6ff;color:#294e7a;font-size:12px;line-height:1.5}
 #leave-request-form textarea,#leave-allowance-form textarea{min-height:76px}
 @media(max-width:600px){.wf-balance-filters{width:100%;justify-content:space-between;gap:10px}.wf-balance-filters .wf-type-filter{flex:1 1 100%;width:100%}.wf-balance-filters .wf-date-filter{width:100%;justify-content:space-between}.wf-case-create{padding:12px 14px}.wf-form-extra{padding:10px}}
+
+
+/* Request leave: compact, modal-contained date controls and file selector. */
+#leave-request .mt-date-control{display:flex;align-items:center;gap:6px;min-width:0}
+#leave-request .mt-date-control input{flex:1;min-width:0;width:0}
+#leave-request .mt-date-trigger{flex:0 0 38px;padding:0;min-height:38px;display:grid;place-items:center}
+#leave-request .mt-leave-calendar{width:100%;max-width:320px;box-sizing:border-box;justify-self:center;padding:10px;border:1px solid #dbe4ee;border-radius:10px;background:var(--surface,#fff);color:inherit;box-shadow:0 5px 18px #162c4512;scroll-margin:12px}
+#leave-request .mt-calendar-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
+#leave-request .mt-calendar-head .button{min-width:34px;min-height:32px;padding:2px 9px;font-size:19px;line-height:1}
+#leave-request .mt-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+#leave-request .mt-calendar-grid span{font-size:11px;color:#718096;line-height:26px}
+#leave-request .mt-calendar-day{min-width:0;min-height:32px;padding:0;border:1px solid transparent;background:transparent;color:inherit;border-radius:6px;font:inherit;font-size:12px;cursor:pointer}
+#leave-request .mt-calendar-day:hover:not(:disabled),#leave-request .mt-calendar-day:focus-visible{background:#e9f1fb;color:#163b69;border-color:#a8c4e8}
+#leave-request .mt-calendar-day[aria-pressed=true]{background:#1656a5;color:#fff;border-color:#1656a5}
+#leave-request .mt-calendar-day:disabled{opacity:.35;cursor:not-allowed}
+#leave-request #leave-document{max-width:100%;font:inherit;cursor:pointer}
+#leave-request #leave-document::file-selector-button{border:1px solid #ccd9e8;border-radius:6px;background:#edf3fb;color:#183b66;padding:6px 10px;margin-right:8px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+#leave-request #leave-document::file-selector-button:hover{background:#dce9fa}
