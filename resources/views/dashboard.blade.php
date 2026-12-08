@@ -77,33 +77,6 @@
                 </div>
                 <div class="attendance-chart-wrap">
                     @include('partials.attendance-trend')
-                    <details class="hrm-inline-help att-chart-info trend-report-details">
-                        <summary>@include('partials.icon', ['name' => 'info']) Report details</summary>
-                        <div class="trend-report-popover" role="region" aria-label="Attendance report details">
-                        <div class="trend-data-scroll" role="region" aria-label="Daily attendance report" tabindex="0">
-                            <table class="trend-data-table">
-                                <caption>Daily attendance · all teams</caption>
-                                <thead><tr><th scope="col">Date</th><th scope="col">Scheduled</th><th scope="col">Completed</th><th scope="col">Open</th><th scope="col">Needs review</th><th scope="col">No punch</th><th scope="col">Upcoming</th></tr></thead>
-                                <tbody>
-                                    @foreach($attendanceTrend as $point)
-                                        <tr><th scope="row">{{ $point['label'] }}</th><td>{{ $point['scheduled'] }}</td><td>{{ $point['completed'] ?? '—' }}</td><td>{{ $point['open'] }}</td><td>{{ $point['review'] }}</td><td>{{ $point['missing'] }}</td><td>{{ $point['awaiting'] }}</td></tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                        <div class="trend-data-scroll" role="region" aria-label="Attendance totals by team" tabindex="0">
-                            <table class="trend-data-table">
-                                <caption>Team totals</caption>
-                                <thead><tr><th scope="col">Team</th><th scope="col">Completed</th><th scope="col">Open</th><th scope="col">Needs review</th><th scope="col">No punch</th><th scope="col">Upcoming</th></tr></thead>
-                                <tbody>
-                                    @foreach($chartRows as $teamRow)
-                                        <tr><th scope="row">{{ $teamRow['name'] }}</th>@foreach(['completed','open','review','missing','awaiting'] as $statusKey)<td>{{ $teamRow[$statusKey] }}</td>@endforeach</tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                        </div>
-                    </details>
                     <a class="text-link att-chart-link" href="{{ route('attendance.review') }}">Attendance records @include('partials.icon', ['name' => 'arrow-right'])</a>
                 </div>
             </section>
