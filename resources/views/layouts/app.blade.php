@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="{{ asset('assets/hrm.css') }}?v=13">
 <link rel="stylesheet" href="{{ asset('assets/calendar.css') }}?v=1">
     <link rel="stylesheet" href="{{ asset('assets/compact.css') }}?v=7">
-    <link rel="stylesheet" href="{{ asset('assets/edit-dialog.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('assets/edit-dialog.css') }}?v=3">
 </head>
 <body class="hrm-app {{ request()->boolean('modal') ? 'embedded-form-view' : '' }}">
     <a href="#main-content" class="skip-link">Skip to content</a>
