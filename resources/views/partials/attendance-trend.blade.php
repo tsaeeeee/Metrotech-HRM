@@ -4,18 +4,22 @@
     $step = max(1, (int) ceil($peak / 4));
     $ceiling = $step * 4;
     $count = count($attendanceTrend);
-    $width = max(850, $count * 27 + 96);
+    // Fixed coordinate space: every selected day fits the available card width.
+    $width = 850;
     $plotWidth = $width - 96;
     $slot = $plotWidth / max(1,$count);
     $barWidth = min(38, $slot * .62);
     $scheduledTotal = array_sum(array_column($attendanceTrend, 'scheduled'));
-    // Limit labels to seven evenly spaced dates; a forced final label caused overlaps.
-    $labelEvery = max(1, (int) ceil($count / 7));
+    // Evenly space at most seven labels, including both ends of the selected range.
+    $labelCount = min(7, $count);
+    $labelIndices = $labelCount > 1
+        ? array_map(fn ($i) => (int) round($i * ($count - 1) / ($labelCount - 1)), range(0, $labelCount - 1))
+        : ($labelCount === 1 ? [0] : []);
 @endphp
 <div class="attendance-trend" data-attendance-trend>
     <div class="attendance-trend-caption"><span class="trend-legend-dot"></span>Completed shifts</div>
-    <div class="attendance-trend-plot bar-chart-scroll">
-        <svg class="attendance-trend-svg attendance-bar-svg" viewBox="0 0 {{ $width }} 250" style="min-width:{{ $width > 1100 ? $width : 0 }}px" role="group" aria-labelledby="trend-title trend-description">
+    <div class="attendance-trend-plot">
+        <svg class="attendance-trend-svg attendance-bar-svg" viewBox="0 0 {{ $width }} 230" role="group" aria-labelledby="trend-title trend-description">
             <title id="trend-title">Completed attendance by work date</title>
             <desc id="trend-description">Daily completed shifts across all teams, shown as bars. Future dates are not plotted. Focus or tap a bar for its count; full status counts are available in Attendance records.</desc>
             @for($tick=0;$tick<=4;$tick++)
@@ -25,8 +29,8 @@
             @endfor
             @foreach($attendanceTrend as $index=>$point)
                 @php $x=58+($index+.5)*$slot; $height=($point['completed'] ?? 0)/$ceiling*176; $y=196-$height; @endphp
-                @if($index % $labelEvery===0)
-                    <text class="trend-axis" x="{{ $x }}" y="225" text-anchor="middle">{{ $point['label'] }}</text>
+                @if(in_array($index, $labelIndices, true))
+                    <text class="trend-axis trend-date-axis" x="{{ $x }}" y="216" text-anchor="middle">{{ $point['label'] }}</text>
                 @endif
                 @if($point['completed']!==null)
                     <g class="trend-bar" tabindex="0" role="img" data-trend-point data-x="{{ $x }}" data-y="{{ $y }}" data-label="{{ $point['label'] }}" data-value="{{ $point['completed'] }}" data-scheduled="{{ $point['scheduled'] }}"

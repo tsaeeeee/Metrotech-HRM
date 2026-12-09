@@ -175,11 +175,10 @@ body.hrm-app { font-size:13px; line-height:1.45; }
   .hrm-app .topbar-inner {min-height:54px;padding:6px 16px;}
   .hrm-app .dashboard-v2 .dashboard-insights.attendance-reference {grid-template-columns:minmax(0,1.6fr) minmax(330px,1fr);gap:10px;}
   .hrm-app .dashboard-v2 .attendance-reference .attendance-trend-svg {width:100%;height:auto;aspect-ratio:auto;}
-  .hrm-app .dashboard-v2 .attendance-reference .bar-chart-scroll {overflow-x:auto;overflow-y:visible;}
 }
 @media(max-width:1099px) {
   .hrm-app .dashboard-v2 .attendance-reference > .panel {height:auto;min-height:340px;}
-  .hrm-app .dashboard-v2 .attendance-reference .attendance-trend-svg {height:auto;min-width:720px;}
+  .hrm-app .dashboard-v2 .attendance-reference .attendance-trend-svg {height:auto;min-width:0;}
 }
 @media(max-width:760px){
   .hrm-app .dashboard-v2 .pending-task-card {height:auto;flex-wrap:wrap;}
@@ -519,3 +518,14 @@ body.hrm-app { font-size:13px; line-height:1.45; }
   .hrm-app .dashboard-v2 .attendance-reference .ops-empty-day {height:23px;}
   .hrm-app .dashboard-v2 .attendance-reference .ops-calendar-detail {min-height:90px;}
 }
+
+/* Full-range attendance chart: fit all daily points without horizontal scrolling. */
+.hrm-app .dashboard-v2 .attendance-reference .attendance-trend-plot {
+  width:100%;max-width:100%;min-width:0;overflow:visible;
+}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-trend-svg {
+  display:block;width:100%;max-width:100%;min-width:0;height:auto;
+}
+.hrm-app .dashboard-v2 .attendance-reference .trend-axis {font-size:11px;}
+.hrm-app .dashboard-v2 .attendance-reference .trend-date-axis {font-size:9px;font-weight:400;}
+.hrm-app .dashboard-v2 .attendance-reference .trend-tooltip {z-index:30;}

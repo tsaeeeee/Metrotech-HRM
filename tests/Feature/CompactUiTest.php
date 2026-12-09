@@ -103,7 +103,7 @@ class CompactUiTest extends TestCase
         $hr = User::factory()->create(['role' => 'hr_admin', 'is_active' => true]);
         $this->actingAs($hr);
         foreach ([
-            route('dashboard.hr', ['period' => 'custom', 'from' => '2026-12-01', 'to' => '2026-12-09']),
+            route('dashboard.hr', ['range' => 'custom', 'from' => '2026-12-01', 'to' => '2026-12-09']),
             route('leave.index'),
             route('shift-assignments.create', ['modal' => 1]),
         ] as $url) {

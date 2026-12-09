@@ -151,6 +151,26 @@ class DashboardAttendanceTest extends TestCase
         $this->travelBack();
     }
 
+    public function test_long_attendance_range_fits_one_svg_and_keeps_every_daily_point(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-31 18:00:00', 'Asia/Jakarta'));
+        $this->actingAs($this->user('hr_admin'));
+        $response = $this->get(route('dashboard.hr', [
+            'range' => 'custom', 'from' => '2026-01-01', 'to' => '2026-12-31',
+        ]))->assertOk()
+            ->assertSee('viewBox="0 0 850 230"', false)
+            ->assertDontSee('bar-chart-scroll', false)
+            ->assertSee('assets/compact.css?v=8')
+            ->assertSee('assets/calendar.css?v=2');
+        $html = $response->getContent();
+        $this->assertSame(365, substr_count($html, 'data-trend-point '));
+        $this->assertSame(7, substr_count($html, 'class="trend-axis trend-date-axis"'));
+        $this->assertStringContainsString('data-label="01 Jan"', $html);
+        $this->assertStringContainsString('data-label="31 Dec"', $html);
+        $this->assertStringNotContainsString('style="min-width:', $html);
+        $this->travelBack();
+    }
+
     public function test_hr_notes_create_edit_clear_and_audit_without_storing_free_text_in_audit(): void
     {
         $hr = $this->user('hr_admin');
