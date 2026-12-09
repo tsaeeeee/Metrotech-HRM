@@ -1298,3 +1298,28 @@ button.planner-slot:focus-visible { outline:3px solid #1e64d0; outline-offset:1p
     .pending-task-links { justify-content:flex-start; }
     .pending-task-open { margin-left:auto; }
 }
+
+/* Shared panel edges: clip scrollable tables, not entire panels.
+   Keep dropdowns, tooltips and other floating content free to escape panels. */
+.hrm-app .panel > .table-scroll:first-child,
+.hrm-app .panel > .panel-heading:first-child {
+    border-top-left-radius: inherit;
+    border-top-right-radius: inherit;
+}
+.hrm-app .panel > .table-scroll:last-child {
+    border-bottom-left-radius: inherit;
+    border-bottom-right-radius: inherit;
+}
+/* Support module tables rendered directly inside a panel as well. */
+.hrm-app .panel > .module-table:first-child > thead > tr:first-child > :first-child {
+    border-top-left-radius: 11px;
+}
+.hrm-app .panel > .module-table:first-child > thead > tr:first-child > :last-child {
+    border-top-right-radius: 11px;
+}
+.hrm-app .panel > .module-table:last-child > tbody > tr:last-child > :first-child {
+    border-bottom-left-radius: 11px;
+}
+.hrm-app .panel > .module-table:last-child > tbody > tr:last-child > :last-child {
+    border-bottom-right-radius: 11px;
+}
