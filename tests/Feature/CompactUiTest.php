@@ -98,6 +98,24 @@ class CompactUiTest extends TestCase
         $this->assertStringContainsString('ResizeObserver',file_get_contents(public_path('assets/edit-dialog.js')));
     }
 
+    public function test_date_picker_is_shared_across_dashboard_leave_and_embedded_forms(): void
+    {
+        $hr = User::factory()->create(['role' => 'hr_admin', 'is_active' => true]);
+        $this->actingAs($hr);
+        foreach ([
+            route('dashboard.hr', ['period' => 'custom', 'from' => '2026-12-01', 'to' => '2026-12-09']),
+            route('leave.index'),
+            route('shift-assignments.create', ['modal' => 1]),
+        ] as $url) {
+            $this->get($url)->assertOk()
+                ->assertSee('assets/metrotech-date.js?v=1')
+                ->assertSee('assets/metrotech-date.css?v=1')
+                ->assertSee('type="date"', false);
+        }
+        $this->assertStringNotContainsString('mt-leave-calendar', file_get_contents(public_path('assets/leave.js')));
+        $this->assertStringContainsString('input[type="date"]', file_get_contents(public_path('assets/metrotech-date.js')));
+    }
+
     public function test_mobile_navigation_keeps_semantic_summary_and_table_region_is_keyboard_accessible(): void
     {
         $hr = User::factory()->create([
@@ -108,7 +126,7 @@ class CompactUiTest extends TestCase
             ->assertSee('class="mobile-menu"', false)
             ->assertSeeText('Menu')
             ->assertSee('tabindex="0" role="region" aria-label="Scrollable table"', false)
-            ->assertSee('assets/hrm.css?v=13');
+            ->assertSee('assets/hrm.css?v=14');
     }
 }
 

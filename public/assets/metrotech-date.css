@@ -1,0 +1,35 @@
+.hrm-app .mt-date-control{display:flex;align-items:center;gap:6px;min-width:0}
+.hrm-app .mt-date-control > .mt-date-text{flex:1;min-width:0;width:0}
+.hrm-app .mt-date-trigger{flex:0 0 38px;padding:0;min-height:38px;display:grid;place-items:center}
+.hrm-app .mt-date-calendar{position:fixed;z-index:100;width:min(300px,calc(100vw - 50px));max-width:100%;max-height:min(340px,calc(100dvh - 30px));box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;padding:10px;border:1px solid #dbe4ee;border-radius:10px;background:var(--surface,#fff);color:inherit;box-shadow:0 12px 32px #162c4530;}
+.hrm-app .mt-calendar-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
+.hrm-app .mt-calendar-head .button{min-width:34px;min-height:32px;padding:2px 9px;font-size:19px;line-height:1}
+.hrm-app .mt-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.hrm-app .mt-calendar-grid span{font-size:11px;color:#718096;line-height:26px}
+.hrm-app .mt-calendar-day{min-width:0;min-height:32px;padding:0;border:1px solid transparent;background:transparent;color:inherit;border-radius:6px;font:inherit;font-size:12px;cursor:pointer}
+.hrm-app .mt-calendar-day:hover:not(:disabled),.hrm-app .mt-calendar-day:focus-visible{background:#e9f1fb;color:#163b69;border-color:#a8c4e8}
+.hrm-app .mt-calendar-day[aria-pressed=true]{background:#1656a5;color:#fff;border-color:#1656a5}
+.hrm-app .mt-calendar-day:disabled{opacity:.35;cursor:not-allowed}
+/* Preserve the native date's name, type, constraints and JS API without showing its browser popup. */
+.hrm-app .mt-date-control {position:relative;width:100%;box-sizing:border-box;}
+.hrm-app .mt-date-control > .mt-date-native {
+    position:absolute!important; width:1px!important; height:1px!important;
+    min-height:0!important; min-width:0!important; padding:0!important; margin:0!important;
+    border:0!important; opacity:0!important; clip-path:inset(50%); pointer-events:none;
+}
+.hrm-app .mt-date-control > .mt-date-text {box-sizing:border-box; min-width:0; width:0;}
+.hrm-app .mt-date-trigger:disabled {opacity:.45;cursor:not-allowed;}
+.hrm-app .mt-date-calendar[hidden] {display:none!important;}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-date-fields .mt-date-control {
+    grid-row:2;width:128px;max-width:100%;gap:4px;height:32px;
+}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-date-fields .mt-date-control > .mt-date-text {
+    flex:1 1 0;width:0;min-width:0;padding-inline:5px;font-size:11px;
+}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-date-fields .mt-date-trigger {
+    flex:0 0 28px;height:32px;min-height:32px;border-radius:8px;padding:0;
+}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-date-fields .mt-date-trigger svg {width:15px;height:15px;}
+@media(max-width:1399px) and (min-width:1100px) {
+    .hrm-app .dashboard-v2 .attendance-reference .attendance-date-fields .mt-date-control {width:120px;}
+}

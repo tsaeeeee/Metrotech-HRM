@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="{{ asset('assets/calendar.css') }}?v=1">
     <link rel="stylesheet" href="{{ asset('assets/compact.css') }}?v=7">
     <link rel="stylesheet" href="{{ asset('assets/edit-dialog.css') }}?v=3">
+    <link rel="stylesheet" href="{{ asset('assets/metrotech-date.css') }}?v=1">
 </head>
 <body class="hrm-app {{ request()->boolean('modal') ? 'embedded-form-view' : '' }}">
     <a href="#main-content" class="skip-link">Skip to content</a>
@@ -79,6 +80,7 @@
         </div>
     </div>
     <script defer src="{{ asset('assets/metrotech-select.js') }}?v=3"></script>
+    <script defer src="{{ asset('assets/metrotech-date.js') }}?v=1"></script>
     @unless(request()->boolean('modal'))
     <dialog id="metrotech-edit-dialog" class="metrotech-edit-dialog" aria-labelledby="metrotech-edit-title">
         <header class="metrotech-edit-dialog-head">
