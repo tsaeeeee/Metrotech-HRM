@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0c2854">
-    <title>Sign in · {{ config('app.name') }}</title>
+    <title>Sign in | {{ config('app.name') }}</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('assets/metrotech-favicon.svg') }}">
     <link rel="stylesheet" href="{{ asset('assets/hrm.css') }}?v=3">
 </head>
