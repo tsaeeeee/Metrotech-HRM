@@ -6,7 +6,10 @@
   width:min(840px,calc(100vw - 32px));
   max-width:calc(100vw - 32px);
   max-height:min(90dvh,900px);
-  height:auto;
+  /* inset:0 plus height:auto stretched a fixed dialog to almost 100vh.
+     fit-content explicitly sizes its box to the iframe/body instead. */
+  height:fit-content;
+  min-height:0;
   --mt-edit-body-height:260px;
   margin:auto;
   padding:0;
@@ -101,7 +104,7 @@
  .hrm-app .metrotech-edit-dialog {
    width:calc(100vw - 16px);
    max-width:calc(100vw - 16px);
-   height:auto;
+   height:fit-content;
    max-height:92dvh;
    border-radius:12px;
  }
