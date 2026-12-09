@@ -59,6 +59,11 @@ const path = require('node:path');
             const compact=await editDialog.boundingBox();
             if (Math.abs(compact.height-260)>4)
                 throw new Error('Modal kept extra blank space after shrinking: '+compact.height+'px');
+            await editDialog.evaluate(el => el.style.setProperty('--mt-edit-body-height','1200px'));
+            const capped=await editDialog.boundingBox();
+            if (capped.height>830 || capped.height<700)
+                throw new Error('Long form must scroll within viewport-capped modal: '+capped.height+'px');
+            await editDialog.evaluate(el => el.style.setProperty('--mt-edit-body-height','200px'));
             const alignment=await editDialog.evaluate(el => {
                 const button=el.querySelector('[data-edit-dialog-close]').getBoundingClientRect();
                 const cross=el.querySelector('[data-edit-dialog-close] svg').getBoundingClientRect();
