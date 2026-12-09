@@ -47,6 +47,27 @@ const path = require('node:path');
             const modalBox=await editDialog.boundingBox();
             if (modalBox.x<0 || modalBox.x+modalBox.width>width+1)
                 throw new Error('Add/Edit modal overflows at '+width);
+            // Regression: position:fixed + inset:0 + height:auto used to
+            // stretch short forms to the full viewport on every screen.
+            if (modalBox.height > 370)
+                throw new Error('Short form modal stretched beyond content: '+modalBox.height+'px at '+width);
+            await editDialog.evaluate(el => el.style.setProperty('--mt-edit-body-height','400px'));
+            const expanded=await editDialog.boundingBox();
+            if (Math.abs(expanded.height-460)>4)
+                throw new Error('Modal failed to follow body content height: '+expanded.height+'px');
+            await editDialog.evaluate(el => el.style.setProperty('--mt-edit-body-height','200px'));
+            const compact=await editDialog.boundingBox();
+            if (Math.abs(compact.height-260)>4)
+                throw new Error('Modal kept extra blank space after shrinking: '+compact.height+'px');
+            const alignment=await editDialog.evaluate(el => {
+                const button=el.querySelector('[data-edit-dialog-close]').getBoundingClientRect();
+                const cross=el.querySelector('[data-edit-dialog-close] svg').getBoundingClientRect();
+                return Math.max(
+                    Math.abs((button.left+button.right-cross.left-cross.right)/2),
+                    Math.abs((button.top+button.bottom-cross.top-cross.bottom)/2)
+                );
+            });
+            if (alignment>1.5) throw new Error('Modal close X is not centered: '+alignment);
             await editDialog.getByRole('button',{name:'Close form'}).click();
             if (await editDialog.isVisible()) throw new Error('Add/Edit modal failed to close');
             await page.close();
