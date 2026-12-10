@@ -4,7 +4,7 @@ on:
   push:
     branches: [feature/hrm-v1-foundation, feature/hrm-leader-approvals-activation]
   pull_request:
-    branches: [feature/hrm-v1-foundation, feature/attendance-leave-policy-review, feature/calendar-access-dashboard]
+    branches: [feature/hrm-v1-foundation, feature/attendance-leave-policy-review, feature/calendar-access-dashboard, feature/hrm-flow-organization-ux]
   workflow_dispatch:
 
 permissions:

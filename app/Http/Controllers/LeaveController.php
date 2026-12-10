@@ -125,8 +125,7 @@ class LeaveController extends Controller
     public function document(Request $request, LeaveRequest $leave)
     {
         $actor=$request->user();
-        abort_unless($actor->hasRole('hr_admin') || WorkflowAccess::own($actor,$leave->employee_id)
-            || WorkflowAccess::review($actor,$leave->employee_id,$leave->team_id) || WorkflowAccess::groupTeams($actor)->whereKey($leave->team_id)->exists(),403);
+        abort_unless(WorkflowAccess::view($actor,$leave->employee_id,$leave->team_id),403);
         return \App\Domain\Workflows\PrivateDocument::download($leave->document_path);
     }
 

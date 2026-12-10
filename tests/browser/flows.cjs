@@ -36,6 +36,12 @@ const assert = require('node:assert/strict');
             assert.equal(await dialog.locator('[name=date_to]').inputValue(),'2026-11-16');
             await dialog.getByRole('button',{name:'Choose to'}).click();
             const picker=dialog.locator('.mt-date-calendar');
+            try { await picker.waitFor({state:'visible',timeout:3000}); }
+            catch (error) {
+                console.error('Date picker diagnostics', {width,role,errors,state:await page.evaluate(()=>({open:document.querySelector('#leave-request').open,calendars:[...document.querySelectorAll('.mt-date-calendar')].map(el=>({parent:el.parentElement.id,html:el.outerHTML.slice(0,250),display:getComputedStyle(el).display})),buttons:[...document.querySelectorAll('.mt-date-trigger')].map(b=>({label:b.getAttribute('aria-label'),expanded:b.getAttribute('aria-expanded')}))}))});
+                await page.screenshot({path:`storage/framework/testing/payroll-preview/flow-date-failure-${role}-${width}.png`,fullPage:true});
+                throw error;
+            }
             assert(await picker.isVisible(),'Custom calendar opens');
             const modalBefore = await dialog.boundingBox();
             const formHeightBefore = await dialog.locator('form').evaluate(element => element.scrollHeight);

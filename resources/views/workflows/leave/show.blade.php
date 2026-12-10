@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('content')
-<link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=3">
-<header class="page-header page-header-actions"><h1>{{ $leave->employee->full_name }}</h1><a class="button button-outline" href="{{ auth()->user()->hasRole('executive') ? route('approvals.index') : route('leave.index') }}">{{ auth()->user()->hasRole('executive') ? 'Task Review' : 'Leave' }}</a></header>
+<link rel="stylesheet" href="{{ asset('assets/workflows.css') }}?v=8">
+<header class="page-header page-header-actions"><h1>{{ $leave->employee->full_name }}</h1><a class="button button-outline" href="{{ auth()->user()->hasRole('executive') ? route('approvals.index') : route('leave.index') }}">{{ auth()->user()->hasRole('executive') ? 'All requests' : 'Leave' }}</a></header>
 @include('workflows.alerts')
 <p class="wf-flow">Employee / HR request → Team Leader or Group Leader approval → Executive visibility</p>
 <section class="panel wf-card">
@@ -10,7 +10,7 @@
 @if($leave->annual_work_dates !== null)<p>{{ count($leave->annual_work_dates) }} working days · Annual allowance</p>@endif
 @if($caseBalance)<p>{{ count($leave->entitlement_dates ?? []) }} {{ \App\Domain\Workflows\CaseLeave::unit($leave->type) }} days requested · {{ $caseBalance['available'] === null ? 'Duration awaiting review confirmation' : $caseBalance['available'].' days available for this event' }}</p>@endif
 @if($leave->event_date)<p>Event date: {{ $leave->event_date->format('d M Y') }}</p>@endif
-@if($leave->document_path && ($own || auth()->user()->hasRole('hr_admin') || $reviewer || \App\Domain\Workflows\WorkflowAccess::groupTeams(auth()->user())->whereKey($leave->team_id)->exists()))
+@if($leave->document_path && \App\Domain\Workflows\WorkflowAccess::view(auth()->user(),$leave->employee_id,$leave->team_id))
 <a href="{{ route('leave.document',$leave) }}">Download supporting document</a>
 @endif
 @if($leave->supporting_reference)<p class="wf-reason">Supporting reference: {{ $leave->supporting_reference }}</p>@endif

@@ -92,7 +92,12 @@ final class WorkflowMail
         if (!$r) return false;
         if ($audience==='observer') return $user->hasRole('executive');
         if ($user->hasRole('executive')) return false;
-        if ($audience==='hr') return $user->hasRole('hr_admin');
+        if ($audience==='hr') {
+            if (!$user->hasRole('hr_admin')) return false;
+            if ($source==='leave' && $action==='requested') return in_array($r->status,['pending','reviewed'],true)
+                && count(app(\App\Domain\Workflows\LeaveCoverage::class)->inspect($r)['gaps'])>0;
+            return true;
+        }
         if ($source==='payroll') return $audience==='approver' && app(PayrollManager::class)->canDecide($user,$r);
         if ($audience==='employee') return WorkflowAccess::own($user,$r->employee_id);
         // Old queued reviewer/final messages are rechecked against today's permissions.

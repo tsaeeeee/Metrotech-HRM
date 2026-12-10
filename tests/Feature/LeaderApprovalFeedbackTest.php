@@ -70,6 +70,8 @@ class LeaderApprovalFeedbackTest extends TestCase
         $shift=$this->shift($s,'2026-11-16');
         RosterDayMark::create(['employee_id'=>$backup['employee']->id,'work_date'=>'2026-11-16','mark'=>'off']);
         $leave=$this->leave($s);
+        $this->actingAs($hr)->get(route('leave.show',$leave))->assertOk()->assertSeeText('Nominate backup')->assertSeeText($backup['employee']->full_name);
+        $this->actingAs($s['lead'])->get(route('leave.show',$leave))->assertOk()->assertDontSeeText('Nominate backup')->assertSeeText('Approval is blocked');
         $this->leaveAction($s['lead'],$leave,'approve',['basis_verified'=>1])->assertSessionHasErrors('workflow');
         $this->assertSame('scheduled',$shift->fresh()->status);
         $data=['version'=>$leave->fresh()->version,'work_date'=>'2026-11-16','employee_id'=>$backup['employee']->id];
@@ -160,6 +162,18 @@ class LeaderApprovalFeedbackTest extends TestCase
         $this->assertCount(1,app(LeaveCoverage::class)->inspect($second)['gaps']);
         $this->leaveAction($s['lead'],$second,'approve')->assertSessionHasErrors('workflow');
         $this->assertSame('pending',$second->fresh()->status);
+    }
+
+    public function test_executive_can_read_supporting_evidence_but_cannot_decide_the_request(): void {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $s=$this->person(); $other=$this->person(2); $boss=$this->role('executive');
+        $this->actingAs($s['user'])->post(route('leave.store'),$this->leavePayload($s,[
+            'type'=>'sick','date_to'=>'2026-11-16','document'=>\Illuminate\Http\UploadedFile::fake()->image('certificate.png')]))->assertSessionHasNoErrors();
+        $leave=LeaveRequest::sole();
+        $this->actingAs($boss)->get(route('leave.show',$leave))->assertOk()->assertSeeText('Download supporting document')->assertDontSee('value="approve"',false);
+        $this->get(route('leave.document',$leave))->assertOk()->assertHeader('Cache-Control','no-store, private');
+        $this->leaveAction($boss,$leave,'approve',['basis_verified'=>1])->assertForbidden();
+        $this->actingAs($other['lead'])->get(route('leave.document',$leave))->assertForbidden();
     }
 
 }

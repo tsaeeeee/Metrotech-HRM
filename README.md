@@ -2,7 +2,7 @@
 
 Internal HR management platform for PT Metro Tech Global.
 
-**Current guide:** [HRM setup and approval flow](docs/HRM_FLOW_AND_SETUP.md). The app includes employee access, attendance, leave, Payroll, personal calendar and dashboards. Weekly Timesheet submissions are retired; attendance exceptions use Attendance requests. Organization follows Department → Division → Position.
+**Current guide:** [HRM setup and approval flow](docs/HRM_FLOW_AND_SETUP.md). The app includes employee access, attendance, leave, Payroll, personal calendar and dashboards. Weekly Timesheet submissions are retired; attendance exceptions use Attendance requests. Organization follows Division → Department → Position. Requests go directly to one assigned Team Leader or Group Leader for a final decision, including Payroll; Executive has read-only visibility and notifications.
 
 ## Branch policy
 - `main`: safe repository landing branch, historical scaffolding.
@@ -20,13 +20,13 @@ The separate Attendly instance deployed on the dev VM is a reference POC only. N
 - Master data edits are audit-logged. Team Lead and Employee cannot read the unscoped company master registry.
 - HR/Admin manage Employee profiles (employee number, full name, work email, position/department, active status), create Teams with immutable MS/Mobile policies after first assignment, and transfer employees between teams with effective-dated membership history.
 - Executive read-only; team and department **never automatically grant system privileges**.
-- Employee creation does **not** provision a login account, send an invitation, or assign an application role. Only dummy profiles are safe until HTTPS and onboarding are implemented.
+- Creating an active Employee profile provisions an inactive employee account and queues a single-use, 24-hour activation link. User Access shows delivery status and lets HR renew invitations. The account becomes active after the recipient sets a password.
 - HR/Executive dashboards show actual counts for Departments, Positions, Employees, Teams, Worksites, Shift Templates and scheduled Shifts.
 - HR/Admin manage Shift Templates and per-employee roster assignments (MS worksite required; Mobile worksite-free and planned shift >= 8 hours); overnight shifts, UTC window snapshots, overlap rejection, cancellation/restoration history and limited read-only Executive views.
 - Each role gets a separate dashboard endpoint, with other role routes returning HTTP 403.
 - Original Metrotech logo/favicon referenced from the owned EMS design system; local CSS, no browser UI CDN.
 - Automated auth/role unit and feature tests via GitHub Actions.
-- One isolated Docker service, SQLite mount, loopback-only port `18091` (NOT the existing Attendly service on `18089`).
+- Isolated app, payroll/notification worker and calendar scheduler services, SQLite mount, loopback-only app port `18091` (NOT the existing Attendly service on `18089`).
 
 ## Deploy on Metrotech Dev VM (after CI passes)
 
