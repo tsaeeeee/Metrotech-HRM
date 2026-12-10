@@ -45,7 +45,7 @@ trait WorkflowFixtures
     private function standby(array $s, array $dates): Employee
     {
         $employee = Employee::query()->create(['employee_number'=>'COVER-'.$s['employee']->id,
-            'full_name'=>'Standby colleague','position_id'=>$s['employee']->position_id,'is_active'=>true]);
+            'full_name'=>'Standby colleague','work_email'=>'cover-'.$s['employee']->id.'@example.invalid','position_id'=>$s['employee']->position_id,'is_active'=>true]);
         $employee->memberships()->create(['team_id'=>$s['team']->id,'started_at'=>'2026-01-01']);
         foreach ($dates as $date) \App\Models\RosterDayMark::query()->create([
             'employee_id'=>$employee->id,'work_date'=>$date,'mark'=>'oncall']);

@@ -5,10 +5,10 @@
 @include('workflows.alerts')
 <div class="wf-toolbar wf-task-toolbar">
     <nav class="wf-actions wf-task-tabs" aria-label="Task sections">
-        <a class="button {{ $tab==='pending' ? 'button-primary' : 'button-outline' }}" href="{{ route($taskRoute) }}" @if($tab==='pending') aria-current="page" @endif>Pending Task · {{ array_sum($counts) }}</a>
+        <a class="button {{ $tab==='pending' ? 'button-primary' : 'button-outline' }}" href="{{ route($taskRoute,['tab'=>'pending']) }}" @if($tab==='pending') aria-current="page" @endif>Pending Task · {{ array_sum($counts) }}</a>
         <a class="button {{ $tab==='attendance' ? 'button-primary' : 'button-outline' }}" href="{{ route($taskRoute, ['tab'=>'attendance']) }}" @if($tab==='attendance') aria-current="page" @endif>Attendance Request</a>
         @if(!$personal)
-            <a class="button {{ $monitor ? 'button-primary' : 'button-outline' }}" href="{{ route($taskRoute,['tab'=>'all']) }}">All requests</a>
+            <a class="button {{ $monitor ? 'button-primary' : 'button-outline' }}" href="{{ route($taskRoute,['tab'=>'all']) }}" @if($monitor) aria-current="page" @endif>All requests</a>
             <a class="button {{ $history ? 'button-primary' : 'button-outline' }}" href="{{ route($taskRoute, ['tab'=>'history']) }}" @if($history) aria-current="page" @endif>History</a>
         @endif
     </nav>

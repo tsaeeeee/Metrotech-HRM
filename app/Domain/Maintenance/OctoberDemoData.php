@@ -89,7 +89,7 @@ final class OctoberDemoData
                             'timezone'=>'Asia/Jakarta','policy_type'=>$team->policy_type,'starts_at_utc'=>$in,'ends_at_utc'=>$out,
                             'status'=>'scheduled','assigned_by'=>$admin->id]);
                         // Leave demos must have no attendance, otherwise real approval rules reject them.
-                        $leaveDates = match($index) { 0=>['2026-10-26'], 1=>['2026-10-26','2026-10-27','2026-10-28'], 2=>['2026-10-28'], default=>[] };
+                        $leaveDates = match($index) { 0=>['2026-10-26'], 1=>['2026-10-27','2026-10-28','2026-10-29'], 2=>['2026-10-28'], default=>[] };
                         if (in_array($date->toDateString(),$leaveDates,true)) continue;
                         $minutes = ($index===0 && $date->toDateString()==='2026-10-21') ? 360
                             : (($index===1 && $date->toDateString()==='2026-10-22') ? 420 : 480);
@@ -110,10 +110,10 @@ final class OctoberDemoData
 
                 $leaveManager=app(LeaveManager::class);
                 foreach ($people as $i=>$person) {
-                    $from=match($i) { 0,1=>'2026-10-26',2=>'2026-10-28',default=>'2026-10-31' };
+                    $from=match($i) { 0=>'2026-10-26',1=>'2026-10-27',2=>'2026-10-28',default=>'2026-10-31' };
                     $leave=$leaveManager->request($person['user'],['employee_id'=>$person['employee']->id,
                         'type'=>match($i) { 0,2=>'annual',1=>'marriage',default=>'permission' },
-                        'date_from'=>$from,'date_to'=>$i===1 ? '2026-10-28' : $from,
+                        'date_from'=>$from,'date_to'=>$i===1 ? '2026-10-29' : $from,
                         'event_date'=>$i===1 ? $from : null,'reason'=>'DEMO leave request for the October presentation.']);
                     if ($i===2) $leaveManager->transition($lead,$leave,['version'=>$leave->version,'action'=>'approve','basis_verified'=>true,'note'=>'DEMO approval.']);
                     if ($i===3) $leaveManager->transition($lead,$leave,['version'=>$leave->version,'action'=>'reject','note'=>'DEMO: coverage unavailable.']);

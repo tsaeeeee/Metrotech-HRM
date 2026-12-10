@@ -30,11 +30,15 @@ jobs:
         env:
           PAYROLL_PREVIEW_DIR: storage/framework/testing/payroll-preview
         run: php artisan test --log-junit storage/framework/testing/payroll-preview/results.xml
-      - name: Actual modal browser tests
+      - name: Actual browser regression tests
         if: always()
         run: |
           npm install --prefix "$RUNNER_TEMP/hrm-browser" playwright
-          NODE_PATH="$RUNNER_TEMP/hrm-browser/node_modules" node tests/browser/modals.cjs
+          failed=0
+          for suite in payroll access tasks calendar flows modals; do
+            NODE_PATH="$RUNNER_TEMP/hrm-browser/node_modules" node "tests/browser/$suite.cjs" || failed=1
+          done
+          test "$failed" -eq 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:

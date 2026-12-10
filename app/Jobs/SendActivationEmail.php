@@ -48,4 +48,11 @@ class SendActivationEmail implements ShouldQueue, ShouldBeEncrypted
         EmployeeAccessInvitation::where('user_id', $this->userId)->where('token_hash', $hash)
             ->where('delivery_status', 'sending')->update(['delivery_status'=>$status, 'delivery_updated_at'=>now()]);
     }
+    public function failed(?\Throwable $error): void
+    {
+        EmployeeAccessInvitation::where('user_id', $this->userId)->where('token_hash', hash('sha256', $this->token))
+            ->whereIn('delivery_status', ['queued', 'sending'])
+            ->update(['delivery_status'=>'uncertain', 'delivery_updated_at'=>now()]);
+    }
+
 }

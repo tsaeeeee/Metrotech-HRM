@@ -140,4 +140,26 @@ class LeaderApprovalFeedbackTest extends TestCase
         $this->assertLessThan(85,count($queries),'Notification work must not grow with every unrelated user.');
         Queue::assertPushed(SendWorkflowDigest::class,1);
     }
+    public function test_stale_backup_roster_and_cross_team_nomination_are_rejected(): void {
+        $s=$this->person(); $backup=$this->colleague($s); $other=$this->person(3); $hr=$this->role('hr_admin');
+        $this->shift($s,'2026-11-16'); $leave=$this->leave($s);
+        $data=['version'=>$leave->fresh()->version,'work_date'=>'2026-11-16','employee_id'=>$other['employee']->id];
+        $this->actingAs($hr)->post(route('leave.backup',$leave),$data)->assertSessionHasErrors('workflow');
+        $this->post(route('leave.backup',$leave),[...$data,'employee_id'=>$backup['employee']->id])->assertSessionHasNoErrors();
+        RosterDayMark::create(['employee_id'=>$backup['employee']->id,'work_date'=>'2026-11-16','mark'=>'off']);
+        $this->leaveAction($s['lead'],$leave,'approve')->assertSessionHasErrors('workflow');
+        $this->assertSame('pending',$leave->fresh()->status);
+        $this->assertDatabaseHas('roster_day_marks',['employee_id'=>$backup['employee']->id,'mark'=>'off']);
+    }
+    public function test_last_standby_cannot_leave_after_covering_another_approved_leave(): void {
+        $s=$this->person(); $backup=$this->colleague($s); $hr=$this->role('hr_admin');
+        $this->shift($s,'2026-11-16'); $leave=$this->leave($s);
+        $this->actingAs($hr)->post(route('leave.backup',$leave),['version'=>$leave->version,'work_date'=>'2026-11-16','employee_id'=>$backup['employee']->id])->assertSessionHasNoErrors();
+        $this->leaveAction($s['lead'],$leave,'approve')->assertRedirect()->assertSessionHasNoErrors();
+        $second=$this->leave($backup);
+        $this->assertCount(1,app(LeaveCoverage::class)->inspect($second)['gaps']);
+        $this->leaveAction($s['lead'],$second,'approve')->assertSessionHasErrors('workflow');
+        $this->assertSame('pending',$second->fresh()->status);
+    }
+
 }

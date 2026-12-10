@@ -31,7 +31,10 @@ class WorkflowMailTest extends TestCase {
   (new SendWorkflowDigest($s['user']->id,'results'))->handle(app(WorkflowMail::class));
   Mail::assertSent(WorkflowDigest::class,fn($m)=>$m->hasTo($s['user']->email));
   (new SendWorkflowDigest($hr->id,'approvals'))->handle(app(WorkflowMail::class));
-  Mail::assertSentCount(1); // stale review has already been decided
+  Mail::assertSentCount(2); // The employee gets the result; HR gets the completed decision.
+  Mail::assertSent(WorkflowDigest::class,fn($m)=>$m->hasTo($hr->email));
+  (new SendWorkflowDigest($s['lead']->id,'approvals'))->handle(app(WorkflowMail::class));
+  Mail::assertSentCount(2); // The leader's old pending approval notice is now stale.
  }
  public function test_schedule_changes_group_per_employee_and_replay_sends_nothing(): void {
   config(['workflow_mail.enabled'=>true]); Mail::fake();

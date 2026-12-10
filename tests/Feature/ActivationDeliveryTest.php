@@ -67,4 +67,33 @@ class ActivationDeliveryTest extends TestCase {
         $this->assertDatabaseMissing('users',['email'=>'rollback@example.invalid']);
         $this->assertDatabaseCount('employee_access_invitations',0); $this->assertDatabaseCount('jobs',0);
     }
+    public function test_worker_failure_is_visible_and_does_not_send_a_duplicate(): void {
+        Queue::fake(); Mail::fake(); config(['mail.default'=>'smtp']);
+        $s=$this->person(); $s['user']->update(['is_active'=>false]);
+        $url=app(ActivationInvitations::class)->issue($s['user']);
+        $job=new SendActivationEmail($s['user']->id,basename(parse_url($url,PHP_URL_PATH)),$s['user']->email);
+        EmployeeAccessInvitation::where('user_id',$s['user']->id)->update(['delivery_status'=>'sending']);
+        $job->failed(new \RuntimeException('worker timeout'));
+        $job->handle();
+        $this->assertDatabaseHas('employee_access_invitations',['user_id'=>$s['user']->id,'delivery_status'=>'uncertain']);
+        Mail::assertNothingSent();
+    }
+    public function test_changed_pending_email_reissues_activation_but_disabled_used_account_stays_disabled(): void {
+        Queue::fake(); Mail::fake(); $s=$this->person(); $hr=$this->role('hr_admin');
+        $s['user']->update(['is_active'=>false]);
+        $old=app(ActivationInvitations::class)->issue($s['user']);
+        $data=['employee_number'=>$s['employee']->employee_number,'full_name'=>$s['employee']->full_name,
+            'work_email'=>'new-address@example.invalid','position_id'=>$s['employee']->position_id,'team_id'=>$s['team']->id,'is_active'=>1];
+        $this->actingAs($hr)->patch(route('employees.update',$s['employee']),$data)->assertRedirect()->assertSessionHasNoErrors();
+        $invite=EmployeeAccessInvitation::sole();
+        $this->assertNotSame(hash('sha256',basename(parse_url($old,PHP_URL_PATH))),$invite->token_hash);
+        Queue::assertPushed(SendActivationEmail::class,2);
+        $invite->update(['used_at'=>now()]);
+        $this->patch(route('employees.update',$s['employee']),[...$data,'work_email'=>'disabled-account@example.invalid'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertFalse($s['user']->fresh()->is_active);
+        $this->assertNotNull($invite->fresh()->used_at);
+        Queue::assertPushed(SendActivationEmail::class,2);
+    }
+
 }

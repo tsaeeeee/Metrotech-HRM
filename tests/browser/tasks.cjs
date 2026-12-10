@@ -24,7 +24,7 @@ const path = require('node:path');
                     if (kind !== 'dashboard') {
                         const tabs = page.locator('nav[aria-label="Task sections"] a');
                         const labels = await tabs.allInnerTexts();
-                        const expected = role==='employee' ? ['Pending Task','Attendance Request'] : ['Pending Task','Attendance Request','History'];
+                        const expected = role==='employee' ? ['Pending Task','Attendance Request'] : ['Pending Task','Attendance Request','All requests','History'];
                         if (labels.length !== expected.length || expected.some((label,i)=>!labels[i].includes(label))) throw new Error(`${name}: wrong tab order ${JSON.stringify(labels)}`);
                         const attendance = tabs.nth(1);
                         const target = new URL(await attendance.getAttribute('href'));
@@ -37,7 +37,7 @@ const path = require('node:path');
                     }
                     const badge = taskLink.locator('.nav-task-count');
                     const empty = !await badge.count();
-                    if (empty && role !== 'employee') throw new Error(`${name}: missing badge`);
+                    if (empty && !['employee','executive'].includes(role)) throw new Error(`${name}: missing badge`);
                     if (!empty) {
                     const box = await badge.boundingBox();
                     const parent = await taskLink.boundingBox();

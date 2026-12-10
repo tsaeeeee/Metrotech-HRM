@@ -93,7 +93,8 @@ class EmployeeController extends Controller
                 }
                 $emailChanged = $login->isDirty('email');
                 $login->save();
-                if ($emailChanged && !$login->is_active && $data['is_active']) {
+                if ($emailChanged && !$login->is_active && $data['is_active']
+                    && $login->activationInvitation()->whereNull('used_at')->exists()) {
                     app(\App\Domain\Access\ActivationInvitations::class)->issue($login);
                 }
                 if (!$login->is_active) {
@@ -101,6 +102,7 @@ class EmployeeController extends Controller
                 }
             }
             $locked->update($data);
+            if (!$login) app(\App\Domain\Access\ActivationInvitations::class)->provision($locked);
             MasterAudit::record($locked, 'updated', $before);
             $this->setTeam($locked, $teamId);
         });

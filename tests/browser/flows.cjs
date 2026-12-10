@@ -70,11 +70,12 @@ const assert = require('node:assert/strict');
             assert.equal(await request.locator('[name=document]').evaluate(element => getComputedStyle(element).opacity),'0','Native file chooser is visually hidden');
             await request.locator('[name=document]').setInputFiles({name:'proof.png',mimeType:'image/png',buffer:Buffer.from('test proof')});
             assert.equal((await uploadControl.locator('[data-file-name]').textContent()).trim(),'proof.png','Selected filename is visible');
-            if (role==='employee') {
+            { // Both employees and HR may submit attendance corrections.
                 await request.locator('[name=claimed_in]').fill('2026-11-02T08:00');
                 await request.locator('[name=claimed_out]').fill('2026-11-02T17:00');
                 await request.locator('[name=unpaid_break_minutes]').fill('60');
-            } else assert.equal(await request.locator('[name=kind]').inputValue(),'rest_work','HR sees delegated work request, not personal-only correction');
+            }
+            assert.equal(await request.locator('[name=kind]').inputValue(),'correction','Employee and HR correction fields are available');
             await request.locator('[name=reason]').fill('Actual work confirmed by supervisor');
             await request.evaluate(form=>form.addEventListener('submit',e=>{e.preventDefault();form.dataset.submitted='true';},{once:true}));
             await request.getByRole('button',{name:'Submit request'}).click();

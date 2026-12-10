@@ -93,7 +93,7 @@ class PayrollWorkflowTest extends TestCase
         $this->actingAs($hr)->patch(route('payroll.update',$entry),['version'=>$old,'lines'=>[['kind'=>'income','label'=>'Changed','amount'=>1]]])->assertSessionHasErrors('payroll');
         $exec=$s['lead']; $version=$entry->fresh()->version;
         $this->action($exec,$entry,'approve')->assertRedirect()->assertSessionHasNoErrors();
-        $this->actingAs($exec)->post(route('payroll.transition',$entry),['action'=>'approve','version'=>$version])->assertSessionHasErrors('payroll');
+        $this->actingAs($exec)->post(route('payroll.transition',$entry),['action'=>'approve','version'=>$version])->assertForbidden();
         $this->assertSame(7400000,$entry->fresh()->payload['net']);
         $this->assertSame(3,$entry->events()->count());
     }

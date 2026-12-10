@@ -1,6 +1,6 @@
 # Panduan setup dan alur Metrotech HRM
 
-Panduan perilaku aplikasi setelah pembaruan 8 Desember 2026. Menu dan proses Timesheet mingguan sudah dihentikan. Data historisnya disimpan untuk audit, tetapi tidak lagi menjadi syarat cuti, koreksi absensi, atau Payroll.
+Panduan perilaku aplikasi setelah pembaruan feedback leader approval, Desember 2026. Menu dan proses Timesheet mingguan sudah dihentikan. Data historisnya disimpan untuk audit, tetapi tidak lagi menjadi syarat cuti, koreksi absensi, atau Payroll.
 
 Panduan ini menjelaskan implementasi HRM, bukan penetapan hak ketenagakerjaan baru. Pengaturan perusahaan dan keputusan HR tetap harus diperiksa sebelum digunakan untuk operasional.
 
@@ -112,17 +112,17 @@ HR/TL dapat meminta rest-day work untuk anggota tim sesuai hak akses. Koreksi ja
 ### Annual leave dan allowance
 
 - Tanggal mulai bekerja diperlukan agar kelayakan dapat dihitung.
-- Dalam keapproval langsung dan batas akses Executive, aplikasi menyediakan baseline 12 hari kerja sejak tanggal mulai bekerja, tanpa menunggu 12 bulan, untuk periode Januari–Desember. Saldo yang sudah disetel HR tetap dipertahankan. Pada mode aturan perusahaan, peningkatan menjadi 15 memerlukan reference evaluasi yang diisi HR.
+- Pada implementasi saat ini, aplikasi menyediakan baseline 12 hari kerja sejak tanggal mulai bekerja, tanpa menunggu 12 bulan, untuk periode Januari–Desember. Saldo yang sudah disetel HR tetap dipertahankan. Pada mode aturan perusahaan, peningkatan menjadi 15 memerlukan reference evaluasi yang diisi HR.
 - Pengajuan annual leave baru pada mode ini harus paling lambat 7 hari kalender sebelum mulai.
 - Saldo tersedia memperhitungkan cuti approved, saldo awal yang terpakai, dan pengajuan Pending/Reviewed yang sudah mencadangkan hari.
 - Roster tanggal yang dipilih harus lengkap: shift, OFF atau ONCALL. Kalender libur nasional tidak otomatis mengubah seluruh roster menjadi OFF.
 - Periode allowance lama yang berbeda tidak dikonversi diam-diam. HR harus merekonsiliasi periode/saldo.
 - Pengajuan lintas periode allowance perlu dipecah. Carryover tetap mengikuti pengaturan aplikasi; tidak ada lagi syarat otorisasi untuk penggunaan annual leave dalam 12 bulan pertama.
-- Sick leave tidak diperlakukan sebagai kuota tahunan 12 hari. Durasi kasus dikonfirmasi saat review. Jenis cuti peristiwa menggunakan allowance per peristiwa; jangan mengganti tanggal peristiwa untuk menghindari limit.
+- Sick leave tidak diperlakukan sebagai kuota tahunan 12 hari. Durasi kasus dikonfirmasi saat final approval. Jenis cuti peristiwa menggunakan allowance per peristiwa; jangan mengganti tanggal peristiwa untuk menghindari limit.
 
 ### Membatalkan cuti
 
-Pending/Reviewed dapat ditarik dengan alasan oleh pemilik atau HR sesuai akses. Pada mode baru, cuti yang sudah Approved perlu **permintaan pembatalan dan keputusan leader tersendiri**. Cuti tetap berlaku sampai pembatalan disetujui. Pembatalan approved hanya dapat dilakukan sebelum cuti dimulai dan bila shift asal dapat dipulihkan tanpa bentrok.
+Pending/Reviewed dapat ditarik dengan alasan oleh pemilik atau HR sesuai akses. Cuti yang sudah Approved perlu **permintaan pembatalan dan keputusan leader tersendiri**. Cuti tetap berlaku sampai pembatalan disetujui. Pembatalan approved hanya dapat dilakukan sebelum cuti dimulai dan bila shift asal dapat dipulihkan tanpa bentrok.
 
 Jika attendance sudah ada pada tanggal cuti, final approval tidak boleh menimpa bukti itu dengan cuti. Tangani ketidaksesuaian datanya terlebih dahulu.
 
