@@ -168,7 +168,7 @@ class EmployeeAccessTest extends TestCase
             $this->get(route($route))->assertOk();
         }
         $this->get('/timesheets')->assertNotFound();
-        $this->assertTrue(\App\Domain\Workflows\WorkflowAccess::decide($user, $other->id));
+        $this->assertFalse(\App\Domain\Workflows\WorkflowAccess::decide($user, $other->id));
         $this->assertFalse(\App\Domain\Workflows\WorkflowAccess::decide($user, $employee->id));
         $this->get(route('access.index'))->assertForbidden();
         $this->get(route('attendance.index'))->assertForbidden();

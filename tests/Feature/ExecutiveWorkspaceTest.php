@@ -18,7 +18,7 @@ class ExecutiveWorkspaceTest extends TestCase
     }
     protected function tearDown(): void { $this->travelBack(); parent::tearDown(); }
 
-    public function test_executive_has_management_navigation_and_can_approve_employee_requests(): void
+    public function test_executive_has_management_navigation_and_read_only_request_visibility(): void
     {
         $boss = $this->person(1);
         $boss['user']->update(['role'=>'executive']);
@@ -27,7 +27,6 @@ class ExecutiveWorkspaceTest extends TestCase
         $this->actingAs($worker['user'])->post(route('leave.store'), $this->leavePayload($worker))
             ->assertRedirect()->assertSessionHasNoErrors();
         $leave = LeaveRequest::query()->sole();
-        $this->leaveAction($worker['lead'], $leave, 'review')->assertSessionHasNoErrors();
 
         $this->actingAs($boss['user']);
         $nav = view('partials.navigation', ['role'=>'executive'])->render();
@@ -44,9 +43,11 @@ class ExecutiveWorkspaceTest extends TestCase
         $this->preview('executive-review', $review->getContent());
         $this->get(route('leave.index'))->assertOk()->assertDontSee('data-wf-open="leave-request"', false)
             ->assertDontSee('id="leave-request"', false)->assertDontSee('data-allowance=', false);
-        $this->get(route('leave.show', $leave))->assertOk()->assertSeeText('Approve leave');
-        $this->leaveAction($boss['user'], $leave, 'approve')->assertRedirect()->assertSessionHasNoErrors();
+        $this->get(route('leave.show', $leave))->assertOk()->assertDontSeeText('Approve leave');
+        $this->leaveAction($boss['user'], $leave, 'approve')->assertForbidden();
+        $this->leaveAction($worker['lead'], $leave, 'approve')->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('approved', $leave->fresh()->status);
+        $this->actingAs($boss['user']);
         foreach (['access.index','employees.create','payroll.create','attendance.index','my.schedule'] as $route) {
             $this->get(route($route))->assertForbidden();
         }

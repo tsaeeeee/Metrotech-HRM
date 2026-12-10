@@ -40,6 +40,25 @@ trait WorkflowFixtures
             'evidence_sha256'=>str_repeat('a',64),'flags'=>[]]);
         return $session;
     }
+    // Explicit roster coverage for tests focused on allowance and source integrity.
+    // Coverage-gap tests do not use this fixture.
+    private function standby(array $s, array $dates): Employee
+    {
+        $employee = Employee::query()->create(['employee_number'=>'COVER-'.$s['employee']->id,
+            'full_name'=>'Standby colleague','position_id'=>$s['employee']->position_id,'is_active'=>true]);
+        $employee->memberships()->create(['team_id'=>$s['team']->id,'started_at'=>'2026-01-01']);
+        foreach ($dates as $date) \App\Models\RosterDayMark::query()->create([
+            'employee_id'=>$employee->id,'work_date'=>$date,'mark'=>'oncall']);
+        return $employee;
+    }
+    private function cancelApprovedLeave(array $s, $leave): void
+    {
+        $this->actingAs($s['user'])->post(route('leave.cancellation',$leave),['reason'=>'Plans changed before leave starts'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $case = \App\Models\AttendanceCase::where('leave_request_id',$leave->id)->latest('id')->firstOrFail();
+        $this->actingAs($s['lead'])->post(route('attendance.cases.decide',$case),['action'=>'approve'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+    }
     private function role(string $role): User { return User::factory()->create(['role'=>$role,'is_active'=>true]); }
     private function leavePayload(array $s, array $extra = []): array
     {

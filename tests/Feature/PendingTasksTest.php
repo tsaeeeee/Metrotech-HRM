@@ -67,14 +67,15 @@ class PendingTasksTest extends TestCase
         $this->assertSame(0,$this->total($exec));
         $this->move($hr,$entry,'submit');
         $this->assertSame(0,$this->total($hr));
-        $this->assertSame(1,$this->total($exec));
+        $this->assertSame(0,$this->total($exec));
         $this->actingAs($exec)->get(route('approvals.index',['kind'=>'payroll']))->assertOk()
             ->assertSeeText('November 2026')->assertSee(route('payroll.show',$entry),false)
             ->assertDontSee('Private salary label')->assertDontSee('9876543');
-        $this->get(route('dashboard.executive'))->assertOk()->assertSee('data-pending-tasks="1"',false)
-            ->assertSee('aria-label="1 pending tasks"',false);
+        $this->get(route('dashboard.executive'))->assertOk()->assertSee('data-pending-tasks="0"',false)
+            ->assertDontSee('nav-task-count',false);
+        $this->assertSame(1,$this->total($s['lead']));
 
-        $this->move($exec,$entry,'approve');
+        $this->move($s['lead'],$entry,'approve');
         $this->assertSame(0,$this->total($exec));
         $this->actingAs($hr)->get(route('approvals.index'))->assertOk()->assertSeeText('Confirm payment');
         $this->get(route('dashboard.hr'))->assertOk()->assertSee('data-pending-tasks="1"',false);
@@ -100,9 +101,9 @@ class PendingTasksTest extends TestCase
         $leaveA=$this->leave($a,'pending'); $this->leave($b,'reviewed');
         $weekA=$this->week($a,'submitted'); $this->week($b,'pending');
         $this->assertSame(['leave'=>1,'attendance'=>0,'payroll'=>0],app(PendingTasks::class)->summary($a['lead'])['counts']);
-        $this->assertSame(0,$this->total($b['lead']));
-        $this->assertSame(1,$this->total($hr));
-        $this->assertSame(1,$this->total($exec));
+        $this->assertSame(1,$this->total($b['lead']));
+        $this->assertSame(0,$this->total($hr));
+        $this->assertSame(0,$this->total($exec));
         $this->assertSame(0,$this->total($a['user']));
         $this->actingAs($a['lead'])->get(route('approvals.index'))->assertOk()
             ->assertSeeText($a['employee']->full_name)->assertDontSeeText($b['employee']->full_name);
@@ -110,8 +111,8 @@ class PendingTasksTest extends TestCase
         $a['user']->leadTeams()->attach($a['team']);
         $this->assertSame(0,$this->total($a['user']));
         $leaveA->update(['status'=>'reviewed']); $weekA->update(['status'=>'pending']);
-        $this->assertSame(0,$this->total($a['lead']));
-        $this->assertSame(2,$this->total($exec));
+        $this->assertSame(1,$this->total($a['lead']));
+        $this->assertSame(0,$this->total($exec));
         $this->actingAs($exec)->get(route('approvals.index',['kind'=>'leave']))->assertOk()->assertViewHas('items',fn($items)=>$items->total()===2);
     }
 
@@ -141,7 +142,8 @@ class PendingTasksTest extends TestCase
         $this->week($s,'returned'); $this->leave($s,'reviewed');
         $s['user']->update(['role'=>'executive']);
         $this->assertSame(0,$this->total($s['user']));
-        $this->actingAs($s['user'])->get(route('approvals.index'))->assertOk()->assertViewHas('items',fn($items)=>$items->total()===0);
+        $this->actingAs($s['user'])->get(route('approvals.index',['tab'=>'pending']))->assertOk()->assertViewHas('items',fn($items)=>$items->total()===0);
+        $this->get(route('approvals.index'))->assertOk()->assertViewHas('items',fn($items)=>$items->total()===2);
         // A creator promoted to Executive must not receive their own submission either.
         $hr->update(['role'=>'executive']);
         $this->assertSame(0,app(PendingTasks::class)->query($hr)->where('kind','payroll')->count());
@@ -176,7 +178,7 @@ class PendingTasksTest extends TestCase
             else $dashboard->assertDontSee('nav-task-count',false);
             $this->preview('tasks-dashboard-'.$user->role,$dashboard->getContent());
             $route=$user->role==='employee' ? 'tasks.index' : 'approvals.index';
-            $page=$this->get(route($route))->assertOk()->assertViewHas('items',fn($items)=>$items->total()===$total);
+            $page=$this->get(route($route,['tab'=>'pending']))->assertOk()->assertViewHas('items',fn($items)=>$items->total()===$total);
             $this->preview('tasks-inbox-'.$user->role,$page->getContent());
             $attendanceTab=$this->get(route($route,['tab'=>'attendance']))->assertOk()
                 ->assertSee('Attendance Request')

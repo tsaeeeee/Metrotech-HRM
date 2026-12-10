@@ -32,8 +32,8 @@ class LeaveCasesTest extends TestCase
         RosterDayMark::query()->create(['employee_id'=>$s['employee']->id,'work_date'=>'2026-11-17','mark'=>'off','updated_by'=>$s['lead']->id]);
         $this->actingAs($s['user'])->post(route('leave.store'),$this->marriage($s))->assertSessionHasNoErrors();
         $leave=LeaveRequest::query()->sole();
-        $this->leaveAction($s['lead'],$leave,'review',['basis_verified'=>1])->assertSessionHasNoErrors();
-        $this->leaveAction($this->role('executive'),$leave,'approve')->assertSessionHasNoErrors();
+        $this->standby($s,['2026-11-16']);
+        $this->leaveAction($s['lead'],$leave,'approve',['basis_verified'=>1])->assertRedirect()->assertSessionHasNoErrors();
         $grant=LeaveCaseAllowance::query()->sole();
         $usage=app(CaseLeave::class)->usage($s['employee']->id,'marriage','2026-11-16',$grant);
         $this->assertSame(['total'=>3,'used'=>1,'pending'=>0,'available'=>2],$usage);
@@ -50,16 +50,15 @@ class LeaveCasesTest extends TestCase
         $this->actingAs($s['user'])->post(route('leave.store'),$this->marriage($s,['date_to'=>'2026-11-19']))->assertSessionHasNoErrors();
         $this->actingAs($this->role('hr_admin'))->post(route('leave.allowance'),[...$data,'version'=>1,'entitlement'=>3])->assertSessionHasErrors('workflow');
     }
-    public function test_variable_leave_duration_is_confirmed_at_review_then_enforced_per_case(): void
+    public function test_variable_leave_duration_is_confirmed_at_final_approval_then_enforced_per_case(): void
     {
         $s=$this->person(); $data=$this->leavePayload($s,['type'=>'sick','event_date'=>'2026-11-16']);
         $this->actingAs($s['user'])->getJson(route('leave.preview',$data))->assertOk()->assertJson(['requires_confirmation'=>true,'days'=>2]);
         $this->post(route('leave.store'),$data)->assertSessionHasNoErrors();
         $grant=LeaveCaseAllowance::query()->sole(); $this->assertNull($grant->entitlement);
-        $leave=LeaveRequest::query()->sole(); $this->leaveAction($s['lead'],$leave,'review')->assertSessionHasNoErrors();
+        $leave=LeaveRequest::query()->sole(); $this->leaveAction($s['lead'],$leave,'approve')->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame(2,$grant->fresh()->entitlement);
         $this->actingAs($s['user'])->post(route('leave.store'),[...$data,'date_from'=>'2026-11-18','date_to'=>'2026-11-18'])->assertSessionHasErrors('workflow');
-        $this->leaveAction($this->role('executive'),$leave,'approve')->assertSessionHasNoErrors();
     }
     public function test_menstrual_event_is_limited_to_first_two_days_and_all_legal_types_are_available(): void
     {

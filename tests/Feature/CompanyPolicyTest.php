@@ -37,7 +37,7 @@ class CompanyPolicyTest extends TestCase
         $this->assertSame(1,LeaveAllowance::count());
     }
 
-    public function test_notice_and_delegated_two_person_approval(): void
+    public function test_notice_and_delegated_single_approval(): void
     {
         $s=$this->person(); $other=$this->person(2); $boss=$this->role('executive');
         $s['employee']->update(['employment_started_on'=>'2024-01-01']); $s['team']->update(['group_leader_id'=>$other['user']->id]);
@@ -46,22 +46,21 @@ class CompanyPolicyTest extends TestCase
         $this->actingAs($s['user'])->post(route('leave.store'),$payload)->assertSessionHasErrors('workflow');
         $this->post(route('leave.store'),[...$payload,'date_from'=>'2026-11-16','date_to'=>'2026-11-16'])->assertSessionHasNoErrors();
         $leave=LeaveRequest::firstOrFail();
-        $this->leaveAction($this->role('hr_admin'),$leave,'review')->assertForbidden();
-        $this->leaveAction($s['lead'],$leave,'review')->assertSessionHasNoErrors();
+        $this->leaveAction($this->role('hr_admin'),$leave,'approve')->assertForbidden();
+        $this->standby($s,['2026-11-16']);
         $this->leaveAction($boss,$leave,'approve')->assertForbidden();
         $tasks=app(PendingTasks::class);
         $this->assertSame(0,$tasks->summary($boss)['counts']['leave']);
         $this->assertSame(1,$tasks->summary($other['user'])['counts']['leave']);
         $s['team']->update(['group_leader_id'=>$s['lead']->id]);
         $this->leaveAction($other['user'],$leave,'approve')->assertForbidden();
-        $this->leaveAction($s['lead'],$leave,'approve')->assertForbidden();
+        $this->assertTrue(\App\Domain\Workflows\WorkflowAccess::decide($s['lead'],$s['employee']->id,$s['team']->id));
         $s['team']->update(['group_leader_id'=>$other['user']->id]);
         $this->leaveAction($other['user'],$leave,'approve')->assertSessionHasNoErrors();
         $this->assertSame('approved',$leave->fresh()->status);
         $this->leaveAction($other['user'],$leave,'cancel',['note'=>'Direct withdrawal'])->assertForbidden();
         $this->actingAs($s['user'])->post(route('leave.cancellation',$leave),['reason'=>'Travel cancelled'])->assertSessionHasNoErrors();
         $c=AttendanceCase::where('leave_request_id',$leave->id)->firstOrFail();
-        $this->actingAs($s['lead'])->post(route('attendance.cases.decide',$c),['action'=>'review'])->assertSessionHasNoErrors();
         $this->assertSame('approved',$leave->fresh()->status);
         $this->actingAs($other['user'])->post(route('attendance.cases.decide',$c),['action'=>'approve'])->assertSessionHasNoErrors();
         $this->assertSame('cancelled',$leave->fresh()->status);
@@ -77,17 +76,16 @@ class CompanyPolicyTest extends TestCase
             'work_date'=>'2026-11-02','reason'=>'Device ran out of power','claimed_out'=>'2026-11-02T17:00','unpaid_break_minutes'=>60])->assertSessionHasNoErrors();
         $case=AttendanceCase::firstOrFail();
         $this->actingAs($gl)->post(route('attendance.cases.decide',$case),['action'=>'approve'])->assertForbidden();
-        $this->actingAs($s['lead'])->post(route('attendance.cases.decide',$case),['action'=>'review'])->assertSessionHasNoErrors();
-        $this->assertSame(1,app(PendingTasks::class)->summary($gl)['counts']['attendance']);
-        $this->actingAs($gl)->post(route('attendance.cases.decide',$case),['action'=>'approve'])->assertSessionHasNoErrors();
+        $this->assertSame(0,app(PendingTasks::class)->summary($gl)['counts']['attendance']);
+        $this->actingAs($s['lead'])->post(route('attendance.cases.decide',$case),['action'=>'approve'])->assertRedirect()->assertSessionHasNoErrors();
         $session->refresh();
         $this->assertEquals(480,$session->effective_minutes); $this->assertNull($session->clock_out_at_utc);
         $this->assertSame('corrected',$session->status); $this->assertSame(0,$session->punches()->count());
-        $this->get(route('reports.policy',['month'=>'2026-11']))->assertOk()->assertSeeText($s['employee']->full_name);
+        $this->actingAs($gl)->get(route('reports.policy',['month'=>'2026-11']))->assertOk()->assertSeeText($s['employee']->full_name);
         $this->actingAs($s['user'])->get(route('reports.policy'))->assertForbidden();
     }
 
-    public function test_roster_change_preserves_the_published_day_until_both_approvals(): void
+    public function test_roster_change_preserves_the_published_day_until_leader_approval(): void
     {
         $s=$this->person(); $gl=$this->role('executive'); $admin=$this->role('hr_admin');
         $s['team']->update(['group_leader_id'=>$gl->id]);
@@ -98,9 +96,8 @@ class CompanyPolicyTest extends TestCase
         $c=AttendanceCase::where('kind','schedule')->firstOrFail();
         $this->assertDatabaseHas('shift_assignments',['employee_id'=>$s['employee']->id,'status'=>'scheduled']);
         $this->actingAs($gl)->post(route('attendance.cases.decide',$c),['action'=>'approve'])->assertForbidden();
-        $this->actingAs($s['lead'])->post(route('attendance.cases.decide',$c),['action'=>'review'])->assertSessionHasNoErrors();
         $this->assertDatabaseCount('roster_day_marks',0);
-        $this->actingAs($gl)->post(route('attendance.cases.decide',$c),['action'=>'approve'])->assertSessionHasNoErrors();
+        $this->actingAs($s['lead'])->post(route('attendance.cases.decide',$c),['action'=>'approve'])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertDatabaseHas('roster_day_marks',['employee_id'=>$s['employee']->id,'mark'=>'off']);
         $this->assertDatabaseHas('shift_assignments',['employee_id'=>$s['employee']->id,'status'=>'cancelled']);
     }

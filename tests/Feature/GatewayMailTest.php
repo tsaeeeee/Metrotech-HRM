@@ -130,7 +130,7 @@ class GatewayMailTest extends TestCase
     public function test_paid_payslip_uses_gateway_with_an_encrypted_pdf(): void
     {
         config(['payroll.email_enabled'=>true]);Http::fake([self::URL=>Http::response(['ok'=>true])]);
-        $s=$this->person();$hr=$this->role('hr_admin');$executive=$this->role('executive');$manager=app(PayrollManager::class);
+        $s=$this->person();$hr=$this->role('hr_admin');$executive=$s['lead'];$manager=app(PayrollManager::class);
         $entry=$manager->create($hr,['employee_id'=>$s['employee']->id,'period'=>'2026-10','lines'=>[['kind'=>'income','label'=>'Salary','amount'=>7000000]]]);
         foreach([[$hr,'submit',[]],[$executive,'approve',[]],[$hr,'paid',['payment_date'=>now('Asia/Jakarta')->toDateString(),'payment_reference'=>'TEST','payment_confirmed'=>1]]] as [$actor,$action,$extra]){
             $manager->transition($actor,$entry,['action'=>$action,'version'=>$entry->fresh()->version,...$extra]);$entry->refresh();

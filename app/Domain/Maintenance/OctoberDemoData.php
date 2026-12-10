@@ -115,9 +115,7 @@ final class OctoberDemoData
                         'type'=>match($i) { 0,2=>'annual',1=>'marriage',default=>'permission' },
                         'date_from'=>$from,'date_to'=>$i===1 ? '2026-10-28' : $from,
                         'event_date'=>$i===1 ? $from : null,'reason'=>'DEMO leave request for the October presentation.']);
-                    if (in_array($i,[1,2],true)) $leaveManager->transition($lead,$leave,[
-                        'version'=>$leave->version,'action'=>'review','basis_verified'=>true,'note'=>'DEMO: supporting basis reviewed.']);
-                    if ($i===2) $leaveManager->transition($executive,$leave->refresh(),['version'=>$leave->version,'action'=>'approve','note'=>'DEMO approval.']);
+                    if ($i===2) $leaveManager->transition($lead,$leave,['version'=>$leave->version,'action'=>'approve','basis_verified'=>true,'note'=>'DEMO approval.']);
                     if ($i===3) $leaveManager->transition($lead,$leave,['version'=>$leave->version,'action'=>'reject','note'=>'DEMO: coverage unavailable.']);
                 }
 
@@ -132,7 +130,7 @@ final class OctoberDemoData
                         ['kind'=>'deduction','label'=>'Salary Advance Repayment','amount'=>100000],
                     ]]);
                     if ($i>=1) $payrollManager->transition($admin,$entry,['version'=>$entry->version,'action'=>'submit','note'=>'DEMO approval simulation.']);
-                    if ($i>=2) $payrollManager->transition($executive,$entry->refresh(),['version'=>$entry->version,'action'=>'approve','note'=>'DEMO approval simulation.']);
+                    if ($i>=2) $payrollManager->transition($lead,$entry->refresh(),['version'=>$entry->version,'action'=>'approve','note'=>'DEMO approval simulation.']);
                     if ($i===3) $payrollManager->transition($admin,$entry->refresh(),['version'=>$entry->version,'action'=>'paid',
                         'payment_date'=>'2026-10-30','payment_reference'=>'DEMO-NO-TRANSFER-OCT2026','note'=>'DEMO only. No actual bank transfer.']);
                     $entry->refresh();

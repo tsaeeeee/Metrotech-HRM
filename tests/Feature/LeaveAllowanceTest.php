@@ -37,11 +37,11 @@ class LeaveAllowanceTest extends TestCase
         $leave = LeaveRequest::query()->sole();
         $this->assertSame(['2026-11-16','2026-11-18'],$leave->annual_work_dates);
         $this->assertSame(['total'=>12,'used'=>2,'pending'=>2,'available'=>8,'unknown'=>0],app(AnnualLeave::class)->usage($allowance));
-        $this->leaveAction($s['lead'],$leave,'review')->assertSessionHasNoErrors();
-        $this->leaveAction($this->role('executive'),$leave,'approve')->assertSessionHasNoErrors();
+        $this->standby($s,['2026-11-16','2026-11-18']);
+        $this->leaveAction($s['lead'],$leave,'approve')->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame(['total'=>12,'used'=>4,'pending'=>0,'available'=>8,'unknown'=>0],app(AnnualLeave::class)->usage($allowance));
         $this->assertSame('cancelled',$first->fresh()->status);
-        $this->leaveAction($this->role('hr_admin'),$leave,'cancel',['note'=>'Employee cancelled before leave begins'])->assertSessionHasNoErrors();
+        $this->cancelApprovedLeave($s,$leave);
         $this->assertSame(10,app(AnnualLeave::class)->usage($allowance)['available']);
         $this->assertSame('scheduled',$second->fresh()->status);
     }
@@ -75,10 +75,10 @@ class LeaveAllowanceTest extends TestCase
         $s = $this->person(); $allowance = $this->funded($s); $this->shift($s,'2026-11-16');
         $mark = RosterDayMark::query()->create(['employee_id'=>$s['employee']->id,'work_date'=>'2026-11-17','mark'=>'off','updated_by'=>$s['lead']->id]);
         $this->actingAs($s['user'])->post(route('leave.store'),$this->annual($s))->assertSessionHasNoErrors();
-        $leave = LeaveRequest::query()->sole(); $this->leaveAction($s['lead'],$leave,'review')->assertSessionHasNoErrors();
+        $leave = LeaveRequest::query()->sole(); $this->standby($s,['2026-11-16','2026-11-17']);
         $mark->delete(); $new = $this->shift($s,'2026-11-17');
-        $this->leaveAction($this->role('executive'),$leave,'approve')->assertSessionHasErrors('workflow');
-        $this->assertSame('reviewed',$leave->fresh()->status); $this->assertSame('scheduled',$new->fresh()->status);
+        $this->leaveAction($s['lead'],$leave,'approve')->assertSessionHasErrors('workflow');
+        $this->assertSame('pending',$leave->fresh()->status); $this->assertSame('scheduled',$new->fresh()->status);
         $this->assertSame(0,app(AnnualLeave::class)->usage($allowance)['used']);
     }
     public function test_balance_setup_is_hr_only_audited_versioned_and_cannot_reduce_reserved_usage(): void
@@ -127,9 +127,9 @@ class LeaveAllowanceTest extends TestCase
         $this->actingAs($s['user'])->post(route('leave.store'),$data)->assertSessionHasErrors('workflow');
         $this->post(route('leave.store'),[...$data,'event_date'=>'2026-11-16'])->assertSessionHasNoErrors();
         $leave = LeaveRequest::query()->sole();
-        $this->leaveAction($s['lead'],$leave,'review')->assertSessionHasErrors('workflow');
-        $this->leaveAction($s['lead'],$leave,'review',['basis_verified'=>1])->assertSessionHasNoErrors();
-        $this->leaveAction($this->role('executive'),$leave,'approve')->assertSessionHasNoErrors();
+        $this->standby($s,['2026-11-16','2026-11-17','2026-11-18']);
+        $this->leaveAction($s['lead'],$leave,'approve')->assertSessionHasErrors('workflow');
+        $this->leaveAction($s['lead'],$leave,'approve',['basis_verified'=>1])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame(12,app(AnnualLeave::class)->usage($allowance)['available']);
         $this->assertNull($leave->annual_work_dates);
     }

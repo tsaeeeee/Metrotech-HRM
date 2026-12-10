@@ -18,17 +18,15 @@ class WorkflowMailTest extends TestCase {
    $this->assertStringContainsString(route($route),$html);
   }
  }
- public function test_leave_reviewer_and_employee_notifications_never_email_executive(): void {
+ public function test_leave_approver_employee_and_executive_observer_notifications(): void {
   config(['workflow_mail.enabled'=>true]); Mail::fake();
   $s=$this->person(); $hr=$this->role('hr_admin'); $exec=$this->role('executive');
   $this->actingAs($s['user'])->post(route('leave.store'),$this->leavePayload($s,['date_from'=>now()->addDays(10)->toDateString(),'date_to'=>now()->addDays(11)->toDateString()]))->assertRedirect()->assertSessionHasNoErrors();
   $leave=LeaveRequest::sole();
-  $this->assertDatabaseHas('workflow_mail',['user_id'=>$hr->id,'audience'=>'reviewer']);
-  $this->assertDatabaseHas('workflow_mail',['user_id'=>$s['lead']->id,'audience'=>'reviewer']);
-  $this->assertDatabaseMissing('workflow_mail',['user_id'=>$exec->id]);
-  $this->leaveAction($s['lead'],$leave,'review')->assertSessionHasNoErrors();
-  $this->assertDatabaseMissing('workflow_mail',['user_id'=>$exec->id]);
-  $this->leaveAction($exec,$leave,'approve')->assertSessionHasNoErrors();
+  $this->assertDatabaseMissing('workflow_mail',['user_id'=>$hr->id]);
+  $this->assertDatabaseHas('workflow_mail',['user_id'=>$s['lead']->id,'audience'=>'approver']);
+  $this->assertDatabaseHas('workflow_mail',['user_id'=>$exec->id,'audience'=>'observer']);
+  $this->leaveAction($s['lead'],$leave,'approve')->assertRedirect()->assertSessionHasNoErrors();
   $this->assertDatabaseHas('workflow_mail',['user_id'=>$s['user']->id,'topic'=>'results']);
   (new SendWorkflowDigest($s['user']->id,'results'))->handle(app(WorkflowMail::class));
   Mail::assertSent(WorkflowDigest::class,fn($m)=>$m->hasTo($s['user']->email));
@@ -45,7 +43,7 @@ class WorkflowMailTest extends TestCase {
   }
   $this->assertDatabaseCount('workflow_mail',3);
   $this->assertDatabaseMissing('workflow_mail',['user_id'=>$other['user']->id]);
-  $this->assertDatabaseCount('jobs',3);
+  $this->assertDatabaseCount('jobs',1);
   $this->travel(121)->seconds();
   while($job=\Illuminate\Support\Facades\Queue::connection('payroll')->pop('notifications')){ $job->fire();$job->delete(); }
   Mail::assertSentCount(1);
@@ -70,14 +68,15 @@ class WorkflowMailTest extends TestCase {
   $job=new SendWorkflowDigest($s['user']->id,'schedule');$job->handle(app(WorkflowMail::class));$job->handle(app(WorkflowMail::class));
   $this->assertDatabaseHas('workflow_mail',['status'=>'uncertain']);
  }
- public function test_payroll_submission_does_not_notify_executive_but_decision_notifies_hr(): void {
+ public function test_payroll_submission_notifies_leader_and_observer_then_decision_notifies_hr(): void {
   config(['workflow_mail.enabled'=>true]);$s=$this->person();$hr=$this->role('hr_admin');$exec=$this->role('executive');
   $m=app(\App\Domain\Payroll\PayrollManager::class);
   $p=$m->create($hr,['employee_id'=>$s['employee']->id,'period'=>'2026-10','lines'=>[['kind'=>'income','label'=>'Salary','amount'=>10000]]]);
   $m->transition($hr,$p,['action'=>'submit','version'=>$p->version]);
-  $this->assertDatabaseCount('workflow_mail',0);
-  $p->refresh();$m->transition($exec,$p,['action'=>'approve','version'=>$p->version]);
+  $this->assertDatabaseHas('workflow_mail',['user_id'=>$s['lead']->id,'audience'=>'approver']);
+  $this->assertDatabaseHas('workflow_mail',['user_id'=>$exec->id,'audience'=>'observer']);
+  $p->refresh();$m->transition($s['lead'],$p,['action'=>'approve','version'=>$p->version]);
   $this->assertDatabaseHas('workflow_mail',['user_id'=>$hr->id,'topic'=>'payroll']);
-  $this->assertDatabaseMissing('workflow_mail',['user_id'=>$exec->id]);
+  $this->assertDatabaseHas('workflow_mail',['user_id'=>$exec->id,'audience'=>'observer']);
  }
 }

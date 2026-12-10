@@ -43,7 +43,7 @@ class PeopleManagementTest extends TestCase
         ];
     }
 
-    public function test_hr_creates_ms_and_mobile_teams_and_assigns_employee_without_login(): void
+    public function test_hr_creates_teams_and_employee_with_pending_activation(): void
     {
         $position = $this->position();
         $this->actingAs($this->hr());
@@ -64,10 +64,11 @@ class PeopleManagementTest extends TestCase
 
         $employee = Employee::query()->firstOrFail();
         $this->assertSame($ms->id, $employee->currentMembership->team_id);
-        $this->assertNull($employee->user_id);
-        $this->assertDatabaseCount('users', 1);
+        $this->assertNotNull($employee->user_id);
+        $this->assertFalse($employee->user->is_active);
+        $this->assertDatabaseCount('users', 2);
         $this->assertDatabaseCount('team_memberships', 1);
-        $this->assertDatabaseCount('master_audit_logs', 4);
+        $this->assertDatabaseCount('master_audit_logs', 5);
 
         $this->patch(route('employees.update', $employee), [
             ...$this->employeeData($position->id, $mobile->id),

@@ -37,7 +37,7 @@ class SimplifiedFlowTest extends TestCase
         $this->assertFalse(app(\App\Domain\Notifications\WorkflowMail::class)->allowed($s['user'],'timesheet',1,'return','employee'));
         $this->assertDatabaseCount('weekly_timesheets',1);
     }
-    public function test_correction_two_stage_approval_preserves_raw_punches_in_both_policy_modes(): void {
+    public function test_correction_single_leader_approval_preserves_raw_punches_in_both_policy_modes(): void {
         Storage::fake('local');
         foreach ([false,true] as $i=>$policy) {
             config(['company_policy.enabled'=>$policy]);
@@ -51,12 +51,11 @@ class SimplifiedFlowTest extends TestCase
             $this->actingAs($final)->get(route('attendance.cases.document',$case))->assertOk();
             $this->actingAs($other['user'])->get(route('attendance.cases.document',$case))->assertForbidden();
             $this->actingAs($final)->post(route('attendance.cases.decide',$case),['action'=>'approve'])->assertForbidden();
-            $this->actingAs($other['lead'])->post(route('attendance.cases.decide',$case),['action'=>'review'])->assertForbidden();
-            $this->actingAs($s['user'])->post(route('attendance.cases.decide',$case),['action'=>'review'])->assertForbidden();
-            $this->actingAs($s['lead'])->post(route('attendance.cases.decide',$case),['action'=>'review'])->assertSessionHasNoErrors();
+            $this->actingAs($other['lead'])->post(route('attendance.cases.decide',$case),['action'=>'approve'])->assertForbidden();
+            $this->actingAs($s['user'])->post(route('attendance.cases.decide',$case),['action'=>'approve'])->assertForbidden();
             $this->assertSame('insufficient_hours',$session->fresh()->status);
-            $this->assertSame(1,app(PendingTasks::class)->summary($final)['counts']['attendance']);
-            $this->actingAs($final)->post(route('attendance.cases.decide',$case),['action'=>'approve'])->assertSessionHasNoErrors();
+            $this->assertSame(0,app(PendingTasks::class)->summary($final)['counts']['attendance']);
+            $this->actingAs($s['lead'])->post(route('attendance.cases.decide',$case),['action'=>'approve'])->assertRedirect()->assertSessionHasNoErrors();
             $this->assertSame('approved',$case->fresh()->status);
             $this->assertSame('corrected',$session->fresh()->status);
             $this->assertEquals(480,$session->fresh()->effective_minutes);
@@ -74,10 +73,9 @@ class SimplifiedFlowTest extends TestCase
         $this->post(route('attendance.cases.store'),$data)->assertSessionHasNoErrors();
         $case=AttendanceCase::sole();
         $this->post(route('attendance.cases.store'),$data)->assertSessionHasErrors('workflow');
-        $this->actingAs($s['lead'])->post(route('attendance.cases.decide',$case),['action'=>'review'])->assertSessionHasNoErrors();
         $session->update(['effective_minutes'=>440]);
-        $this->actingAs($this->role('executive'))->post(route('attendance.cases.decide',$case),['action'=>'approve'])->assertSessionHasErrors('workflow');
-        $this->assertSame('reviewed',$case->fresh()->status);
+        $this->actingAs($s['lead'])->post(route('attendance.cases.decide',$case),['action'=>'approve'])->assertSessionHasErrors('workflow');
+        $this->assertSame('pending',$case->fresh()->status);
         $this->assertEquals(440,$session->fresh()->effective_minutes);
     }
     public function test_short_hours_explanation_does_not_invent_worked_hours_and_rejection_needs_reason(): void {
@@ -85,8 +83,7 @@ class SimplifiedFlowTest extends TestCase
         $this->actingAs($s['user'])->post(route('attendance.cases.store'),[...$this->correction($s),'kind'=>'hours'])->assertSessionHasNoErrors();
         $case=AttendanceCase::sole();
         $this->actingAs($s['lead'])->post(route('attendance.cases.decide',$case),['action'=>'reject'])->assertSessionHasErrors('note');
-        $this->post(route('attendance.cases.decide',$case),['action'=>'review'])->assertSessionHasNoErrors();
-        $this->actingAs($this->role('executive'))->post(route('attendance.cases.decide',$case),['action'=>'approve'])->assertSessionHasNoErrors();
+        $this->actingAs($s['lead'])->post(route('attendance.cases.decide',$case),['action'=>'approve'])->assertSessionHasNoErrors();
         $this->assertSame(180,$session->fresh()->elapsed_minutes);
         $this->assertNull($session->fresh()->effective_minutes);
         $this->assertSame('insufficient_hours',$session->fresh()->status);
@@ -97,9 +94,9 @@ class SimplifiedFlowTest extends TestCase
         $this->attendance($this->shift($s));
         $this->actingAs($s['user'])->post(route('attendance.cases.store'),$this->correction($s))->assertSessionHasNoErrors();
         $case=AttendanceCase::sole();
-        $this->actingAs($s['lead'])->post(route('attendance.cases.decide',$case),['action'=>'review'])->assertSessionHasNoErrors();
-        $s['team']->update(['group_leader_id'=>$s['lead']->id]);
-        $this->post(route('attendance.cases.decide',$case),['action'=>'approve'])->assertForbidden();
+        $s['lead']->update(['is_active'=>false]);
+        $s['team']->update(['group_leader_id'=>null]);
+        $this->actingAs($s['lead'])->post(route('attendance.cases.decide',$case),['action'=>'approve'])->assertForbidden();
         $this->actingAs($final)->post(route('attendance.cases.decide',$case),['action'=>'approve'])->assertForbidden();
         $this->get(route('attendance.cases.document',$case))->assertForbidden();
     }

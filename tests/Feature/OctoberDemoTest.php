@@ -53,7 +53,8 @@ class OctoberDemoTest extends TestCase
         $this->assertSame(8,User::count()); $this->assertSame(4,Employee::count());
         $this->assertSame(88,$result['shifts']); $this->assertSame(83,$result['sessions']); $this->assertSame(166,$result['punches']);
         foreach (['sessions','cache','jobs','failed_jobs','workflow_mail','employee_access_invitations'] as $table) $this->assertDatabaseCount($table,0);
-        foreach (['pending','reviewed','approved','rejected'] as $status) $this->assertSame(1,LeaveRequest::where('status',$status)->count());
+        $this->assertSame(2,LeaveRequest::where('status','pending')->count());
+        foreach (['approved','rejected'] as $status) $this->assertSame(1,LeaveRequest::where('status',$status)->count());
         foreach (['draft','submitted','approved','paid'] as $status) $this->assertSame(1,PayrollEntry::where('status',$status)->count());
         $this->assertSame(2,AttendanceSession::where('status','insufficient_hours')->count());
         $this->assertFalse(AttendanceSession::whereDate('work_date','<','2026-10-01')->orWhereDate('work_date','>','2026-10-31')->exists());
@@ -78,13 +79,13 @@ class OctoberDemoTest extends TestCase
         $entry=PayrollEntry::where('employee_id',$tsabit->employee->id)->sole();
         $this->actingAs($admin)->post(route('payroll.transition',$entry),['version'=>$entry->version,'action'=>'submit'])->assertSessionHasNoErrors();
         $this->actingAs($boss)->get(route('approvals.index',['kind'=>'payroll']))->assertOk()->assertSeeText('Muhammad Tsabit Imanadi');
-        $this->post(route('payroll.transition',$entry),['version'=>$entry->fresh()->version,'action'=>'approve'])->assertSessionHasNoErrors();
+        $this->actingAs($lead)->post(route('payroll.transition',$entry),['version'=>$entry->fresh()->version,'action'=>'approve'])->assertRedirect()->assertSessionHasNoErrors();
         $this->actingAs($admin)->post(route('payroll.transition',$entry),['version'=>$entry->fresh()->version,'action'=>'paid',
             'payment_date'=>'2026-10-31','payment_reference'=>'DEMO-UI-NO-TRANSFER','payment_confirmed'=>1])->assertSessionHasNoErrors();
         $this->actingAs($tsabit)->get(route('payroll.show',$entry))->assertOk()->assertSeeText('9.000.000');
         $leave=LeaveRequest::where('employee_id',$tsabit->employee->id)->sole();
-        $this->leaveAction($lead,$leave,'review')->assertSessionHasNoErrors();
-        $this->leaveAction($boss,$leave->fresh(),'approve')->assertSessionHasNoErrors();
+        // Request is retroactive in this synthetic fixture; real existing shift coverage must still exist.
+        $this->leaveAction($lead,$leave,'approve')->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('approved',$leave->fresh()->status);
         foreach ([$admin,$boss,$lead,$tsabit] as $user) {
             $count=app(PendingTasks::class)->summary($user)['total'];

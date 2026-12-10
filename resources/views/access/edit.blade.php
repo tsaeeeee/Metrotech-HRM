@@ -115,8 +115,8 @@
         <summary>@include('partials.icon', ['name' => 'shield']) Role permissions</summary>
         <div class="access-help-body">
             <p><strong>Employee</strong> — own profile, schedule and attendance.</p>
-            <p><strong>Team Lead</strong> — own workspace plus assigned team rosters and attendance.</p>
-            <p><strong>Executive</strong> — payroll approval and company reports. Leave and attendance approval follow the assigned team reviewers.</p>
+            <p><strong>Team Lead</strong> — own workspace plus assigned team rosters, attendance, leave and payroll approval.</p>
+            <p><strong>Executive</strong> — view-only monitoring of all requests, decisions, payroll and company reports.</p>
             <p><strong>HR / Admin</strong> — manages user access. Password and invitation secrets are not stored in audit logs.</p>
             <p>Disabling access revokes sessions without deleting employee or shift history.</p>
         </div>

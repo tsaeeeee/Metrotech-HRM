@@ -25,15 +25,15 @@ class PayrollWorkflowTest extends TestCase
     }
     private function paid(array $person): array
     {
-        $hr=$this->role('hr_admin'); $exec=$this->role('executive'); $entry=$this->draft($person,$hr);
+        $hr=$this->role('hr_admin'); $exec=$person['lead']; $entry=$this->draft($person,$hr);
         $this->action($hr,$entry,'submit')->assertSessionHasNoErrors();
-        $this->action($exec,$entry,'approve')->assertSessionHasNoErrors();
+        $this->action($exec,$entry,'approve')->assertRedirect()->assertSessionHasNoErrors();
         $this->action($hr,$entry,'paid',['payment_date'=>now('Asia/Jakarta')->toDateString(),'payment_reference'=>'BANK-TEST-001','payment_confirmed'=>1])->assertSessionHasNoErrors();
         return [$entry->fresh(),$hr,$exec];
     }
     public function test_full_flow_keeps_amounts_encrypted_and_releases_only_paid_slip(): void
     {
-        $s=$this->person(); $hr=$this->role('hr_admin'); $exec=$this->role('executive');
+        $s=$this->person(); $hr=$this->role('hr_admin'); $exec=$s['lead'];
         $this->actingAs($hr)->post(route('payroll.store'),['employee_id'=>$s['employee']->id,'period'=>'2026-10','lines'=>[['kind'=>'income','label'=>'Basic salary','amount'=>7000000]]])->assertRedirect();
         $entry=PayrollEntry::firstOrFail();
         $this->assertSame(7000000,$entry->payload['net']);
@@ -43,7 +43,7 @@ class PayrollWorkflowTest extends TestCase
         $this->assertStringNotContainsString('payload',$entry->toJson());
         $this->actingAs($s['user'])->get(route('payroll.show',$entry))->assertNotFound();
         $this->action($hr,$entry,'submit')->assertSessionHasNoErrors();
-        $this->action($exec,$entry,'approve')->assertSessionHasNoErrors();
+        $this->action($exec,$entry,'approve')->assertRedirect()->assertSessionHasNoErrors();
         $this->actingAs($s['user'])->get(route('payroll.download',$entry))->assertNotFound();
         $this->action($hr,$entry,'paid',['payment_date'=>now('Asia/Jakarta')->toDateString(),'payment_reference'=>'BANK-001','payment_confirmed'=>1])->assertSessionHasNoErrors();
         $entry->refresh();
@@ -52,10 +52,10 @@ class PayrollWorkflowTest extends TestCase
         $this->get(route('payroll.index',['period'=>'2026-10']))->assertOk()->assertSeeText('7.000.000');
         $this->assertSame(4,$entry->events()->count());
     }
-    public function test_employee_and_team_lead_cannot_access_other_payroll_or_mutate(): void
+    public function test_employee_and_unassigned_leader_cannot_access_other_payroll_or_mutate(): void
     {
         $a=$this->person(); $b=$this->person(2); [$entry]=$this->paid($a);
-        foreach ([$b['user'],$a['lead']] as $actor) {
+        foreach ([$b['user'],$b['lead']] as $actor) {
             $this->actingAs($actor)->get(route('payroll.index',['period'=>'2026-10']))->assertOk()->assertDontSeeText('7.400.000');
             $this->get(route('payroll.show',$entry))->assertNotFound();
             $this->get(route('payroll.download',$entry))->assertNotFound();
@@ -63,7 +63,7 @@ class PayrollWorkflowTest extends TestCase
             $this->get(route('payroll.edit',$entry))->assertForbidden();
             $this->patch(route('payroll.update',$entry),[])->assertForbidden();
             $this->post(route('payroll.store'),[])->assertForbidden();
-            $this->post(route('payroll.transition',$entry),[])->assertForbidden();
+            $this->post(route('payroll.transition',$entry),['action'=>'approve','version'=>$entry->fresh()->version])->assertForbidden();
             $this->post(route('payroll.email',$entry),[])->assertForbidden();
             $this->post(route('payroll.email.confirm',$entry),[])->assertForbidden();
         }
@@ -72,7 +72,7 @@ class PayrollWorkflowTest extends TestCase
         $a['user']->update(['is_active'=>false]);
         $this->get(route('payroll.show',$entry))->assertForbidden();
     }
-    public function test_all_executives_can_view_and_approve_but_cannot_edit_pay_or_send(): void
+    public function test_all_executives_can_view_but_cannot_approve_edit_pay_or_send(): void
     {
         $s=$this->person(); $hr=$this->role('hr_admin'); $entry=$this->draft($s,$hr); $exec=$this->role('executive');
         $this->actingAs($exec)->get(route('payroll.show',$entry))->assertOk()->assertSeeText('7.400.000');
@@ -80,7 +80,8 @@ class PayrollWorkflowTest extends TestCase
         $this->get(route('payroll.edit',$entry))->assertForbidden();
         $this->action($hr,$entry,'approve')->assertForbidden();
         $this->action($hr,$entry,'submit')->assertSessionHasNoErrors();
-        $this->action($exec,$entry,'approve')->assertSessionHasNoErrors();
+        $this->action($exec,$entry,'approve')->assertForbidden();
+        $this->action($s['lead'],$entry,'approve')->assertRedirect()->assertSessionHasNoErrors();
         $this->action($exec,$entry,'paid',['payment_date'=>now()->toDateString(),'payment_reference'=>'x','payment_confirmed'=>1])->assertForbidden();
         $this->actingAs($exec)->post(route('payroll.email',$entry),[])->assertForbidden();
         $this->actingAs($this->role('executive'))->get(route('payroll.show',$entry))->assertOk();
@@ -90,8 +91,8 @@ class PayrollWorkflowTest extends TestCase
         $s=$this->person(); $hr=$this->role('hr_admin'); $entry=$this->draft($s,$hr); $old=$entry->version;
         $this->action($hr,$entry,'submit')->assertSessionHasNoErrors();
         $this->actingAs($hr)->patch(route('payroll.update',$entry),['version'=>$old,'lines'=>[['kind'=>'income','label'=>'Changed','amount'=>1]]])->assertSessionHasErrors('payroll');
-        $exec=$this->role('executive'); $version=$entry->fresh()->version;
-        $this->action($exec,$entry,'approve')->assertSessionHasNoErrors();
+        $exec=$s['lead']; $version=$entry->fresh()->version;
+        $this->action($exec,$entry,'approve')->assertRedirect()->assertSessionHasNoErrors();
         $this->actingAs($exec)->post(route('payroll.transition',$entry),['action'=>'approve','version'=>$version])->assertSessionHasErrors('payroll');
         $this->assertSame(7400000,$entry->fresh()->payload['net']);
         $this->assertSame(3,$entry->events()->count());
@@ -99,15 +100,15 @@ class PayrollWorkflowTest extends TestCase
     public function test_self_approval_is_denied_even_after_role_change(): void
     {
         $s=$this->person(); $hr=$this->role('hr_admin'); $entry=$this->draft($s,$hr);
-        $this->action($hr,$entry,'submit'); $hr->update(['role'=>'executive']);
-        $this->action($hr,$entry,'approve')->assertSessionHasErrors('payroll');
-        $s['user']->update(['role'=>'executive']);
-        $this->action($s['user'],$entry,'approve')->assertSessionHasErrors('payroll');
+        $this->action($hr,$entry,'submit'); $hr->update(['role'=>'team_lead']); $hr->leadTeams()->attach($s['team']);
+        $this->action($hr,$entry,'approve')->assertForbidden();
+        $s['user']->update(['role'=>'team_lead']); $s['user']->leadTeams()->attach($s['team']);
+        $this->action($s['user'],$entry,'approve')->assertForbidden();
         $this->assertSame('submitted',$entry->fresh()->status);
     }
     public function test_return_requires_reason_and_a_new_approval_after_edit(): void
     {
-        $s=$this->person(); $hr=$this->role('hr_admin'); $exec=$this->role('executive'); $entry=$this->draft($s,$hr);
+        $s=$this->person(); $hr=$this->role('hr_admin'); $exec=$s['lead']; $entry=$this->draft($s,$hr);
         $this->action($hr,$entry,'submit');
         $this->action($exec,$entry,'return')->assertSessionHasErrors('note');
         $this->action($exec,$entry,'return',['note'=>'Correct allowance'])->assertSessionHasNoErrors();
@@ -125,7 +126,7 @@ class PayrollWorkflowTest extends TestCase
         $this->assertNull(session()->get('_old_input.lines'));
         $entry=$this->draft($s,$hr);
         $this->post(route('payroll.store'),['employee_id'=>$s['employee']->id,'period'=>'2026-10','lines'=>[['kind'=>'income','label'=>'Salary','amount'=>5]]])->assertSessionHasErrors('payroll');
-        $this->action($hr,$entry,'submit'); $this->action($this->role('executive'),$entry,'approve');
+        $this->action($hr,$entry,'submit'); $this->action($s['lead'],$entry,'approve');
         $this->action($hr,$entry,'paid',['payment_date'=>now()->toDateString(),'payment_reference'=>'x'])->assertSessionHasErrors('payment_confirmed');
         $this->action($hr,$entry,'paid',['payment_date'=>now('Asia/Jakarta')->addDay()->toDateString(),'payment_reference'=>'x','payment_confirmed'=>1])->assertSessionHasErrors('payment_date');
         $this->assertSame('approved',$entry->fresh()->status);
@@ -138,7 +139,7 @@ class PayrollWorkflowTest extends TestCase
         $this->actingAs($hr)->patch(route('payroll.update',$entry),['version'=>$entry->fresh()->version,'lines'=>[['kind'=>'income','label'=>'Changed','amount'=>1]]])->assertSessionHasErrors('payroll');
         $this->assertSame('paid',$entry->fresh()->status);
         $b=$this->person(2); $second=$this->draft($b,$hr);
-        $this->action($hr,$second,'submit'); $this->action($this->role('executive'),$second,'approve');
+        $this->action($hr,$second,'submit'); $this->action($b['lead'],$second,'approve');
         $this->action($hr,$second,'void',['note'=>'Wrong amount'])->assertSessionHasNoErrors();
         $this->action($hr,$second,'reopen',['note'=>'Correct amount'])->assertSessionHasNoErrors();
         $this->assertSame('draft',$second->fresh()->status); $this->assertNull($second->fresh()->approved_at);
@@ -179,7 +180,7 @@ class PayrollWorkflowTest extends TestCase
         Mail::fake(); $s=$this->person(); $hr=$this->role('hr_admin'); $entry=$this->draft($s,$hr);
         config(['payroll.email_enabled'=>true]);
         $this->actingAs($hr)->post(route('payroll.email',$entry),['version'=>$entry->version])->assertSessionHasErrors('payroll'); Mail::assertNothingSent();
-        $this->action($hr,$entry,'submit'); $this->action($this->role('executive'),$entry,'approve');
+        $this->action($hr,$entry,'submit'); $this->action($s['lead'],$entry,'approve');
         $this->action($hr,$entry,'paid',['payment_date'=>now()->toDateString(),'payment_reference'=>'test','payment_confirmed'=>1]);
         config(['payroll.email_enabled'=>false]);
         $this->post(route('payroll.email',$entry),['version'=>$entry->fresh()->version])->assertSessionHasErrors('payroll'); Mail::assertNothingSent();
@@ -211,11 +212,11 @@ class PayrollWorkflowTest extends TestCase
         $this->get(route('payroll.edit',$entry))->assertOk()->assertSee('value="Allowance"',false);
         $response=$this->get(route('payroll.index',['period'=>'2026-10']))->assertOk()->assertSeeText($s['employee']->full_name)->assertSeeText('NIK WF1');
         $this->assertStringContainsString('no-store',$response->headers->get('Cache-Control'));
-        $this->get(route('payroll.show',$entry))->assertOk()->assertSeeText('Submit to Executive');
+        $this->get(route('payroll.show',$entry))->assertOk()->assertSeeText('Submit for approval');
     }
     public function test_long_unicode_slip_paginates_and_views_render_in_each_workflow_state(): void
     {
-        $s=$this->person(); $hr=$this->role('hr_admin'); $exec=$this->role('executive');
+        $s=$this->person(); $hr=$this->role('hr_admin'); $exec=$s['lead'];
         $s['employee']->update(['full_name'=>'Éka Pratama — Payroll Preview']);
         $lines=[];
         for ($i=0;$i<40;$i++) $lines[]=['kind'=>$i<30 ? 'income' : 'deduction','label'=>'Component '.($i+1).' · Approved monthly adjustment with a long readable description','amount'=>100000];
@@ -373,8 +374,8 @@ class PayrollWorkflowTest extends TestCase
             [$entry]=$this->paid($this->person(110+$i)); $entry->update(['delivery_status'=>$state]);
         }
         [$other]=$this->paid($this->person(120)); $other->update(['period'=>'2026-09']);
-        $draft=$this->draft($this->person(121),$hr);
-        $this->action($hr,$draft,'submit'); $this->action($this->role('executive'),$draft,'approve');
+        $draftPerson=$this->person(121); $draft=$this->draft($draftPerson,$hr);
+        $this->action($hr,$draft,'submit'); $this->action($draftPerson['lead'],$draft,'approve');
         $page=$this->actingAs($hr)->get(route('payroll.email.preview',['period'=>'2026-10']))->assertOk();
         $this->assertCount(1,$page->viewData('entries'));
         $this->assertSame('ready',$page->viewData('entries')->sole()->delivery_status);

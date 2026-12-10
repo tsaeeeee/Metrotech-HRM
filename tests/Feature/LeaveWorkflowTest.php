@@ -19,19 +19,19 @@ class LeaveWorkflowTest extends TestCase
     }
     private function approveLeave(array $s, $leave): void
     {
-        $this->leaveAction($s['lead'],$leave,'review')->assertRedirect()->assertSessionHasNoErrors();
-        $this->leaveAction($this->role('executive'),$leave,'approve')->assertRedirect()->assertSessionHasNoErrors();
+        $this->standby($s,['2026-11-16','2026-11-17']);
+        $this->leaveAction($s['lead'],$leave,'approve')->assertRedirect()->assertSessionHasNoErrors();
     }
     public function test_leave_approval_updates_planner_my_schedule_and_week_summary_without_deleting_shifts(): void
     {
         $s = $this->person(); $shift = $this->shift($s,'2026-11-16'); $leave = $this->requestLeave($s);
         $owner = $this->role('executive');
-        $this->leaveAction($owner,$leave,'approve')->assertSessionHasErrors('workflow');
+        $this->leaveAction($owner,$leave,'approve')->assertForbidden();
         $this->assertSame('scheduled',$shift->fresh()->status);
         $this->approveLeave($s,$leave);
         $this->assertSame('cancelled',$shift->fresh()->status);
         $this->assertDatabaseCount('shift_assignments',1);
-        $this->assertDatabaseCount('workflow_events',3);
+        $this->assertDatabaseCount('workflow_events',2);
         $this->actingAs($s['user'])->get(route('my.schedule',['week'=>'2026-11-16']))->assertOk()->assertSeeText('Approved leave')->assertSeeText('Permission');
         $this->actingAs($this->role('hr_admin'))->get(route('roster-planner.index',['month'=>'2026-11']))->assertOk()->assertSee('tone-leave')->assertSee(route('leave.show',$leave));
         $this->actingAs($s['user'])->get(route('leave.show',$leave))->assertOk()->assertSeeText('2 calendar days');
@@ -42,10 +42,10 @@ class LeaveWorkflowTest extends TestCase
         $this->post(route('leave.store'),$this->leavePayload($s,['date_from'=>'2026-11-17','date_to'=>'2026-11-18']))->assertSessionHasErrors('workflow');
         $this->post(route('leave.store'),$this->leavePayload($other))->assertForbidden();
         $this->actingAs($other['lead'])->get(route('leave.show',$leave))->assertForbidden();
-        $this->leaveAction($other['lead'],$leave,'review')->assertForbidden();
+        $this->leaveAction($other['lead'],$leave,'approve')->assertForbidden();
         $this->get(route('leave.index'))->assertOk()->assertDontSeeText($s['employee']->full_name);
         $s['user']->update(['role'=>'team_lead']); $s['user']->leadTeams()->attach($s['team']);
-        $this->leaveAction($s['user'],$leave,'review')->assertForbidden();
+        $this->leaveAction($s['user'],$leave,'approve')->assertForbidden();
     }
     public function test_approved_leave_blocks_every_roster_edit_path(): void
     {
@@ -56,7 +56,7 @@ class LeaveWorkflowTest extends TestCase
         }
         $this->patch(route('shift-assignments.update',$shift),['employee_id'=>$s['employee']->id,'work_date'=>'2026-11-16','shift_template_id'=>$s['template']->id])->assertSessionHasErrors('workflow');
         $this->assertSame('cancelled',$shift->fresh()->status);
-        $this->assertDatabaseCount('roster_day_marks',0);
+        $this->assertDatabaseMissing('roster_day_marks',['employee_id'=>$s['employee']->id]);
     }
     public function test_approved_leave_cancellation_restores_original_shift_and_day_marks(): void
     {
@@ -64,8 +64,9 @@ class LeaveWorkflowTest extends TestCase
         RosterDayMark::query()->create(['employee_id'=>$s['employee']->id,'work_date'=>'2026-11-17','mark'=>'off','updated_by'=>$hr->id]);
         $leave = $this->requestLeave($s); $this->approveLeave($s,$leave);
         $this->leaveAction($s['user'],$leave,'cancel',['note'=>'Plans changed'])->assertForbidden();
-        $this->leaveAction($hr,$leave,'cancel')->assertSessionHasErrors('workflow');
-        $this->leaveAction($hr,$leave,'cancel',['note'=>'Plans changed, employee will work'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->leaveAction($hr,$leave,'cancel')->assertForbidden();
+        $this->leaveAction($hr,$leave,'cancel',['note'=>'Plans changed, employee will work'])->assertForbidden();
+        $this->cancelApprovedLeave($s,$leave);
         $this->assertSame('scheduled',$shift->fresh()->status);
         $this->assertNull($shift->fresh()->cancelled_at);
         $this->assertDatabaseHas('roster_day_marks',['employee_id'=>$s['employee']->id,'mark'=>'off']);
@@ -74,9 +75,9 @@ class LeaveWorkflowTest extends TestCase
     public function test_approval_with_existing_attendance_rolls_back_all_schedule_changes(): void
     {
         $s = $this->person(); $first = $this->shift($s,'2026-11-16'); $second = $this->shift($s,'2026-11-17'); $this->attendance($second);
-        $leave = $this->requestLeave($s); $this->leaveAction($s['lead'],$leave,'review')->assertRedirect()->assertSessionHasNoErrors();
-        $this->leaveAction($this->role('executive'),$leave,'approve')->assertSessionHasErrors('workflow');
-        $this->assertSame('reviewed',$leave->fresh()->status);
+        $leave = $this->requestLeave($s); $this->standby($s,['2026-11-16','2026-11-17']);
+        $this->leaveAction($s['lead'],$leave,'approve')->assertSessionHasErrors('workflow');
+        $this->assertSame('pending',$leave->fresh()->status);
         $this->assertSame('scheduled',$first->fresh()->status);
         $this->assertSame('scheduled',$second->fresh()->status);
     }
@@ -85,7 +86,7 @@ class LeaveWorkflowTest extends TestCase
         $s = $this->person(); $shift = $this->shift($s,'2026-11-16'); $leave = $this->requestLeave($s);
         $this->leaveAction($s['lead'],$leave,'reject')->assertSessionHasErrors('workflow');
         $this->leaveAction($s['user'],$leave,'cancel',['note'=>'Wrong dates'])->assertRedirect()->assertSessionHasNoErrors();
-        $this->actingAs($s['lead'])->post(route('leave.transition',$leave),['version'=>1,'action'=>'review'])->assertSessionHasErrors('workflow');
+        $this->actingAs($s['lead'])->post(route('leave.transition',$leave),['version'=>1,'action'=>'approve'])->assertSessionHasErrors('workflow');
         $this->assertSame('scheduled',$shift->fresh()->status);
         $new = $this->requestLeave($s);
         $this->leaveAction($s['lead'],$new,'reject',['note'=>'Coverage not available'])->assertRedirect()->assertSessionHasNoErrors();
@@ -94,11 +95,11 @@ class LeaveWorkflowTest extends TestCase
     public function test_leave_approval_rechecks_team_transfer(): void
     {
         $s = $this->person(); $this->attendance($this->shift($s));
-        $leave = $this->requestLeave($s); $this->leaveAction($s['lead'],$leave,'review')->assertRedirect()->assertSessionHasNoErrors();
+        $leave = $this->requestLeave($s);
         $other = $this->person(2); $s['employee']->currentMembership()->update(['ended_at'=>now()]);
         $s['employee']->memberships()->create(['team_id'=>$other['team']->id,'started_at'=>now()]);
-        $this->leaveAction($this->role('executive'),$leave,'approve')->assertSessionHasErrors('workflow');
-        $this->assertSame('reviewed',$leave->fresh()->status);
+        $this->leaveAction($s['lead'],$leave,'approve')->assertSessionHasErrors('workflow');
+        $this->assertSame('pending',$leave->fresh()->status);
     }
     public function test_hr_can_request_on_behalf_and_range_limit_is_enforced(): void
     {
@@ -112,7 +113,7 @@ class LeaveWorkflowTest extends TestCase
     {
         $s = $this->person(); $shift = $this->shift($s,'2026-11-16'); $leave = $this->requestLeave($s); $this->approveLeave($s,$leave);
         $this->travelTo(CarbonImmutable::parse('2026-11-16 10:00','Asia/Jakarta'));
-        $this->leaveAction($this->role('hr_admin'),$leave,'cancel',['note'=>'Too late'])->assertSessionHasErrors('workflow');
+        $this->actingAs($this->role('hr_admin'))->post(route('leave.cancellation',$leave),['reason'=>'Too late'])->assertSessionHasErrors('workflow');
         $this->assertSame('cancelled',$shift->fresh()->status); $this->assertSame('approved',$leave->fresh()->status);
     }
 }
