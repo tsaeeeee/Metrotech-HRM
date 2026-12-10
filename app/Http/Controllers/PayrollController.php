@@ -10,12 +10,12 @@ class PayrollController extends Controller
     public function index(Request $request)
     {
         $data = $request->validate(['period'=>['nullable','regex:/^(all|[0-9]{4}-(0[1-9]|1[0-2]))$/'],'status'=>['nullable',Rule::in(['draft','submitted','approved','paid','void'])]]);
-        $manager = in_array($request->user()->role,['hr_admin','executive'],true);
+        $manager = in_array($request->user()->role,['hr_admin','executive'],true) || \App\Domain\Workflows\WorkflowAccess::managedTeams($request->user())->exists();
         $period = $request->has('period') ? ($data['period'] ?? 'all') : now('Asia/Jakarta')->format('Y-m');
         $query = PayrollEntry::with('employee');
         if ($period !== 'all') $query->where('period',$period);
-        if (!$manager) $query->where('employee_id',$request->user()->employee?->id ?? 0)->where('status','paid');
-        elseif ($data['status'] ?? '') $query->where('status',$data['status']);
+        app(PayrollManager::class)->scope($query,$request->user());
+        if ($data['status'] ?? '') $query->where('status',$data['status']);
         return view('payroll.index',['title'=>'Payroll','entries'=>$query->orderBy('id')->paginate(25)->withQueryString(), 'period'=>$period, 'manager'=>$manager]);
     }
     public function emailPreview(Request $request, PayslipBatch $batch)
@@ -49,8 +49,10 @@ class PayrollController extends Controller
     public function show(Request $request, PayrollEntry $payroll, PayrollManager $manager)
     {
         abort_unless($manager->canView($request->user(),$payroll),404);
+        $payroll->load('events.actor');
         return view('payroll.show',['title'=>'Payroll','entry'=>$payroll,'p'=>$payroll->payload,
-            'manager'=>in_array($request->user()->role,['hr_admin','executive'],true)]);
+            'manager'=>in_array($request->user()->role,['hr_admin','executive'],true) || !\App\Domain\Workflows\WorkflowAccess::own($request->user(),$payroll->employee_id),
+            'canDecide'=>$manager->canDecide($request->user(),$payroll)]);
     }
     public function edit(PayrollEntry $payroll)
     {

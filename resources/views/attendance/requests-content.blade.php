@@ -1,4 +1,4 @@
-<div class="wf-attendance-top"><p class="wf-flow">Employee request → {{ config('company_policy.enabled') ? 'Team Leader review → Group Leader approval' : 'Team Lead / HR review → Executive approval' }}</p>@if($people->isNotEmpty())<button class="button button-primary" type="button" data-open-dialog="attendance-request">New request</button>@endif</div>
+<div class="wf-attendance-top"><p class="wf-flow">Employee / HR request → Team Leader or Group Leader approval → Executive visibility</p>@if($people->isNotEmpty())<button class="button button-primary" type="button" data-open-dialog="attendance-request">New request</button>@endif</div>
 @if($people->isEmpty() && !auth()->user()->hasRole('executive'))<div class="message" role="status">An active employee profile and active team assignment are required. Contact HR to complete your setup.</div>@endif
 @if($people->isNotEmpty())
 <dialog class="wf-dialog" id="attendance-request" aria-labelledby="attendance-request-title" data-reopen="{{ old('_form')==='attendance-request' ? 'true' : 'false' }}">
@@ -6,7 +6,7 @@
 <form method="POST" id="attendance-request-form" action="{{ route('attendance.cases.store') }}" enctype="multipart/form-data" class="wf-form">@csrf<input type="hidden" name="_form" value="attendance-request">
 @if(old('_form')==='attendance-request')@include('workflows.alerts')@endif
 <div class="form-grid">
-<label class="field field-full">Employee<select name="employee_id" required>@foreach($people as $p)<option data-self="{{ \App\Domain\Workflows\WorkflowAccess::selfService(auth()->user(),$p->id) ? 'true' : 'false' }}" @selected(old('employee_id')==$p->id) value="{{ $p->id }}">{{ $p->full_name }} · {{ $p->employee_number }}</option>@endforeach</select></label>
+<label class="field field-full">Employee<select name="employee_id" required>@foreach($people as $p)<option data-self="{{ (auth()->user()->hasRole('hr_admin') || \App\Domain\Workflows\WorkflowAccess::selfService(auth()->user(),$p->id)) ? 'true' : 'false' }}" @selected(old('employee_id')==$p->id) value="{{ $p->id }}">{{ $p->full_name }} · {{ $p->employee_number }}</option>@endforeach</select></label>
 <label class="field field-full">Request type<select name="kind">@foreach(\App\Models\AttendanceCase::KINDS as $key=>$label)@continue(in_array($key,['schedule','leave_cancel']) || ($key==='late_in' && !config('company_policy.enabled')))<option value="{{ $key }}" @selected(old('kind','correction')===$key)>{{ $label }}</option>@endforeach</select></label>
 <p id="attendance-request-help" class="field-full wf-rule" role="status"></p>
 <label class="field field-full">Roster date<input type="date" name="work_date" required value="{{ old('work_date',now('Asia/Jakarta')->toDateString()) }}"></label>
@@ -32,14 +32,15 @@
 @if($case->claimed_in)<p>Reported clock in: {{ $case->claimed_in->timezone($case->shift_assignment_id ? ($case->shift?->timezone ?? 'Asia/Jakarta') : 'Asia/Jakarta')->format('d M H:i T') }}</p>@endif
 @if($case->claimed_out)<p>Reported checkout: {{ $case->claimed_out->timezone($case->shift?->timezone ?? 'Asia/Jakarta')->format('d M H:i T') }} · {{ $case->unpaid_break_minutes }} unpaid break min</p>@endif
 @if($case->decision_note)<p>{{ $case->decision_note }}</p>@endif
+<details><summary>Request history</summary>@foreach($case->history as $event)<p>{{ ucfirst(str_replace('_',' ',$event->action)) }} · {{ $event->actor?->name ?? 'System' }} · {{ $event->created_at->timezone('Asia/Jakarta')->format('d M Y H:i') }} WIB</p>@endforeach</details>
 @php
-$first=$case->status==='pending' && \App\Domain\Workflows\WorkflowAccess::review(auth()->user(),$case->employee_id,$case->team_id);
-$final=$case->status==='reviewed' && \App\Domain\Workflows\WorkflowAccess::decide(auth()->user(),$case->employee_id,$case->team_id,$case->reviewed_by,$case->requested_by);
+$first=false;
+$final=in_array($case->status,['pending','reviewed'],true) && \App\Domain\Workflows\WorkflowAccess::decide(auth()->user(),$case->employee_id,$case->team_id,$case->reviewed_by,$case->requested_by);
 @endphp
 @if($first || $final)
 <form method="POST" action="{{ route('attendance.cases.decide',$case) }}">@csrf
 <label class="field">Decision note<input name="note" maxlength="1000"></label>
-<button class="button button-primary" name="action" value="{{ $first ? 'review' : 'approve' }}">{{ $first ? 'Review · send to '.(config('company_policy.enabled') ? 'Group Leader' : 'Executive') : 'Approve' }}</button>
+<button class="button button-primary" name="action" value="approve">Approve</button>
 <button class="button button-outline" name="action" value="reject">Reject with reason</button></form>
 @endif
 @foreach($case->activities as $activity)<p>{{ $activity->started_at->timezone('Asia/Jakarta')->format('d M H:i') }} – {{ $activity->ended_at->timezone('Asia/Jakarta')->format('d M H:i') }} WIB · {{ $activity->minutes }} min · {{ $activity->description }} · {{ $activity->verified_by ? 'Verified' : 'Awaiting verification' }}</p>

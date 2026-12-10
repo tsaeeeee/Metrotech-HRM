@@ -15,6 +15,7 @@ class AttendanceCase extends Model
     {
         return ['attendance_snapshot'=>'array','claimed_in'=>'immutable_datetime','proposed_roster'=>'array','work_date'=>'immutable_date','scheduled_start'=>'immutable_datetime','claimed_out'=>'immutable_datetime','emergency'=>'boolean'];
     }
+    public function history() { return $this->hasMany(MasterAuditLog::class,'record_id')->where('entity','attendance_cases')->orderBy('id'); }
     public function shift() { return $this->belongsTo(ShiftAssignment::class,'shift_assignment_id'); }
     public function employee() { return $this->belongsTo(Employee::class); }
     public function team() { return $this->belongsTo(Team::class); }

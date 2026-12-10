@@ -64,9 +64,10 @@ class EmployeeController extends Controller
             $employee = Employee::query()->create($data);
             MasterAudit::record($employee, 'created');
             $this->setTeam($employee, $teamId);
+            app(\App\Domain\Access\ActivationInvitations::class)->provision($employee);
         });
 
-        return redirect()->route('employees.index')->with('success', 'Employee profile added. Login access has not been provisioned.');
+        return redirect()->route('employees.index')->with('success', 'Employee added. Active employees receive an activation email through the notification queue. Check User Access for delivery status.');
     }
 
     public function update(Request $request, Employee $employee): RedirectResponse
@@ -90,7 +91,11 @@ class EmployeeController extends Controller
                 if (!$data['is_active']) {
                     $login->is_active = false;
                 }
+                $emailChanged = $login->isDirty('email');
                 $login->save();
+                if ($emailChanged && !$login->is_active && $data['is_active']) {
+                    app(\App\Domain\Access\ActivationInvitations::class)->issue($login);
+                }
                 if (!$login->is_active) {
                     DB::table('sessions')->where('user_id', $login->id)->delete();
                 }

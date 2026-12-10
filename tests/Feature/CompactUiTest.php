@@ -85,7 +85,7 @@ class CompactUiTest extends TestCase
         $hr = User::factory()->create(['role' => 'hr_admin', 'is_active' => true]);
         $this->actingAs($hr)->get(route('departments.index'))
             ->assertOk()->assertSee('id="metrotech-edit-dialog"', false)
-            ->assertSee('assets/edit-dialog.js?v=2');
+            ->assertSee('assets/edit-dialog.js?v=3');
 
         foreach (['departments','divisions','positions','worksites','employees','teams','shift-templates','shift-assignments'] as $resource) {
             $response = $this->get(route($resource.'.create',['modal'=>1]));

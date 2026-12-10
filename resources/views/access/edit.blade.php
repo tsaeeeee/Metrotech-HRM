@@ -55,7 +55,7 @@
                                 @endforelse
                             </div>
                         </fieldset>
-                        <div class="form-actions"><button type="submit" class="button button-primary">Create Login & Activation Link</button></div>
+                        <div class="form-actions"><button type="submit" class="button button-primary">Create Login & Send Activation Email</button></div>
                     </div>
                 </form>
             @endif
@@ -63,6 +63,14 @@
             <h2 class="access-section-title">Login permissions</h2>
             <a class="text-link" href="{{ route('access.passwords', ['q'=>$employee->user->email]) }}">Reset Password</a>
             <p class="access-muted">User ID #{{ $employee->user->id }} · {{ $employee->user->is_active ? 'Active' : 'Inactive / awaiting setup' }}</p>
+            @if($invitation = $employee->user->activationInvitation)
+                <p class="message" role="status">Activation email: <strong>{{ str_replace('_', ' ', $invitation->delivery_status ?? 'not sent') }}</strong>.
+                @if(in_array($invitation->delivery_status, ['sending','uncertain'], true)) Check the inbox before sending a replacement.
+                @elseif($invitation->delivery_status === 'configuration_required') Configure the gateway or SMTP mailer, then send a new activation email.
+                @elseif($invitation->delivery_status === 'queued') Waiting for the notification worker.
+                @endif
+                </p>
+            @endif
             <form method="POST" action="{{ route('access.update', $employee) }}">
                 @csrf @method('PATCH')
                 <div class="form-stack">
@@ -96,7 +104,7 @@
                 @if($employee->is_active)
                     <form method="POST" action="{{ route('access.renew', $employee) }}" class="access-renew">
                         @csrf
-                        <button class="button button-outline" type="submit">Generate New Setup Link</button>
+                        <button class="button button-outline" type="submit">Send New Activation Email</button>
                         <small>Invalidates previous invitation. Only for disabled or pending accounts.</small>
                     </form>
                 @endif

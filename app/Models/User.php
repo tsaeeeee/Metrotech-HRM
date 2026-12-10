@@ -36,6 +36,11 @@ class User extends Authenticatable
         return $this->belongsToMany(Team::class, 'team_lead_assignments')->withTimestamps();
     }
 
+    public function activationInvitation(): HasOne
+    {
+        return $this->hasOne(EmployeeAccessInvitation::class);
+    }
+
     public function hasRole(string $role): bool
     {
         return $this->is_active && $this->role === $role;

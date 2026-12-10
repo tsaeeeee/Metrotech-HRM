@@ -45,6 +45,7 @@ final class LeaveManager
     public function transition(User $actor, LeaveRequest $candidate, array $data, ?AttendanceCase $cancellation = null): void
     {
         DB::transaction(function () use ($actor, $candidate, $data, $cancellation) {
+            app(LeaveCoverage::class)->lockTeam($candidate->team_id);
             $employee = Employee::query()->lockForUpdate()->findOrFail($candidate->employee_id);
             $leave = LeaveRequest::query()->lockForUpdate()->findOrFail($candidate->id);
             abort_unless(WorkflowAccess::view($actor, $leave->employee_id, $leave->team_id), 403);
@@ -53,22 +54,9 @@ final class LeaveManager
             $note = trim($data['note'] ?? '');
             $reviewer = WorkflowAccess::review($actor, $employee->id, $leave->team_id);
             $owner = WorkflowAccess::decide($actor, $employee->id, $leave->team_id, $leave->reviewed_by, $leave->requested_by);
-            if ($action === 'review') {
-                abort_unless($reviewer, 403);
-                if ($leave->status !== 'pending') WorkflowGuard::reject('Only pending requests can be reviewed.');
-                $this->teamUnchanged($employee, $leave);
-                if (LeavePolicy::needsVerification($leave->type) && !($data['basis_verified'] ?? false)) WorkflowGuard::reject('Confirm the event, duration and supporting basis before sending this request for approval.');
-                if ($leave->type === 'annual') {
-                    $annual = app(AnnualLeave::class)->check($employee,$leave->date_from->toDateString(),$leave->date_to->toDateString(),$leave);
-                    $leave->annual_work_dates = $annual['dates'];
-                }
-                if ($leave->type !== 'annual') $this->checkCase($employee,$leave,true,$actor);
-                $leave->basis_verified = (bool) ($data['basis_verified'] ?? false);
-                $leave->status = 'reviewed';
-                $leave->reviewed_by = $actor->id;
-            } elseif ($action === 'approve') {
+            if ($action === 'approve') {
                 abort_unless($owner, 403);
-                if ($leave->status !== 'reviewed') WorkflowGuard::reject('This request needs a first-stage review before final approval.');
+                if (!in_array($leave->status, ['pending','reviewed'], true)) WorkflowGuard::reject('Only open requests can be approved.');
                 $this->teamUnchanged($employee, $leave);
                 if (AttendanceSession::query()->where('employee_id', $employee->id)
                     ->whereDate('work_date', '>=', $leave->date_from->toDateString())->whereDate('work_date', '<=', $leave->date_to->toDateString())->exists()) WorkflowGuard::reject('Attendance already exists on these dates. Resolve the attendance exception instead of replacing it with leave.');
@@ -78,8 +66,11 @@ final class LeaveManager
                     $annual = app(AnnualLeave::class)->check($employee,$leave->date_from->toDateString(),$leave->date_to->toDateString(),$leave);
                     $leave->annual_work_dates = $annual['dates'];
                 }
-                if (LeavePolicy::needsVerification($leave->type) && !$leave->basis_verified) WorkflowGuard::reject('The reviewer must verify the event and leave basis first.');
-                if ($leave->type !== 'annual') $this->checkCase($employee,$leave,false,$actor);
+                if (LeavePolicy::needsVerification($leave->type) && !($data['basis_verified'] ?? false) && !$leave->basis_verified) WorkflowGuard::reject('Verify the event, duration and supporting basis before approval.');
+                $leave->basis_verified = $leave->basis_verified || (bool)($data['basis_verified'] ?? false);
+                if ($leave->type !== 'annual') $this->checkCase($employee,$leave,true,$actor);
+                $leave->reviewed_by ??= $actor->id;
+                app(LeaveCoverage::class)->ensureAndApply($leave,$actor);
                 $backup = [];
                 foreach ($shifts as $shift) {
                     if ((int) $shift->team_id !== (int) $leave->team_id) WorkflowGuard::reject('The roster contains another team. Ask HR to reconcile the team assignment first.');
@@ -92,21 +83,16 @@ final class LeaveManager
                 $leave->status = 'approved';
                 $leave->decided_by = $actor->id;
             } elseif ($action === 'reject') {
-                abort_unless(config('company_policy.enabled')
-                    ? (($reviewer && $leave->status === 'pending') || ($owner && $leave->status === 'reviewed'))
-                    : ($reviewer || $owner), 403);
+                abort_unless($owner, 403);
                 if (!in_array($leave->status, ['pending','reviewed'], true) || !$note) WorkflowGuard::reject('Reject an open request with a reason.');
                 $leave->status = 'rejected';
                 $leave->decided_by = $actor->id;
             } elseif ($action === 'cancel') {
                 if ($leave->status === 'approved') {
-                    if (config('company_policy.enabled')) {
-                        abort_unless($cancellation && $cancellation->kind === 'leave_cancel' && $cancellation->status === 'reviewed'
-                            && (int)$cancellation->leave_request_id === (int)$leave->id && (int)$cancellation->team_id === (int)$leave->team_id
-                            && WorkflowAccess::decide($actor,$employee->id,$leave->team_id,$cancellation->reviewed_by,$cancellation->requested_by),403);
-                    } else {
-                        abort_unless(($actor->hasRole('hr_admin') && !WorkflowAccess::own($actor,$employee->id)) || $owner,403);
-                    }
+                    abort_unless($cancellation && $cancellation->kind === 'leave_cancel'
+                        && in_array($cancellation->status, ['pending','reviewed'], true)
+                        && (int)$cancellation->leave_request_id === (int)$leave->id && (int)$cancellation->team_id === (int)$leave->team_id
+                        && WorkflowAccess::decide($actor,$employee->id,$leave->team_id,null,$cancellation->requested_by),403);
                     if (!$note || $leave->date_from->toDateString() <= CarbonImmutable::today('Asia/Jakarta')->toDateString()) WorkflowGuard::reject('Approved leave can only be cancelled before it starts, with a reason.');
                     $this->teamUnchanged($employee, $leave);
                     foreach ($leave->schedule_backup ?? [] as $saved) {

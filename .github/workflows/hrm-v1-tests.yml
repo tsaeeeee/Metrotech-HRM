@@ -2,7 +2,7 @@ name: Metrotech HRM v1 tests
 
 on:
   push:
-    branches: [feature/hrm-v1-foundation]
+    branches: [feature/hrm-v1-foundation, feature/hrm-leader-approvals-activation]
   pull_request:
     branches: [feature/hrm-v1-foundation, feature/attendance-leave-policy-review, feature/calendar-access-dashboard]
   workflow_dispatch:
@@ -56,7 +56,7 @@ jobs:
       - name: Run Laravel feature tests
         env:
           PAYROLL_PREVIEW_DIR: storage/framework/testing/payroll-preview
-        run: php artisan test
+        run: php artisan test --log-junit storage/framework/testing/payroll-preview/results.xml
 
       - name: Check attendance GPS recovery and validation
         run: node --test tests/javascript/attendance-gps.test.cjs
@@ -65,7 +65,7 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/hrm-browser" playwright
           failed=0
-          for suite in payroll access tasks calendar flows; do
+          for suite in payroll access tasks calendar flows modals; do
             NODE_PATH="$RUNNER_TEMP/hrm-browser/node_modules" node "tests/browser/$suite.cjs" || failed=1
           done
           test "$failed" -eq 0

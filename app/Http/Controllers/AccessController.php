@@ -35,7 +35,7 @@ class AccessController extends Controller
     {
         return response()->view('access.edit', [
             'title' => 'Employee Access',
-            'employee' => $employee->load(['user.leadTeams', 'currentMembership.team', 'position.department']),
+            'employee' => $employee->load(['user.leadTeams', 'user.activationInvitation', 'currentMembership.team', 'position.department']),
             'teams' => Team::query()->where('is_active', true)->orderBy('name')->get(),
         ])->header('Cache-Control', 'no-store, private')
           ->header('Referrer-Policy', 'no-referrer');
@@ -77,7 +77,7 @@ class AccessController extends Controller
         });
 
         return redirect()->route('access.edit', $employee)
-            ->with('success', 'Account created. Share the one-time activation URL using a secure channel.')
+            ->with('success', 'Account created. Activation email queued. The link below is available for secure manual sharing if needed.')
             ->with('activation_url', $link);
     }
 
@@ -140,7 +140,7 @@ class AccessController extends Controller
         });
 
         return redirect()->route('access.edit', $employee)
-            ->with('success', 'Previous invitation revoked. Share this replacement link securely.')
+            ->with('success', 'Previous invitation revoked. Replacement activation email queued.')
             ->with('activation_url', $link);
     }
 
@@ -161,12 +161,6 @@ class AccessController extends Controller
 
     private function makeInvitation(User $user): string
     {
-        $secret = bin2hex(random_bytes(32));
-        EmployeeAccessInvitation::query()->updateOrCreate(
-            ['user_id' => $user->id],
-            ['token_hash' => hash('sha256', $secret), 'expires_at' => now()->addHours(24), 'used_at' => null],
-        );
-
-        return route('access.activate.show', ['token' => $secret]);
+        return app(\App\Domain\Access\ActivationInvitations::class)->issue($user);
     }
 }

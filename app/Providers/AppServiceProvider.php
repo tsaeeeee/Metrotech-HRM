@@ -35,6 +35,10 @@ class AppServiceProvider extends ServiceProvider
             new \App\Mail\Transport\EmsGatewayTransport(trim($config['endpoint'] ?? ''), trim($config['secret'] ?? '')));
         \App\Models\WorkflowEvent::created(fn ($e) => app(\App\Domain\Notifications\WorkflowMail::class)->workflow($e));
         \App\Models\PayrollEvent::created(fn ($e) => app(\App\Domain\Notifications\WorkflowMail::class)->payroll($e));
-        \App\Models\MasterAuditLog::created(fn ($e) => app(\App\Domain\Notifications\WorkflowMail::class)->schedule($e));
+        \App\Models\MasterAuditLog::created(function ($event) {
+            $mail = app(\App\Domain\Notifications\WorkflowMail::class);
+            $mail->schedule($event);
+            $mail->attendance($event);
+        });
     }
 }

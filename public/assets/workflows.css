@@ -53,3 +53,7 @@
   .hrm-app .wf-task-toolbar > .field {margin-left:0;}
   .hrm-app .wf-attendance-top {align-items:flex-start;flex-wrap:wrap;}
 }
+
+.wf-coverage-day {display:grid;gap:6px;padding:12px 0;border-top:1px solid #e5ecf4;}
+.wf-coverage-day .wf-form {display:flex;align-items:end;flex-wrap:wrap;gap:10px;}
+.wf-coverage-day .field {flex:1;min-width:180px;}

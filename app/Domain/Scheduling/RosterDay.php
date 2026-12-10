@@ -44,7 +44,7 @@ final class RosterDay
             $fingerprint=hash('sha256',json_encode($old,JSON_THROW_ON_ERROR));
             $proposed=['employee_id'=>$employee->id,'team'=>$team->id,'work_date'=>$day,'code'=>$data['code'],'worksite_id'=>$data['worksite_id'] ?? null];
             if ($approval) {
-                if ($approval->kind!=='schedule' || $approval->status!=='reviewed' || $approval->proposed_roster!==$proposed || $approval->roster_hash!==$fingerprint)
+                if ($approval->kind!=='schedule' || !in_array($approval->status,['pending','reviewed'],true) || $approval->proposed_roster!==$proposed || $approval->roster_hash!==$fingerprint)
                     \App\Domain\Workflows\WorkflowGuard::reject('The roster changed after submission. Reject and submit the current change.');
             } else {
                 if (AttendanceCase::where('employee_id',$employee->id)->whereDate('work_date',$day)->where('kind','schedule')->whereIn('status',['pending','reviewed'])->exists())

@@ -20,7 +20,7 @@ class AttendanceCaseController extends Controller
     /** Shared scoped data for the Task Attendance Request tab and legacy direct links. */
     public function viewData(Request $request): array
     {
-        $actor = $request->user(); $q = AttendanceCase::with(['employee','team','activities','shift']);
+        $actor = $request->user(); $q = AttendanceCase::with(['employee','team','activities','shift','history.actor']);
         WorkflowAccess::scope($q,$actor);
         $people = Employee::where('is_active',true)->whereHas('currentMembership.team',fn ($t) => $t->where('is_active',true));
         if (!$actor->hasRole('hr_admin')) $people->where(function ($q) use ($actor) {
@@ -45,7 +45,7 @@ class AttendanceCaseController extends Controller
             $e=Employee::lockForUpdate()->findOrFail($d['employee_id']); $team=$e->currentMembership()->first()?->team;
             abort_unless($e->is_active && $team?->is_active,403);
             $kind=$d['kind']; $date=$d['work_date'];
-            if (!(WorkflowAccess::selfService($actor,$e->id) || ($kind==='rest_work' && ($actor->hasRole('hr_admin') || WorkflowAccess::review($actor,$e->id,$team->id)))))
+            if (!(WorkflowAccess::selfService($actor,$e->id) || ($actor->hasRole('hr_admin') || ($kind==='rest_work' && WorkflowAccess::review($actor,$e->id,$team->id)))))
                 WorkflowGuard::reject('Employees submit their own attendance explanations or corrections. HR and Team Leaders may request rest-day work for their team.');
             WorkflowGuard::schedule($e->id,$date);
             $shift=ShiftAssignment::where('team_id',$team->id)->where('employee_id',$e->id)->whereDate('work_date',$date)->where('status','scheduled')->first();
@@ -105,13 +105,12 @@ class AttendanceCaseController extends Controller
 
     public function decide(Request $request, AttendanceCase $case)
     {
-        $d=$request->validate(['action'=>['required',Rule::in(['review','approve','reject'])],'note'=>['nullable','required_if:action,reject','string','max:1000']]);
+        $d=$request->validate(['action'=>['required',Rule::in(['approve','reject'])],'note'=>['nullable','required_if:action,reject','string','max:1000']]);
         DB::transaction(function () use ($case,$request,$d) {
             $e=Employee::lockForUpdate()->findOrFail($case->employee_id);
             $c=AttendanceCase::lockForUpdate()->findOrFail($case->id); $actor=$request->user();
-            $first=$c->status==='pending' && WorkflowAccess::review($actor,$e->id,$c->team_id);
-            $final=$c->status==='reviewed' && WorkflowAccess::decide($actor,$e->id,$c->team_id,$c->reviewed_by,$c->requested_by);
-            abort_unless(match ($d['action']) {'review'=>$first,'approve'=>$final,'reject'=>$first || $final},403);
+            abort_unless(in_array($c->status,['pending','reviewed'],true)
+                && WorkflowAccess::decide($actor,$e->id,$c->team_id,null,$c->requested_by),403);
             $before=$c->getAttributes();
             if ($d['action']!=='reject') {
                 if (!$e->is_active || (int)$e->currentMembership()->value('team_id') !== (int)$c->team_id) WorkflowGuard::reject('The employee assignment has changed.');
@@ -119,8 +118,7 @@ class AttendanceCaseController extends Controller
                 if ($c->shift_assignment_id && !ShiftAssignment::whereKey($c->shift_assignment_id)->where('team_id',$c->team_id)->where('status','scheduled')->where('starts_at_utc',$c->scheduled_start)->exists())
                     WorkflowGuard::reject('The underlying shift changed; reject this request.');
             }
-            if ($d['action']==='review') $c->fill(['status'=>'reviewed','reviewed_by'=>$actor->id,'reviewed_at'=>now()]);
-            else {
+            {
                 if ($d['action']==='approve' && $c->kind==='leave_cancel') {
                     $leave=\App\Models\LeaveRequest::lockForUpdate()->findOrFail($c->leave_request_id);
                     if ($leave->status!=='approved') WorkflowGuard::reject('The leave has already changed.');
@@ -152,6 +150,8 @@ class AttendanceCaseController extends Controller
                     $s->update(['status'=>'corrected','effective_minutes'=>$effective,'unpaid_break_minutes'=>$c->unpaid_break_minutes]);
                     MasterAudit::record($s,'checkout_corrected',$previous);
                 }
+                $c->reviewed_by ??= $actor->id;
+                $c->reviewed_at ??= now();
                 $c->fill(['status'=>$d['action']==='approve'?'approved':'rejected','decided_by'=>$actor->id,'decided_at'=>now(),'decision_note'=>$d['note'] ?? null]);
             }
             $c->save(); MasterAudit::record($c,$c->status,$before);

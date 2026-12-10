@@ -28,7 +28,7 @@ class SendWorkflowDigest implements ShouldQueue {
   if (!$ids) return;
   try {
    \App\Mail\HrmMailer::configure('workflow');
-   Mail::mailer('workflow')->to($user->email)->send(new WorkflowDigest($this->topic));
+   Mail::mailer('workflow')->to($user->email)->send(new WorkflowDigest($this->topic,$user->hasRole('employee') ? 'tasks.index' : 'approvals.index'));
    DB::table('workflow_mail')->whereIn('id',$ids)->where('status','sending')->update(['status'=>'sent','updated_at'=>now()]);
   } catch (\Throwable) {
    DB::table('workflow_mail')->whereIn('id',$ids)->where('status','sending')->update(['status'=>'uncertain','updated_at'=>now()]);

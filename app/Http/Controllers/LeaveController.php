@@ -23,10 +23,10 @@ class LeaveController extends Controller
         $balanceDate = $data['balance_date'] ?? now('Asia/Jakarta')->toDateString();
         $people = Employee::query()->where('is_active',true)->orderBy('full_name');
         $user = $request->user();
-        if (!$user->hasRole('hr_admin') && (config('company_policy.enabled') || !$user->hasRole('executive'))) {
+        if (!in_array($user->role,['hr_admin','executive'],true)) {
             $people->where(function ($q) use ($user) {
                 $q->where('user_id',$user->id);
-                if (config('company_policy.enabled')) $q->orWhereHas('currentMembership',fn ($m) => $m->whereIn('team_id',WorkflowAccess::groupTeams($user)->select('teams.id')));
+                $q->orWhereHas('currentMembership',fn ($m) => $m->whereIn('team_id',WorkflowAccess::managedTeams($user)->select('teams.id')));
                 if ($user->hasRole('team_lead')) $q->orWhereHas('currentMembership',fn ($m) => $m->whereIn('team_id',$user->leadTeams()->select('teams.id')));
             });
         }
@@ -115,6 +115,7 @@ class LeaveController extends Controller
         $leave->load(['employee','team','events.actor']);
         return view('workflows.leave.show', [
             'title'=>'Leave Request', 'leave'=>$leave,
+            'coverage'=>in_array($leave->status,['pending','reviewed'],true) ? app(\App\Domain\Workflows\LeaveCoverage::class)->inspect($leave) : null,
             'reviewer'=>WorkflowAccess::review($request->user(), $leave->employee_id, $leave->team_id),
             'owner'=>WorkflowAccess::decide($request->user(), $leave->employee_id, $leave->team_id, $leave->reviewed_by, $leave->requested_by),
             'caseBalance'=>$leave->type !== 'annual' ? app(CaseLeave::class)->usage($leave->employee_id,$leave->type,$leave->event_date?->toDateString() ?? $leave->date_from->toDateString(),app(CaseLeave::class)->find($leave->employee_id,$leave->type,$leave->event_date?->toDateString() ?? $leave->date_from->toDateString())) : null,
@@ -131,7 +132,7 @@ class LeaveController extends Controller
 
     public function requestCancellation(Request $request, LeaveRequest $leave)
     {
-        abort_unless(config('company_policy.enabled') && WorkflowAccess::selfService($request->user(),$leave->employee_id),403);
+        abort_unless(($request->user()->hasRole('hr_admin') || WorkflowAccess::selfService($request->user(),$leave->employee_id)),403);
         $d=$request->validate(['reason'=>['required','string','min:3','max:2000']]);
         \Illuminate\Support\Facades\DB::transaction(function () use ($request,$leave,$d) {
             Employee::lockForUpdate()->findOrFail($leave->employee_id);
@@ -145,10 +146,16 @@ class LeaveController extends Controller
         });
         return to_route('attendance.cases')->with('success','Cancellation submitted; the leave remains approved until a decision.');
     }
+    public function backup(Request $request, LeaveRequest $leave, \App\Domain\Workflows\LeaveCoverage $coverage)
+    {
+        $data=$request->validate(['version'=>['required','integer','min:1'],'work_date'=>['required','date_format:Y-m-d'],'employee_id'=>['required','integer']]);
+        $coverage->assign($request->user(),$leave,$data);
+        return to_route('leave.show',$leave)->with('success','Backup nominated. Final approval will confirm standby together with this leave.');
+    }
     public function transition(Request $request, LeaveRequest $leave, LeaveManager $manager)
     {
         $data = $request->validate([
-            'version'=>['required','integer','min:1'], 'action'=>['required',Rule::in(['review','approve','reject','cancel'])],
+            'version'=>['required','integer','min:1'], 'action'=>['required',Rule::in(['approve','reject','cancel'])],
             'note'=>['nullable','string','max:2000'], 'basis_verified'=>['sometimes','boolean'],
         ]);
         $manager->transition($request->user(), $leave, $data);

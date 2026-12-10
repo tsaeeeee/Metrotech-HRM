@@ -35,18 +35,23 @@
         if (!active || !frame.contentDocument || frame.hidden) return;
         const doc = frame.contentDocument;
         const main = doc.querySelector('main.main') || doc.querySelector('.main') || doc.body;
-        // The app shell can have a viewport-sized minimum; measure the actual
-        // form content instead of iframe/body scrollHeight.
-        const children = Array.from(main.children).filter(node => node instanceof HTMLElement);
-        const contentBottom = children.length
-            ? Math.max(...children.map(node => node.getBoundingClientRect().bottom))
-            : main.getBoundingClientRect().bottom;
+        // Only in-flow, visible form content contributes to the dialog height.
+        // Script/style nodes and fixed select/date popovers are not form content.
+        const style = frame.contentWindow.getComputedStyle(main);
         const top = main.getBoundingClientRect().top;
-        const padding = parseFloat(getComputedStyle(main).paddingBottom) || 0;
-        const desired = Math.ceil(contentBottom - top + padding + 2);
-        const available = Math.max(180, Math.floor(innerHeight * .90) - 62);
-        const newHeight = Math.min(available, Math.max(170, desired));
-        dialog.style.setProperty('--mt-edit-body-height', newHeight + 'px');
+        const children = Array.from(main.children).filter(node => {
+            const css = frame.contentWindow.getComputedStyle(node);
+            return node.getClientRects().length && !['fixed','absolute'].includes(css.position);
+        });
+        const bottom = children.length ? Math.max(...children.map(node => {
+            const css = frame.contentWindow.getComputedStyle(node);
+            return node.getBoundingClientRect().bottom + (parseFloat(css.marginBottom) || 0);
+        })) : top;
+        const desired = Math.ceil(bottom - top + (parseFloat(style.paddingBottom) || 0));
+        const newHeight = Math.max(80, desired);
+        if (dialog.style.getPropertyValue('--mt-edit-body-height') !== newHeight + 'px') {
+            dialog.style.setProperty('--mt-edit-body-height', newHeight + 'px');
+        }
     }
     function scheduleMeasure() {
         if (!active || measureQueued) return;
@@ -128,6 +133,7 @@
         frameWindow = frame.contentWindow;
         frameWindow.addEventListener('resize',scheduleMeasure);
         scheduleMeasure();
+        doc.fonts?.ready.then(scheduleMeasure);
     });
 
     function dismiss() { if (dialog.open) dialog.close(); }

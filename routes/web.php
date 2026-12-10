@@ -61,7 +61,7 @@ Route::middleware(['auth', 'active.account'])->group(function (): void {
         Route::get('/{payroll}/pdf', [\App\Http\Controllers\PayrollController::class, 'download'])->middleware('throttle:20,1')->name('download');
         Route::get('/{payroll}/edit', [\App\Http\Controllers\PayrollController::class, 'edit'])->middleware('role:hr_admin')->name('edit');
         Route::patch('/{payroll}', [\App\Http\Controllers\PayrollController::class, 'update'])->middleware('role:hr_admin')->name('update');
-        Route::post('/{payroll}/transition', [\App\Http\Controllers\PayrollController::class, 'transition'])->middleware('role:hr_admin,executive')->name('transition');
+        Route::post('/{payroll}/transition', [\App\Http\Controllers\PayrollController::class, 'transition'])->name('transition');
         Route::post('/{payroll}/email', [\App\Http\Controllers\PayrollController::class, 'email'])->middleware(['role:hr_admin','throttle:5,1'])->name('email');
         Route::post('/{payroll}/email/confirm', [\App\Http\Controllers\PayrollController::class, 'confirmEmail'])->middleware('role:hr_admin')->name('email.confirm');
     });
@@ -83,6 +83,7 @@ Route::middleware(['auth', 'active.account'])->group(function (): void {
         Route::post('/leave-allowances', [\App\Http\Controllers\LeaveController::class, 'allowance'])->middleware('role:hr_admin')->name('leave.allowance');
         Route::get('/leave/{leave}/document',[\App\Http\Controllers\LeaveController::class,'document'])->name('leave.document');
         Route::post('/leave/{leave}/cancellation',[\App\Http\Controllers\LeaveController::class,'requestCancellation'])->name('leave.cancellation');
+        Route::post('/leave/{leave}/backup', [\App\Http\Controllers\LeaveController::class,'backup'])->middleware('role:hr_admin')->name('leave.backup');
         Route::get('/leave/{leave}', [\App\Http\Controllers\LeaveController::class, 'show'])->name('leave.show');
         Route::post('/leave/{leave}', [\App\Http\Controllers\LeaveController::class, 'transition'])->name('leave.transition');
     });

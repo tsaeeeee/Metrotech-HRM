@@ -1,47 +1,67 @@
 <?php
 namespace App\Domain\Workflows;
-use App\Models\User;
+
+use App\Models\{Team, User};
 
 final class WorkflowAccess
 {
+    public static function active(User $user): bool
+    {
+        $user->loadMissing('employee');
+        return $user->is_active && (!$user->employee || $user->employee->is_active);
+    }
     public static function groupTeams(User $user)
     {
-        return \App\Models\Team::query()->where('is_active', true)->where('group_leader_id', $user->id)
-            ->when(!config('company_policy.enabled') || !$user->is_active || $user->employee()->where('is_active', false)->exists(),
-                fn ($q) => $q->whereRaw('1 = 0'));
+        return Team::where('is_active', true)->where('group_leader_id', $user->id)
+            ->when(!self::active($user) || $user->role === 'executive', fn ($q) => $q->whereRaw('1 = 0'));
+    }
+    public static function managedTeams(User $user)
+    {
+        return Team::where('is_active', true)->where(function ($q) use ($user) {
+            $q->where('group_leader_id', $user->id);
+            if ($user->role === 'team_lead') {
+                $q->orWhereIn('id', $user->leadTeams()->select('teams.id'));
+            }
+        })->when(!self::active($user) || $user->role === 'executive', fn ($q) => $q->whereRaw('1 = 0'));
     }
     public static function own(User $user, int $employeeId): bool
     {
-        return $user->employee()->whereKey($employeeId)->exists();
+        $user->loadMissing('employee');
+        return (int) $user->employee?->id === $employeeId;
     }
     public static function selfService(User $user, int $employeeId): bool
     {
-        // Keep ownership separate: Executive must still never approve their own records.
-        return $user->is_active && !$user->hasRole('executive') && self::own($user, $employeeId);
+        return self::active($user) && $user->role !== 'executive' && self::own($user, $employeeId);
     }
     public static function view(User $user, int $employeeId, int $teamId): bool
     {
-        return $user->is_active && (($user->hasRole('hr_admin') || (!config('company_policy.enabled') && $user->hasRole('executive'))) || self::own($user, $employeeId) || self::groupTeams($user)->whereKey($teamId)->exists()
-            || ($user->hasRole('team_lead') && $user->leadTeams()->whereKey($teamId)->exists()));
+        return self::active($user) && (in_array($user->role, ['hr_admin','executive'], true)
+            || self::own($user, $employeeId) || self::managedTeams($user)->whereKey($teamId)->exists());
     }
+    // Retained as a capability name for work-interval verification and request UI.
     public static function review(User $user, int $employeeId, int $teamId): bool
     {
-        return !self::own($user, $employeeId) && ((!config('company_policy.enabled') && $user->hasRole('hr_admin'))
-            || ($user->hasRole('team_lead') && $user->leadTeams()->where('teams.is_active',true)->whereKey($teamId)->exists()));
+        return self::decide($user, $employeeId, $teamId);
     }
     public static function decide(User $user, int $employeeId, ?int $teamId = null, ?int $reviewedBy = null, ?int $requestedBy = null): bool
     {
-        if (self::own($user, $employeeId)) return false;
-        if (!config('company_policy.enabled')) return $user->hasRole('executive');
-        return $teamId !== null && $reviewedBy !== null && $user->id !== $reviewedBy && $user->id !== $requestedBy && self::groupTeams($user)->whereKey($teamId)->exists();
+        return self::active($user) && $user->role !== 'executive' && !self::own($user, $employeeId)
+            && $user->id !== $requestedBy && $teamId !== null
+            && self::managedTeams($user)->whereKey($teamId)->exists();
     }
     public static function scope($query, User $user): void
     {
-        if (($user->hasRole('hr_admin') || (!config('company_policy.enabled') && $user->hasRole('executive')))) return;
-        $query->where(function ($q) use ($user) {
-            $q->where('employee_id', $user->employee()->value('id') ?? 0);
-            if (config('company_policy.enabled')) $q->orWhereIn('team_id', self::groupTeams($user)->select('teams.id'));
-            if ($user->hasRole('team_lead')) $q->orWhereIn('team_id', $user->leadTeams()->select('teams.id'));
-        });
+        if (!self::active($user)) { $query->whereRaw('1 = 0'); return; }
+        if (in_array($user->role, ['hr_admin','executive'], true)) return;
+        $query->where(fn ($q) => $q->where('employee_id', $user->employee?->id ?? 0)
+            ->orWhereIn('team_id', self::managedTeams($user)->select('teams.id')));
+    }
+    public static function approvers(int $teamId, int $employeeId, ?int $requestedBy = null)
+    {
+        return User::where('is_active', true)->where('role', '!=', 'executive')
+            ->whereDoesntHave('employee', fn ($q) => $q->where('is_active', false)->orWhere('id', $employeeId))
+            ->when($requestedBy, fn ($q) => $q->where('id', '!=', $requestedBy))
+            ->where(fn ($q) => $q->whereIn('id', Team::whereKey($teamId)->where('is_active', true)->select('group_leader_id'))
+                ->orWhere(fn ($tl) => $tl->where('role', 'team_lead')->whereHas('leadTeams', fn ($t) => $t->where('teams.id', $teamId)->where('teams.is_active', true))));
     }
 }

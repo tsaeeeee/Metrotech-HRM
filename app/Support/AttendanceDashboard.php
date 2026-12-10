@@ -48,30 +48,18 @@ final class AttendanceDashboard
         }
 
         $now = CarbonImmutable::now('UTC');
+        $classify="CASE WHEN at.status IN ('valid','corrected') THEN 'completed' WHEN at.status = 'open' THEN 'open' WHEN at.status IN ('insufficient_hours','needs_review') THEN 'review' WHEN sa.ends_at_utc < ? THEN 'missing' ELSE 'awaiting' END";
         $assignments = DB::table('shift_assignments as sa')
             ->leftJoin('attendance_sessions as at', 'at.shift_assignment_id', '=', 'sa.id')
-            ->where('sa.status', 'scheduled')
-            ->whereBetween('sa.work_date', [$from->toDateString(), $to->toDateString()])
-            ->select('sa.team_id', 'sa.work_date', 'sa.ends_at_utc', 'at.status as attendance_status')
-            ->get();
-
-        foreach ($assignments as $shift) {
-            if (!isset($rows[$shift->team_id])) {
-                continue;
-            }
-            $key = match ($shift->attendance_status) {
-                'valid', 'corrected' => 'completed',
-                'open' => 'open',
-                'insufficient_hours', 'needs_review' => 'review',
-                default => CarbonImmutable::parse($shift->ends_at_utc, 'UTC')->lessThan($now)
-                    ? 'missing' : 'awaiting',
-            };
-            $rows[$shift->team_id][$key]++;
-            $date = substr($shift->work_date, 0, 10);
-            $trend[$date]['scheduled']++;
-            if ($key !== 'completed' || $trend[$date]['completed'] !== null) {
-                $trend[$date][$key]++;
-            }
+            ->where('sa.status', 'scheduled')->whereBetween('sa.work_date', [$from->toDateString(), $to->toDateString().' 23:59:59'])
+            ->selectRaw("sa.team_id, SUBSTR(sa.work_date,1,10) AS day, $classify AS bucket, COUNT(*) AS total",[$now->format('Y-m-d H:i:s')])
+            ->groupBy('sa.team_id','day','bucket')->get();
+        foreach ($assignments as $group) {
+            if (!isset($rows[$group->team_id])) continue;
+            $key=$group->bucket; $count=(int)$group->total; $date=$group->day;
+            $rows[$group->team_id][$key]+=$count;
+            $trend[$date]['scheduled']+=$count;
+            if ($key!=='completed' || $trend[$date]['completed']!==null) $trend[$date][$key]+=$count;
         }
 
         $totals = array_fill_keys(['completed','open','review','missing','awaiting'], 0);
@@ -88,19 +76,12 @@ final class AttendanceDashboard
         $monthShifts = DB::table('shift_assignments as sa')
             ->leftJoin('attendance_sessions as at', 'at.shift_assignment_id', '=', 'sa.id')
             ->where('sa.status','scheduled')
-            ->whereBetween('sa.work_date', [$month->startOfMonth()->toDateString(),$month->endOfMonth()->toDateString()])
-            ->select('sa.work_date','sa.ends_at_utc','at.status as attendance_status')->get();
-        foreach ($monthShifts as $shift) {
-            $key = substr($shift->work_date,0,10);
-            $daily[$key]['scheduled']++;
-            if (in_array($shift->attendance_status, ['valid','corrected'], true)) {
-                $daily[$key]['completed']++;
-            } elseif (in_array($shift->attendance_status, ['insufficient_hours','needs_review'],true)
-                || ($shift->attendance_status === null
-                    && CarbonImmutable::parse($shift->ends_at_utc,'UTC')->lessThan($now))) {
-                $daily[$key]['issues']++;
-            }
-        }
+            ->whereBetween('sa.work_date', [$month->startOfMonth()->toDateString(),$month->endOfMonth()->toDateString().' 23:59:59'])
+            ->selectRaw("SUBSTR(sa.work_date,1,10) AS day, COUNT(*) AS scheduled,
+                SUM(CASE WHEN at.status IN ('valid','corrected') THEN 1 ELSE 0 END) AS completed,
+                SUM(CASE WHEN at.status IN ('insufficient_hours','needs_review') OR (at.status IS NULL AND sa.ends_at_utc < ?) THEN 1 ELSE 0 END) AS issues",[$now->format('Y-m-d H:i:s')])
+            ->groupBy('day')->get();
+        foreach ($monthShifts as $group) $daily[$group->day]=['scheduled'=>(int)$group->scheduled,'completed'=>(int)$group->completed,'issues'=>(int)$group->issues];
 
         return [
             'chartRows' => array_values($rows),

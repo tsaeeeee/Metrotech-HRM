@@ -13,13 +13,14 @@
     <link rel="stylesheet" href="{{ asset('assets/hrm.css') }}?v=14">
 <link rel="stylesheet" href="{{ asset('assets/calendar.css') }}?v=2">
     <link rel="stylesheet" href="{{ asset('assets/compact.css') }}?v=8">
-    <link rel="stylesheet" href="{{ asset('assets/edit-dialog.css') }}?v=3">
+    <link rel="stylesheet" href="{{ asset('assets/edit-dialog.css') }}?v=4">
     <link rel="stylesheet" href="{{ asset('assets/metrotech-date.css') }}?v=1">
 </head>
 <body class="hrm-app {{ request()->boolean('modal') ? 'embedded-form-view' : '' }}">
     <a href="#main-content" class="skip-link">Skip to content</a>
     @php $role = auth()->user()->role; @endphp
     <div class="app-shell">
+        @unless(request()->boolean('modal'))
         <aside class="sidebar" aria-label="Main navigation">
             <div class="sidebar-head">
                 <a href="{{ route('dashboard') }}" class="brand" aria-label="Metrotech HRM Dashboard">
@@ -35,8 +36,10 @@
                 <span>Metrotech Internal</span>
             </div>
         </aside>
+        @endunless
 
         <div class="workspace">
+            @unless(request()->boolean('modal'))
             <header class="topbar">
                 <div class="topbar-inner">
                     <div class="topbar-heading">
@@ -74,6 +77,7 @@
                     </nav>
                 </details>
             </header>
+            @endunless
             <main id="main-content" class="main">
                 @yield('content')
             </main>
@@ -94,7 +98,7 @@
     </dialog>
     @endunless
     <script defer src="{{ asset('assets/app.js') }}?v=1"></script>
-    <script defer src="{{ asset('assets/edit-dialog.js') }}?v=2"></script>
+    <script defer src="{{ asset('assets/edit-dialog.js') }}?v=3"></script>
 </body>
 </html>
 

@@ -72,7 +72,7 @@ class TeamController extends Controller
 
     private function groupLeaderCandidates()
     {
-        return \App\Models\User::query()->where('is_active', true)
+        return \App\Models\User::query()->where('is_active', true)->where('role','!=','executive')
             ->whereDoesntHave('employee', fn ($q) => $q->where('is_active', false))
             ->orderBy('name')->get(['id','name','email']);
     }

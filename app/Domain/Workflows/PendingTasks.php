@@ -13,11 +13,7 @@ final class PendingTasks
         // Reuse the review inbox's ownership and managed-team boundaries.
         $reviews = DB::query()->fromSub(app(ApprovalInbox::class)->query($user), 'reviews')
             ->select('reviews.*')
-            ->selectRaw('? AS action_label', [$user->hasRole('executive') ? 'Review approval' : 'Review request']);
-        if (!config('company_policy.enabled') && !in_array($user->role, ['hr_admin', 'executive', 'team_lead'], true)) {
-            $reviews->whereRaw('1 = 0');
-        }
-
+            ->selectRaw('? AS action_label', ['Review and approve']);
         // Only metadata is selected: salary payloads and PDF passwords stay out of task lists.
         $payroll = DB::table('payroll_entries as p')
             ->join('employees as e', 'e.id', '=', 'p.employee_id')
@@ -29,10 +25,7 @@ final class PendingTasks
                     WHEN p.status = 'approved' THEN 'Confirm payment'
                     WHEN p.delivery_status = 'ready' THEN 'Send payslip'
                     ELSE 'Check email delivery' END AS action_label");
-        if ($user->hasRole('executive')) {
-            $payroll->where('p.status', 'submitted')->where('p.created_by', '<>', $user->id)
-                ->where('p.employee_id', '<>', $user->employee()->value('id') ?? 0);
-        } elseif ($user->hasRole('hr_admin')) {
+        if ($user->hasRole('hr_admin')) {
             $payroll->where(function (Builder $q) {
                 $q->whereIn('p.status', ['draft', 'approved'])
                     ->orWhere(function (Builder $q) {
@@ -44,13 +37,19 @@ final class PendingTasks
                                 });
                         });
                     });
+            })->orWhere(function (Builder $q) use ($user) {
+                $q->where('p.status','submitted')->where('p.created_by','!=',$user->id)->where('p.submitted_by','!=',$user->id)
+                    ->where('p.employee_id','!=',$user->employee?->id ?? 0)
+                    ->whereIn('p.team_id',WorkflowAccess::managedTeams($user)->select('teams.id'));
             });
         } else {
-            $payroll->whereRaw('1 = 0');
+            $payroll->where('p.status','submitted')->where('p.created_by','!=',$user->id)
+                ->where('p.submitted_by','!=',$user->id)->where('p.employee_id','!=',$user->employee?->id ?? 0)
+                ->whereIn('p.team_id',WorkflowAccess::managedTeams($user)->select('teams.id'));
         }
 
         $query = DB::query()->fromSub($reviews->unionAll($payroll), 'tasks');
-        if (!$user->is_active || $user->employee()->where('is_active', false)->exists()
+        if (!WorkflowAccess::active($user)
             || !in_array($user->role, ['hr_admin', 'executive', 'team_lead', 'employee'], true)) {
             $query->whereRaw('1 = 0');
         }

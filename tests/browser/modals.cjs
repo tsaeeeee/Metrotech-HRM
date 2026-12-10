@@ -1,0 +1,40 @@
+const {chromium}=require('playwright');
+const fs=require('node:fs');
+const http=require('node:http');
+const assert=require('node:assert/strict');
+(async()=>{
+ const server=http.createServer((req,res)=>{
+  const name=req.url.includes('/teams/')?'teams':req.url.includes('/worksites/')?'worksites':req.url.includes('/departments/create')?'departments':'host';
+  res.setHeader('Content-Type','text/html');res.end(fs.readFileSync(`storage/framework/testing/payroll-preview/modal-${name}.html`));
+ });
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const base=`http://127.0.0.1:${server.address().port}`;
+ const browser=await chromium.launch({channel:'chrome',headless:true});
+ try {
+  for(const [width,height] of [[1440,900],[1366,768],[390,740],[320,568]]){
+   const page=await browser.newPage({viewport:{width,height}});
+   await page.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());
+   await page.goto(base);
+   for(const name of ['departments','teams','worksites']){
+    await page.evaluate(({base,name})=>{const a=document.createElement('a');a.id='test-open';a.href=`${base}/management/${name}/create`;a.textContent=`Add ${name}`;document.querySelector('main').prepend(a);},{base,name});
+    await page.locator('#test-open').click();
+    const frame=page.frameLocator('#metrotech-edit-frame');
+    await frame.locator('.form-actions button[type=submit]').waitFor();
+    await page.waitForTimeout(150);
+    const dialog=await page.locator('#metrotech-edit-dialog').boundingBox();
+    assert(dialog.y>=0 && dialog.y+dialog.height<=height+1,'Dialog fits viewport');
+    const slack=await frame.locator('main').evaluate(el=>innerHeight-el.getBoundingClientRect().height);
+    assert(slack<25,`${name} has ${slack}px unnecessary blank space`);
+    const submit=frame.locator('.form-actions button[type=submit]');
+    await submit.scrollIntoViewIfNeeded();
+    const hit=await submit.evaluate(el=>{const r=el.getBoundingClientRect();const top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.top>=0&&r.bottom<=innerHeight+1&&(top===el||el.contains(top));});
+    assert(hit,`${name} submit is visible and clickable`);
+    await page.screenshot({path:`storage/framework/testing/payroll-preview/modal-${name}-${width}.png`});
+    await page.getByRole('button',{name:'Close form',exact:true}).click();
+    await page.locator('#test-open').evaluate(el=>el.remove());
+   }
+   await page.close();
+  }
+  console.log('Actual Team, Department and Worksite forms fit desktop/mobile; submit buttons reachable.');
+ } finally {await browser.close();server.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
