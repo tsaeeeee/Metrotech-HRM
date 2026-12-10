@@ -18,18 +18,15 @@ Panduan ini menjelaskan implementasi HRM, bukan penetapan hak ketenagakerjaan ba
 
 **Group Leader adalah penugasan akun pada Team, bukan application role baru.** Seseorang dapat tetap memiliki role Employee atau HR/Admin dan mendapat tugas final approval untuk tim tertentu.
 
-## 2. Pastikan mode approval yang sedang berlaku
+## 2. Approval langsung oleh leader tim (10 Desember 2026)
 
-Pengaturan server `HRM_COMPANY_POLICY_ENABLED` menentukan alur cuti dan attendance request. Instalasi pembaruan ini tidak mengubah nilainya.
+Semua permintaan **cuti, pembatalan cuti approved, koreksi/penjelasan absensi, perubahan roster, kerja OFF/ONCALL dan Payroll** menggunakan satu keputusan final: **Employee atau HR/Admin → Team Leader ATAU Group Leader tim → hasil**.
 
-| Pengaturan | Review pertama | Keputusan akhir | Posisi HR/Admin |
-|---|---|---|---|
-| `true` — aturan perusahaan | Team Lead yang ditugaskan ke tim | Group Leader yang ditunjuk pada tim | Mengelola setup, jadwal, allowance dan monitoring. Tidak otomatis boleh melewati approver. |
-| `false` — alur lama | Team Lead tim atau HR/Admin | Executive | Bisa melakukan review pertama. |
+Tidak ada lagi tahap Review → Executive. Salah satu leader yang ditugaskan dapat approve/reject (Payroll: approve/return). Leader lain tidak perlu menyetujui ulang. Pemilik, pengaju dan pembuat Payroll tidak boleh menyetujui request sendiri. Jika leader mengajukan permintaan pribadi, siapkan leader lain. Group Leader tetap berupa penugasan akun di Team, bukan application role baru.
 
-Pada mode baru, tidak ada pengalihan diam-diam ke Executive jika Group Leader kosong. Review pertama dan final harus dilakukan akun berbeda; pengaju/pemilik tidak dapat memberi final approval untuk permintaannya sendiri. Team Leader yang mengajukan cuti pribadi memerlukan Team Leader lain untuk tahap review.
+Executive melihat pengajuan sejak masuk sampai hasil akhir melalui **Task → All requests**, termasuk histori. Executive menerima notifikasi tetapi tidak mempunyai hak keputusan, bahkan jika akun Executive dahulu dipilih sebagai Group Leader. HR harus memilih akun non-Executive sebagai GL atau menugaskan Team Lead melalui User Access.
 
-Payroll selalu menggunakan **HR/Admin → Executive → HR/Admin**, terpisah dari pengaturan ini.
+`HRM_COMPANY_POLICY_ENABLED` masih mengatur aturan absensi dan cuti, tetapi tidak mengembalikan approval dua tahap. Payroll yang sudah Submitted sebelum pembaruan memakai tim aktif saat migration. Jika tim tidak tersedia, HR menarik Payroll ke Draft, memperbaiki tim, lalu submit ulang. Pengajuan lama berstatus Reviewed tetap dapat diputuskan oleh TL/GL.
 
 ## 3. Urutan setup awal oleh HR/Admin
 
@@ -39,11 +36,11 @@ Payroll selalu menggunakan **HR/Admin → Executive → HR/Admin**, terpisah dar
 4. **Worksites:** isi lokasi, zona waktu dan geofence. Periksa titik peta terhadap lokasi sebenarnya.
 5. **Teams:** buat kelompok operasional dan pilih kebijakan Shift atau Mobile. Kebijakan tidak bebas diganti setelah tim digunakan.
 6. **Employees:** isi nama, NIK unik, email kerja unik, tanggal mulai bekerja, Position dan Team aktif.
-7. **User Access:** buat/hubungkan akun employee. Pilih role sesuai tugas; jangan memberikan Executive hanya karena seseorang menjadi Group Leader.
-8. **Reviewer:** tugaskan Team Lead melalui User Access. Pada mode baru, pilih Group Leader pada Teams → Edit. Sediakan Team Lead pengganti untuk pengajuan pribadi Team Lead utama.
+7. **User Access:** employee aktif baru otomatis dibuatkan akun Employee yang belum aktif, link sekali pakai, dan email aktivasi. Employee menentukan password sendiri melalui email. Atur role/penugasan setelahnya sesuai tugas.
+8. **Reviewer:** tugaskan Team Lead melalui User Access. Pilih Group Leader non-Executive pada Teams → Edit. Sediakan Team Lead pengganti untuk pengajuan pribadi Team Lead utama.
 9. **Shift Roster:** siapkan template jam kerja. **Schedule:** tempatkan shift, OFF atau ONCALL pada tanggal masing-masing employee.
 10. **Leave:** periksa allowance dan saldo awal. Jangan memasukkan kembali hari yang sudah tercatat sebagai cuti pada aplikasi.
-11. **Uji satu siklus:** employee mengajukan, reviewer meninjau, final approver memutuskan, employee mengecek hasil. Setelah itu uji Payroll secara terpisah.
+11. **Uji satu siklus:** employee mengajukan, TL atau GL memutuskan langsung, employee mengecek hasil. Setelah itu uji Payroll secara terpisah.
 
 ### Organisasi lama setelah upgrade
 
@@ -53,15 +50,15 @@ Tombol Delete tersedia untuk data organisasi yang belum dipakai. Division yang m
 
 ## 4. Siapa melakukan apa?
 
-| Pengguna | Tindakan sehari-hari | Batas penting |
+| Pengguna | Tugas | Batas |
 |---|---|---|
-| Employee | Melihat jadwal, Clock In/Out, mengajukan cuti, mengajukan attendance request, melihat status dan payslip sendiri | Tidak menyetujui permintaan sendiri atau melihat data tim lain |
-| Team Lead | Review permintaan anggota tim, memverifikasi interval kerja OFF/ONCALL, melihat tim yang ditugaskan | Tidak otomatis menangani semua tim; pengajuan pribadinya perlu reviewer lain |
-| Group Leader | Final approval cuti dan attendance request tim yang ditugaskan setelah review | Harus berbeda dari reviewer dan pengaju/pemilik; tidak otomatis memperoleh akses Payroll |
-| HR/Admin | Setup organisasi/employee/akses/jadwal/allowance, pemantauan, menyiapkan dan menindaklanjuti Payroll | Pada mode baru, role HR saja tidak menggantikan TL/GL |
-| Executive | Meninjau laporan dan menyetujui atau mengembalikan Payroll | Tidak perlu employee profile untuk pekerjaan manajemen. Pada mode baru menangani cuti/attendance hanya jika ditugaskan sebagai GL |
+| Employee | Melihat jadwal, absen, request cuti/absensi, payslip sendiri | Tidak memutuskan request sendiri |
+| Team Lead | Menyetujui/menolak request dan Payroll tim yang ditugaskan | Tidak melihat Payroll tim lain; bukan hanya berdasarkan nama jabatan |
+| Group Leader | Alternatif approver final untuk tim yang dipilih | Satu tahap, bukan tahap lanjutan TL |
+| HR/Admin | Setup, jadwal, allowance, request untuk employee, backup cuti, menyiapkan Payroll dan konfirmasi pembayaran/pengiriman | HR bukan approver otomatis; jika juga GL tetap tidak boleh approve pengajuan sendiri |
+| Executive | Monitoring seluruh pengajuan dan hasil, menerima notifikasi | View only; tidak approve/reject/return atau mengubah request |
 
-**My Tasks** dan badge **Task Review** menghitung tindakan yang memang dapat dilakukan akun tersebut. Angka nol tidak berarti tidak ada pengajuan di seluruh perusahaan: pengajuan mungkin sedang menunggu role lain. Employee biasa dapat memantau pengajuan sendiri di Leave atau Attendance requests; tidak ada kewajiban submit Timesheet lagi.
+**Pending Task / My Tasks** hanya menghitung tindakan yang bisa dilakukan akun tersebut. Executive memakai **All requests** untuk monitoring; nol pending task tidak berarti tidak ada pengajuan. HR melihat permintaan backup melalui email dan bagian Team coverage pada detail cuti.
 
 ## 5. Absensi normal
 
@@ -88,9 +85,9 @@ Buka **Attendance requests → New request**. Pilih jenis yang sesuai, tanggal r
 | Late Clock In unlock | Mode aturan baru, shift aktif sudah melewati batas telat, belum Clock In | Setelah final approval, employee masih harus melakukan Clock In dengan foto/GPS baru dalam jendela waktu yang tersedia. Jam tidak dibalik ke masa lalu. |
 | Rest-day work / On-call | Bekerja pada hari OFF / ONCALL | Setelah approval, employee mencatat interval kerja aktual; TL memverifikasinya. Standby saja tidak menghasilkan jam kerja. |
 
-Alur mode baru: **Pending → Team Lead review → Reviewed → Group Leader approve → Approved**. Reviewer dapat Reject dengan alasan. Akun final tidak dapat langsung approve status Pending.
+Alur: **Pending → TL atau GL approve → Approved**, atau Reject dengan alasan. HR dapat membuat attendance request atas nama employee; data punch asli tetap dipertahankan.
 
-HR/TL dapat meminta rest-day work untuk anggota tim sesuai hak akses. Koreksi jam, penjelasan dan insiden pribadi diajukan employee pemiliknya sendiri.
+HR/TL dapat meminta rest-day work untuk anggota tim sesuai hak akses. Koreksi jam, penjelasan dan insiden dapat diajukan employee pemilik atau HR/Admin.
 
 ### Kondisi yang perlu diperhatikan
 
@@ -108,14 +105,14 @@ HR/TL dapat meminta rest-day work untuk anggota tim sesuai hak akses. Koreksi ja
 3. Pilih tanggal mulai/akhir dan tulis alasan. Event-based leave meminta tanggal peristiwa yang relevan.
 4. **Sick leave:** gunakan Supporting reference → upload file. PDF/JPEG/PNG maksimal 5 MB, disimpan privat. Lampiran masih opsional pada implementasi ini.
 5. Periksa ringkasan allowance; Submit memvalidasi ulang di server. Jika ada kesalahan, form dibuka kembali dengan alasan yang harus diperbaiki.
-6. TL melakukan review; untuk jenis event tertentu reviewer harus mengonfirmasi dasar dan durasi.
-7. Pada mode baru, GL memberi keputusan akhir. Saat approved, shift yang bertabrakan dibatalkan dan snapshot jadwal disimpan.
+6. TL atau GL memeriksa dan mengonfirmasi dasar/durasi untuk cuti yang membutuhkan verifikasi.
+7. Salah satu leader memberi keputusan akhir. Saat approved, shift yang bertabrakan dibatalkan dan snapshot jadwal disimpan.
 8. Employee melihat status akhir di Leave. Selama masih Pending/Reviewed, pengajuan belum dianggap final approved.
 
 ### Annual leave dan allowance
 
 - Tanggal mulai bekerja diperlukan agar kelayakan dapat dihitung.
-- Dalam kedua mode approval, aplikasi menyediakan baseline 12 hari kerja sejak tanggal mulai bekerja, tanpa menunggu 12 bulan, untuk periode Januari–Desember. Saldo yang sudah disetel HR tetap dipertahankan. Pada mode aturan perusahaan, peningkatan menjadi 15 memerlukan reference evaluasi yang diisi HR.
+- Dalam keapproval langsung dan batas akses Executive, aplikasi menyediakan baseline 12 hari kerja sejak tanggal mulai bekerja, tanpa menunggu 12 bulan, untuk periode Januari–Desember. Saldo yang sudah disetel HR tetap dipertahankan. Pada mode aturan perusahaan, peningkatan menjadi 15 memerlukan reference evaluasi yang diisi HR.
 - Pengajuan annual leave baru pada mode ini harus paling lambat 7 hari kalender sebelum mulai.
 - Saldo tersedia memperhitungkan cuti approved, saldo awal yang terpakai, dan pengajuan Pending/Reviewed yang sudah mencadangkan hari.
 - Roster tanggal yang dipilih harus lengkap: shift, OFF atau ONCALL. Kalender libur nasional tidak otomatis mengubah seluruh roster menjadi OFF.
@@ -125,15 +122,15 @@ HR/TL dapat meminta rest-day work untuk anggota tim sesuai hak akses. Koreksi ja
 
 ### Membatalkan cuti
 
-Pending/Reviewed dapat ditarik dengan alasan oleh pemilik atau HR sesuai akses. Pada mode baru, cuti yang sudah Approved perlu **permintaan pembatalan dan review terpisah**. Cuti tetap berlaku sampai pembatalan disetujui. Pembatalan approved hanya dapat dilakukan sebelum cuti dimulai dan bila shift asal dapat dipulihkan tanpa bentrok.
+Pending/Reviewed dapat ditarik dengan alasan oleh pemilik atau HR sesuai akses. Pada mode baru, cuti yang sudah Approved perlu **permintaan pembatalan dan keputusan leader tersendiri**. Cuti tetap berlaku sampai pembatalan disetujui. Pembatalan approved hanya dapat dilakukan sebelum cuti dimulai dan bila shift asal dapat dipulihkan tanpa bentrok.
 
 Jika attendance sudah ada pada tanggal cuti, final approval tidak boleh menimpa bukti itu dengan cuti. Tangani ketidaksesuaian datanya terlebih dahulu.
 
 ## 8. Payroll
 
 1. HR membuat **Draft** untuk employee dan periode, mengisi earning/deduction, lalu memeriksa nilai bersih.
-2. HR **Submit**; status **Submitted**, tugas masuk ke Executive.
-3. Executive **Approve** atau **Return** dengan alasan. Return mengembalikan ke Draft untuk diperbaiki dan disubmit ulang.
+2. HR **Submit**; status **Submitted**, tugas masuk ke TL/GL tim.
+3. TL atau GL **Approve** atau **Return** dengan alasan. Return mengembalikan ke Draft untuk diperbaiki dan disubmit ulang.
 4. Setelah Approved, tugas kembali ke HR untuk **Confirm payment**. HRM tidak melakukan transfer bank. Konfirmasi ini harus mengikuti pembayaran yang benar-benar dilakukan.
 5. Status menjadi **Paid**, payslip dapat dikirim HR melalui email individual atau batch sesuai fitur yang tersedia.
 6. Employee melihat payslip sendiri. Email membawa PDF dan informasi password sesuai template yang sudah ada.
@@ -171,16 +168,37 @@ Status delivery `uncertain` perlu diperiksa sebelum retry agar penerima tidak me
 
 Gunakan data uji terpisah dan nonaktifkan pengiriman email nyata selama simulasi.
 
-1. HR memperlihatkan satu Division → Department → Position, satu employee, satu team dan dua approver berbeda.
+1. HR memperlihatkan satu Division → Department → Position, satu employee, satu team dan satu atau dua leader yang ditugaskan.
 2. HR membuat jadwal. Employee menunjukkan Clock In/Out dan Attendance Records.
-3. Employee mengajukan satu attendance correction; tunjukkan perpindahan badge TL → GL dan perubahan effective minutes setelah approval.
-4. Employee mengajukan Sick leave dengan lampiran, TL review, GL approve. Perlihatkan status dan dampak pada jadwal.
+3. Employee mengajukan satu attendance correction; tunjukkan badge TL/GL yang selesai setelah satu keputusan dan perubahan effective minutes setelah approval.
+4. Employee mengajukan Sick leave dengan lampiran, TL atau GL approve. Perlihatkan status dan dampak pada jadwal.
 5. Demonstrasikan satu penolakan dengan alasan, lalu jelaskan siapa yang harus memperbaikinya.
-6. HR membuat Payroll, Executive approve, HR mengonfirmasi pembayaran simulasi dan memperlihatkan preview payslip. Kirim email hanya ke alamat uji yang memang disepakati.
+6. HR membuat Payroll, TL atau GL approve, HR mengonfirmasi pembayaran simulasi dan memperlihatkan preview payslip. Kirim email hanya ke alamat uji yang memang disepakati.
 7. Akhiri dengan dashboard masing-masing role: setiap orang tahu menu awal dan tugas berikutnya.
 
 ## 12. Batas hasil pemeriksaan rilis
 
-Pengujian otomatis memakai SQLite dan akun/data sintetis; mencakup batas role, dua mode approval, migrasi organisasi dengan employee lama, upload privat, koreksi tanpa mengubah raw punch, serta interaksi modal pada beberapa ukuran layar. Pemeriksaan ini tidak menggantikan pengujian GPS/kamera di perangkat kantor, gateway email nyata, atau sesi akun pada VM live.
+Pengujian otomatis memakai SQLite dan akun/data sintetis; mencakup batas role, approval langsung dan batas akses Executive, migrasi organisasi dengan employee lama, upload privat, koreksi tanpa mengubah raw punch, serta interaksi modal pada beberapa ukuran layar. Pemeriksaan ini tidak menggantikan pengujian GPS/kamera di perangkat kantor, gateway email nyata, atau sesi akun pada VM live.
 
 Setelah deployment, lakukan skenario pada bagian 11 dengan akun uji. Jangan menyimpulkan konfigurasi live benar hanya karena container berstatus healthy.
+
+## 13. Backup cuti saat jadwal akan kosong
+
+1. Buka detail cuti → **Team coverage**. Sistem memeriksa tanggal shift yang akan hilang, anggota tim aktif, roster kerja/ONCALL, dan cuti Pending/Reviewed/Approved anggota lain.
+2. Jika masih ada minimal satu rekan tim yang dijadwalkan atau standby pada tanggal itu, backup tambahan tidak diwajibkan. Hari tanpa kebutuhan shift tidak menambah kewajiban backup.
+3. Jika kosong, HR memilih rekan satu tim melalui **Nominate backup** untuk setiap tanggal terdampak. Tidak boleh memilih diri pemohon, employee nonaktif, employee cuti atau yang sudah dinominasikan untuk backup lain pada tanggal sama.
+4. Nominasi belum mengubah roster. TL/GL memeriksa lalu approve; dalam transaksi yang sama sistem membatalkan shift pemohon dan menambahkan ONCALL bagi backup.
+5. Ketersediaan diperiksa lagi saat approval. Jika backup ikut cuti atau roster berubah, approval ditolak dan HR harus memilih ulang. Reject/withdraw sebelum approval tidak mengubah roster backup.
+6. Pembatalan cuti yang sudah approved memulihkan shift asal jika tidak bentrok. Standby backup tidak otomatis dihapus; HR meninjau kebutuhan roster tersisa.
+
+Cakupan ini adalah **minimal satu orang per tim per tanggal**, bukan per jam/lokasi/keahlian. HR tetap memeriksa kebutuhan teknis, overlap jam, dan kapasitas operasional. Standby tidak otomatis menjadi jam kerja atau pembayaran lembur. Nominasi tidak dapat dibuat mundur ke tanggal lampau.
+
+## 14. Aktivasi dan notifikasi
+
+- Employee aktif baru: profile + akun tidak aktif + invitation + antrean dibuat atomik. Email diproses worker queue `notifications`, sehingga form tidak menunggu gateway.
+- Link berlaku 24 jam, satu kali pakai; employee menentukan password sendiri. Link lama tidak berlaku setelah HR mengirim pengganti.
+- Lihat User Access → Activation email: `queued`, `sending`, `sent`, `uncertain`, `configuration required`, atau `skipped`. Sent berarti transport menerima pesan, bukan jaminan masuk inbox.
+- Jika uncertain/sending terlalu lama, cek inbox sebelum kirim pengganti. Alamat berubah, profil nonaktif, token kedaluwarsa/terganti tidak dikirim oleh job lama.
+- Sistem tidak otomatis mengirim massal ke akun lama saat migration. HR dapat memakai Send New Activation Email untuk akun lama yang belum aktif.
+- Email permintaan dikirim ke leader tim; Executive menerima pemberitahuan monitoring. Keputusan diteruskan ke employee dan HR yang relevan. Notifikasi yang berdekatan digabung; penerima diperiksa ulang ketika worker mengirim.
+- Konfigurasi `WORKFLOW_EMAIL_ENABLED=true` mengaktifkan notifikasi request. Aktivasi akun memakai mailer gateway/SMTP yang sama dan tidak memerlukan flag Payroll. Tidak ada perubahan pada Apps Script EMS.

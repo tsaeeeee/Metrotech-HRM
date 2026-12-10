@@ -1,0 +1,43 @@
+name: HRM feedback diagnostics (not a deployment gate)
+on:
+  push:
+    branches: [feature/hrm-leader-approvals-activation]
+permissions:
+  contents: read
+jobs:
+  isolated-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4.27'
+          extensions: mbstring, sqlite3, pdo_sqlite, zip, gd, pcntl
+          coverage: none
+      # Diagnostic runner only: no production secrets, mail or deployment.
+      # The normal hrm-v1-tests Docker build retains Composer advisory blocking.
+      - name: Install isolated test dependencies and capture audit
+        run: |
+          composer install --prefer-dist --no-interaction --no-progress --no-security-blocking
+          mkdir -p storage/framework/testing/payroll-preview
+          composer audit --format=json > storage/framework/testing/payroll-preview/dependency-audit.json || true
+          cp .env.example .env
+          php artisan key:generate
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qpdf fonts-dejavu-core poppler-utils
+      - name: Regression tests
+        env:
+          PAYROLL_PREVIEW_DIR: storage/framework/testing/payroll-preview
+        run: php artisan test --log-junit storage/framework/testing/payroll-preview/results.xml
+      - name: Actual modal browser tests
+        if: always()
+        run: |
+          npm install --prefix "$RUNNER_TEMP/hrm-browser" playwright
+          NODE_PATH="$RUNNER_TEMP/hrm-browser/node_modules" node tests/browser/modals.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: feedback-diagnostics
+          path: storage/framework/testing/payroll-preview/
+          retention-days: 3
