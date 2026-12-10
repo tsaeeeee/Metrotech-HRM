@@ -93,7 +93,8 @@ const path = require('node:path');
                             throw new Error('Attendance chart is too narrow: '+JSON.stringify(proportions));
                         if (proportions.dayFont < 11)
                             throw new Error('Calendar dates are too small: '+JSON.stringify(proportions));
-                        if (proportions.actualSvgHeight < 180)
+                        // Compact full-range SVG introduced in the preceding UI update.
+                        if (proportions.actualSvgHeight < 160)
                             throw new Error('Attendance chart is too flat: '+JSON.stringify(proportions));
                     }
                     if (width>=1366 && await page.locator('.attendance-reference').count()) {
