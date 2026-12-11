@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
     const browser = await chromium.launch({channel:'chrome',headless:true});
     try {
         for (const width of [1440,390,320]) for (const role of ['employee','hr_admin']) {
-            const page = await browser.newPage({viewport:{width,height:900}});
+            const page = await browser.newPage({viewport:{width,height:900},hasTouch:width<600});
             const errors=[]; page.on('pageerror',e=>errors.push(e.message));
             await page.route('**/leave-preview?**',route=>route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},status:200,contentType:'application/json',body:JSON.stringify({days:1,unit:'calendar',requires_confirmation:true})}));
             await page.goto('file://'+path.resolve(`storage/framework/testing/payroll-preview/flow-leave-${role}.html`));
@@ -34,7 +34,8 @@ const assert = require('node:assert/strict');
             await dialog.locator('#leave-to + .mt-date-text').fill('16/11/2026');
             assert.equal(await dialog.locator('#leave-to + .mt-date-text').inputValue(),'16/11/2026');
             assert.equal(await dialog.locator('[name=date_to]').inputValue(),'2026-11-16');
-            await dialog.getByRole('button',{name:'Choose to'}).click();
+            const dateTrigger=dialog.getByRole('button',{name:'Choose to'});
+            if(width<600) await dateTrigger.tap(); else await dateTrigger.click();
             const picker=dialog.locator('.mt-date-calendar');
             try { await picker.waitFor({state:'visible',timeout:3000}); }
             catch (error) {

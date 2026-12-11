@@ -108,7 +108,7 @@ class CompactUiTest extends TestCase
             route('shift-assignments.create', ['modal' => 1]),
         ] as $url) {
             $this->get($url)->assertOk()
-                ->assertSee('assets/metrotech-date.js?v=1')
+                ->assertSee('assets/metrotech-date.js?v=2')
                 ->assertSee('assets/metrotech-date.css?v=1')
                 ->assertSee('type="date"', false);
         }
