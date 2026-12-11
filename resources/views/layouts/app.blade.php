@@ -84,7 +84,7 @@
         </div>
     </div>
     <script defer src="{{ asset('assets/metrotech-select.js') }}?v=3"></script>
-    <script defer src="{{ asset('assets/metrotech-date.js') }}?v=1"></script>
+    <script defer src="{{ asset('assets/metrotech-date.js') }}?v=2"></script>
     @unless(request()->boolean('modal'))
     <dialog id="metrotech-edit-dialog" class="metrotech-edit-dialog" aria-labelledby="metrotech-edit-title">
         <header class="metrotech-edit-dialog-head">

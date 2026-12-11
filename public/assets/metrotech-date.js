@@ -3,7 +3,7 @@
     'use strict';
     const states = new WeakMap();
     const valueProperty = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
-    let current = null, calendar = null, month = null;
+    let current = null, calendar = null, month = null, containerObserver = null;
     const iso = d => [String(d.getFullYear()).padStart(4,'0'), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
     const display = value => value ? value.split('-').reverse().join('/') : '';
     function parse(value) {
@@ -16,6 +16,7 @@
     function close(focus = false) {
         if (!current) return;
         const trigger = current.button;
+        containerObserver?.disconnect(); containerObserver = null;
         trigger.setAttribute('aria-expanded','false');
         trigger.removeAttribute('aria-controls');
         current = null;
@@ -74,7 +75,10 @@
         month=new Date(date.getFullYear(),date.getMonth(),1);
         calendar=document.createElement('section'); calendar.className='mt-date-calendar'; calendar.id='mt-date-calendar';
         calendar.setAttribute('role','group'); calendar.setAttribute('aria-label','Choose a date');
-        (state.input.closest('dialog[open]') || document.body).append(calendar);
+        const container = state.input.closest('dialog[open]') || document.body;
+        container.append(calendar);
+        containerObserver = new ResizeObserver(position);
+        containerObserver.observe(container);
         state.button.setAttribute('aria-expanded','true'); state.button.setAttribute('aria-controls',calendar.id);
         calendar.addEventListener('click',event=>{
             event.stopPropagation();
@@ -160,7 +164,14 @@
             text.reportValidity();
         });
         input.addEventListener('change',()=>{if(text.value!==display(input.value)) refresh();});
-        button.addEventListener('click',()=>open(state));
+        // Keep the click target still until click is dispatched. Blurring a typed
+        // date on pointerdown can reveal the entitlement preview and recenter
+        // the dialog between pointerdown and pointerup, losing the click.
+        button.addEventListener('pointerdown',event=>{if(event.button===0)event.preventDefault();});
+        button.addEventListener('click',()=>{
+            document.activeElement?.blur();
+            open(state);
+        });
         input.form?.addEventListener('reset',()=>setTimeout(refresh,0));
         new MutationObserver(syncAttributes).observe(input,{attributes:true,attributeFilter:['min','max','required','readonly','disabled','value']});
         if(input.closest('fieldset')) new MutationObserver(syncAttributes).observe(input.closest('fieldset'),{attributes:true,attributeFilter:['disabled']});
