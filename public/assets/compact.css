@@ -531,7 +531,7 @@ body.hrm-app { font-size:13px; line-height:1.45; }
 .hrm-app .dashboard-v2 .attendance-reference .trend-tooltip {z-index:30;}
 
 /* Employee filter controls share a baseline and retain grouped actions on mobile. */
-.hrm-app .employee-filters {align-items:flex-end;}
+.hrm-app .employee-filters {--ui-control-h:40px;align-items:flex-end;}
 .hrm-app .employee-filters .field {margin:0;}
 .hrm-app .employee-filters input,.hrm-app .employee-filters select,.hrm-app .employee-filters .mt-select-button,.hrm-app .employee-filters .employee-filter-actions .button {box-sizing:border-box;height:40px;min-height:40px;margin:0;}
 .hrm-app .employee-filter-actions {display:flex;align-items:center;gap:8px;flex:0 0 auto;}
