@@ -8,7 +8,7 @@ class FeedbackModalTest extends TestCase {
         $this->actingAs(\App\Models\User::factory()->create(['role'=>'hr_admin','is_active'=>true]));
         $dir=storage_path('framework/testing/payroll-preview');
         if (!is_dir($dir)) mkdir($dir,0770,true);
-        foreach (['host'=>route('departments.index'),'departments'=>route('departments.create',['modal'=>1]),'teams'=>route('teams.create',['modal'=>1]),'worksites'=>route('worksites.create',['modal'=>1])] as $name=>$url) {
+        foreach (['employees'=>route('employees.index'),'host'=>route('departments.index'),'departments'=>route('departments.create',['modal'=>1]),'teams'=>route('teams.create',['modal'=>1]),'worksites'=>route('worksites.create',['modal'=>1])] as $name=>$url) {
             $response=$this->get($url)->assertOk();
             $html=$response->getContent();
             $html=preg_replace_callback('~<link rel="stylesheet" href="[^"]*/assets/([^"?]+)(?:\?[^" ]*)?">~',fn ($m)=>'<style>'.file_get_contents(public_path('assets/'.$m[1])).'</style>',$html);

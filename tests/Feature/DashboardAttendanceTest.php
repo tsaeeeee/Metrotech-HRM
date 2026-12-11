@@ -160,7 +160,7 @@ class DashboardAttendanceTest extends TestCase
         ]))->assertOk()
             ->assertSee('viewBox="0 0 850 230"', false)
             ->assertDontSee('bar-chart-scroll', false)
-            ->assertSee('assets/compact.css?v=8')
+            ->assertSee('assets/compact.css?v=9')
             ->assertSee('assets/calendar.css?v=2');
         $html = $response->getContent();
         $this->assertSame(365, substr_count($html, 'data-trend-point '));
@@ -186,7 +186,7 @@ class DashboardAttendanceTest extends TestCase
             'note_date' => $date,'content' => 'Timesheet approval cutoff','updated_by' => $hr->id,
         ]);
         $this->get(route('dashboard.hr',['month'=>'2026-11','day'=>$date]))
-            ->assertOk()->assertSeeText('Timesheet approval cutoff');
+            ->assertOk()->assertDontSeeText('Timesheet approval cutoff')->assertDontSeeText('Office note');
         $this->assertDatabaseHas('master_audit_logs',[
             'entity' => 'dashboard_notes','action' => 'created','actor_id' => $hr->id,
         ]);
@@ -208,14 +208,14 @@ class DashboardAttendanceTest extends TestCase
         ]);
     }
 
-    public function test_executive_can_read_calendar_notes_but_cannot_write_and_employee_cannot_access(): void
+    public function test_legacy_office_notes_are_hidden_and_write_permissions_remain_restricted(): void
     {
         DashboardNote::query()->create([
             'note_date' => '2026-11-17','content' => 'Executive read-only note',
         ]);
         $this->actingAs($this->user('executive'))
             ->get(route('dashboard.executive',['month'=>'2026-11','day'=>'2026-11-17']))
-            ->assertOk()->assertSeeText('Executive read-only note')
+            ->assertOk()->assertDontSeeText('Executive read-only note')
             ->assertDontSee('ops-note-form');
         $this->post(route('dashboard.notes.save'),[
             'note_date' => '2026-11-17','content'=>'Should be denied',

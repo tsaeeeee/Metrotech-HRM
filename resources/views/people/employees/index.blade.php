@@ -11,7 +11,7 @@
 
 @if(session('success')) <div class="message success" role="status">{{ session('success') }}</div> @endif
 
-<form method="GET" action="{{ route('employees.index') }}" class="filter-bar" role="search">
+<form method="GET" action="{{ route('employees.index') }}" class="filter-bar employee-filters" role="search">
     <div class="field">
         <label for="q">Search Employee</label>
         <input id="q" name="q" type="search" maxlength="120" value="{{ $search }}" placeholder="Name, number, or email">
@@ -27,8 +27,10 @@
             </select>
         </div>
     </div>
+    <div class="employee-filter-actions">
     <button type="submit" class="button button-primary">Filter</button>
     <a href="{{ route('employees.index') }}" class="button button-outline">Reset</a>
+    </div>
 </form>
 
 <div class="panel">

@@ -4,7 +4,7 @@ const http=require('node:http');
 const assert=require('node:assert/strict');
 (async()=>{
  const server=http.createServer((req,res)=>{
-  const name=req.url.includes('/teams/')?'teams':req.url.includes('/worksites/')?'worksites':req.url.includes('/departments/create')?'departments':'host';
+  const name=req.url==='/employees'?'employees':req.url.includes('/teams/')?'teams':req.url.includes('/worksites/')?'worksites':req.url.includes('/departments/create')?'departments':'host';
   res.setHeader('Content-Type','text/html');res.end(fs.readFileSync(`storage/framework/testing/payroll-preview/modal-${name}.html`));
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -33,6 +33,13 @@ const assert=require('node:assert/strict');
     await page.getByRole('button',{name:'Close form',exact:true}).click();
     await page.locator('#test-open').evaluate(el=>el.remove());
    }
+   await page.goto(base+'/employees');
+   const controls=page.locator('.employee-filters');
+   const boxes=await Promise.all([controls.locator('input[type=search]'),controls.locator('.mt-select-button'),controls.getByRole('button',{name:'Filter',exact:true}),controls.getByRole('link',{name:'Reset',exact:true})].map(el=>el.boundingBox()));
+   assert(boxes.every(b=>Math.abs(b.height-40)<1),'Employee filter controls have equal heights');
+   assert(Math.abs(boxes[2].y-boxes[3].y)<1,'Filter and Reset share a row');
+   if(width>=760) assert(boxes.every(b=>Math.abs(b.y-boxes[0].y)<1),'Employee input/select/actions share a baseline');
+   await page.screenshot({path:`storage/framework/testing/payroll-preview/employee-filters-${width}.png`,fullPage:true});
    await page.close();
   }
   console.log('Actual Team, Department and Worksite forms fit desktop/mobile; submit buttons reachable.');

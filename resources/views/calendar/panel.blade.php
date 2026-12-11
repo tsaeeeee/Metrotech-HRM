@@ -50,7 +50,18 @@
                 <div class="calendar-agenda holiday-agenda">@unless($compactDashboardCalendar)<span class="calendar-source">{{ $holiday->kind==='joint_leave' ? 'Joint leave' : 'National holiday' }}</span>@endunless<strong>{{ $holiday->name }}</strong></div>
             @endforeach
             @foreach($dayNotes as $note)
-                <article class="calendar-agenda">@unless($compactDashboardCalendar)<span class="calendar-source">Personal note{{ $note->google_time ? ' · Google event dates retained' : '' }}</span>@endunless<strong>{{ $note->title }}</strong><p>{{ $note->content }}</p>
+                <article class="calendar-agenda calendar-note">
+                    <div class="calendar-note-heading">
+                        <strong>{{ $note->title }}</strong>
+                        @unless($note->conflict)
+                        <div class="calendar-note-actions">
+                            <button class="button button-outline" type="button" data-open-dialog="note-{{ $note->id }}" aria-label="Edit note: {{ $note->title }}" title="Edit note">@include('partials.icon',['name'=>'edit'])</button>
+                            <form method="POST" action="{{ route('calendar.notes.destroy',$note) }}" data-confirm="Delete this personal note? It will also be removed from your connected HRM Google calendar.">@csrf @method('DELETE')<input type="hidden" name="version" value="{{ $note->version }}"><button class="button button-danger-outline" type="submit" aria-label="Delete note: {{ $note->title }}" title="Delete note">@include('partials.icon',['name'=>'trash'])</button></form>
+                        </div>
+                        @endunless
+                    </div>
+                    @unless($compactDashboardCalendar)<span class="calendar-source">Personal note{{ $note->google_time ? ' · Google event dates retained' : '' }}</span>@endunless
+                    @if(filled($note->content))<p>{{ $note->content }}</p>@endif
                     @if($note->conflict)
                         <details class="calendar-conflict"><summary>Sync conflict — review both versions</summary>
                             <p>HRM: {{ $note->trashed() ? 'Deleted in HRM' : $note->title.' — '.$note->content }}</p>
@@ -58,9 +69,6 @@
                             <form method="POST" action="{{ route('calendar.notes.resolve',$note->id) }}">@csrf<input type="hidden" name="version" value="{{ $note->version }}"><button class="button button-outline" name="choice" value="hrm">Keep HRM</button><button class="button button-outline" name="choice" value="google">Keep Google</button></form>
                         </details>
                     @else
-                        <div class="calendar-inline"><button class="button button-outline" type="button" data-open-dialog="note-{{ $note->id }}">Edit</button>
-                            <form method="POST" action="{{ route('calendar.notes.destroy',$note) }}" data-confirm="Delete this personal note? It will also be removed from your connected HRM Google calendar.">@csrf @method('DELETE')<input type="hidden" name="version" value="{{ $note->version }}"><button class="button button-danger-outline">Delete</button></form>
-                        </div>
                         @include('calendar.note-dialog',['dialogId'=>'note-'.$note->id,'editingNote'=>$note])
                     @endif
                 </article>
@@ -71,16 +79,7 @@
                 </article>
             @endforeach
             @if($dayNotes->isEmpty() && $dayEvents->isEmpty() && $dayHolidays->isEmpty())<p class="calendar-muted">No notes or events for this date.</p>@endif
-            @if(isset($calendarNotes) && in_array(auth()->user()->role,['hr_admin','executive'],true))
-                <details class="calendar-office-note"><summary>Office note</summary>
-                @if(auth()->user()->role==='hr_admin')
-                    <form action="{{ route('dashboard.notes.save') }}" method="POST" class="ops-note-form">@csrf
-                        <input type="hidden" name="note_date" id="ops-note-date" value="{{ $selectedDate }}"><input type="hidden" name="range" value="{{ in_array($period ?? '',['today','week','month']) ? $period : 'week' }}">
-                        <span class="visually-hidden">{{ $calendarNotes[$selectedDate] ?? '' }}</span><label for="ops-note-content" class="visually-hidden">Shared office note</label><input id="ops-note-content" name="content" maxlength="200" value="{{ $calendarNotes[$selectedDate] ?? '' }}" placeholder="Shared with HR and Executive"><button class="button button-primary">Save</button>
-                    </form>
-                @else<p id="ops-note-readonly">{{ $calendarNotes[$selectedDate] ?? 'No note for this date.' }}</p>@endif
-                </details>
-            @endif
+
         </div>
         @unless($compactDashboardCalendar)<div class="ops-calendar-key"><span><i class="note"></i> My notes</span><span><i class="google"></i> Google</span><span class="holiday-key">● Holidays</span></div>@endunless
         <div class="calendar-footer">

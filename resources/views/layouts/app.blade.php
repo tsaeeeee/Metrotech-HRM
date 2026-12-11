@@ -12,7 +12,7 @@
     <link rel="icon" type="image/svg+xml" href="{{ asset('assets/metrotech-favicon.svg') }}">
     <link rel="stylesheet" href="{{ asset('assets/hrm.css') }}?v=14">
 <link rel="stylesheet" href="{{ asset('assets/calendar.css') }}?v=2">
-    <link rel="stylesheet" href="{{ asset('assets/compact.css') }}?v=8">
+    <link rel="stylesheet" href="{{ asset('assets/compact.css') }}?v=9">
     <link rel="stylesheet" href="{{ asset('assets/edit-dialog.css') }}?v=4">
     <link rel="stylesheet" href="{{ asset('assets/metrotech-date.css') }}?v=1">
 </head>

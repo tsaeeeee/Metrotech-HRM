@@ -13,6 +13,18 @@ const path = require('node:path');
                     const elements=await page.evaluate(()=>[...document.querySelectorAll('main *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,12).map(e=>({tag:e.tagName,classes:e.getAttribute('class'),width:e.getBoundingClientRect().width})));
                     throw new Error(`${kind} overflows at ${width}: ${JSON.stringify(elements)}`);
                 }
+                if(kind!=='passwords') {
+                    if(await page.getByText('Office note',{exact:true}).count()) throw new Error('Office note remains visible');
+                    const note=page.locator('.calendar-note').first();
+                    const edit=note.getByRole('button',{name:/^Edit note:/});
+                    const remove=note.getByRole('button',{name:/^Delete note:/});
+                    const [title,a,b]=await Promise.all([note.locator('.calendar-note-heading > strong').boundingBox(),edit.boundingBox(),remove.boundingBox()]);
+                    if(Math.abs(a.y-b.y)>1 || a.x<title.x+title.width-1 || b.x<a.x+a.width) throw new Error('Note actions must share a row at the right');
+                    if((await edit.innerText()).trim() || (await remove.innerText()).trim()) throw new Error('Note actions must be icons');
+                    await edit.click();
+                    await page.locator('dialog[open]').waitFor();
+                    await page.keyboard.press('Escape');
+                }
                 if (kind==='bars') {
                     const bars=page.locator('[data-trend-point]');
                     if (!await bars.count()) throw new Error('No bars');
