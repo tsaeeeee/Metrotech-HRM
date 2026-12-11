@@ -60,7 +60,7 @@
                         </div>
                         @endunless
                     </div>
-                    @unless($compactDashboardCalendar)<span class="calendar-source">Personal note{{ $note->google_time ? ' · Google event dates retained' : '' }}</span>@endunless
+                    @if(!$compactDashboardCalendar && $note->google_time)<span class="calendar-source">Google event dates retained</span>@endif
                     @if(filled($note->content))<p>{{ $note->content }}</p>@endif
                     @if($note->conflict)
                         <details class="calendar-conflict"><summary>Sync conflict — review both versions</summary>

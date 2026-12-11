@@ -555,3 +555,5 @@ body.hrm-app { font-size:13px; line-height:1.45; }
 @media(max-width:760px) {
  .hrm-app .dashboard-calendar-panel .ops-calendar-detail .calendar-note-actions .button {width:36px;height:36px;min-height:36px;}
 }
+
+.hrm-app .calendar-page .ops-calendar-detail {height:auto;max-height:240px;padding-top:10px;}
