@@ -7,13 +7,13 @@
     <title>Sign in | {{ config('app.name') }}</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('assets/metrotech-favicon.svg') }}">
     <link rel="stylesheet" href="{{ asset('assets/hrm.css') }}?v=3">
-    <link rel="stylesheet" href="{{ asset('assets/ems.css') }}?v=1">
+    <link rel="stylesheet" href="{{ asset('assets/ems.css') }}?v=2">
 </head>
 <body class="login-body">
     <main class="login-main">
-        <div class="login-brand">
+        <div class="login-brand sign-in-brand">
             <img src="{{ asset('assets/metrotech-logo.png') }}" alt="Metrotech" class="login-logo">
-            <span>HRM</span>
+            <span>Human Resource Management</span>
         </div>
 
         <div class="login-panel">
@@ -49,7 +49,6 @@
                 <p><a class="button button-outline button-full" href="{{ route('google.connect') }}">Sign in with Office Google Account</a></p>
             @endif
         </div>
-        <p class="login-footer">Metrotech internal access</p>
     </main>
 </body>
 </html>

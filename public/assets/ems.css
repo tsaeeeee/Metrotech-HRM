@@ -18,6 +18,11 @@ body.hrm-app, body.login-body {
     color:var(--text);
     font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
 }
+.login-brand.sign-in-brand {
+    flex-direction:column; align-items:center; gap:6px; text-align:center;
+    color:var(--navy); font-size:15px; font-weight:600; line-height:1.4;
+}
+.sign-in-brand .login-logo {object-position:center}
 .hrm-app .hero-card {
     font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
     font-size:13px;
@@ -166,10 +171,6 @@ body .field :is(input,textarea,select):focus-visible, .hrm-app .mt-select-button
 .hrm-app .status {border-radius:6px; padding:4px 8px; font-size:11px; font-weight:600}
 .hrm-app .status-ok {color:#24553e; background:#e3f4eb}
 .hrm-app .wf-person strong {font-size:13px; color:var(--text)}
-.hrm-app .main .wf-task-tabs > .button {border-radius:6px; font-size:13px}
-.hrm-app .main .wf-task-tabs > .button-primary {background:var(--navy); color:white}
-.hrm-app .main .wf-task-tabs > .button-outline {background:white; border-color:var(--line); color:var(--navy)}
-.hrm-app .main .wf-task-tabs > .button-outline:hover {background:var(--navy-soft)}
 .hrm-app .main .wf-balance-heading {padding:14px var(--inset)}
 .hrm-app .calendar-page {gap:var(--gutter)}
 .hrm-app .calendar-content {padding:var(--inset)}
@@ -181,7 +182,6 @@ body .field :is(input,textarea,select):focus-visible, .hrm-app .mt-select-button
 @media(max-width:760px) {
     .hrm-app .page-header h1 {font-size:18px}
     .hrm-app .button {font-size:12px; padding-inline:10px}
-    .hrm-app .main .wf-task-tabs > .button {font-size:12px}
     .hrm-app .records-panel > .employee-filters {display:grid; grid-template-columns:minmax(0,1fr)}
     .hrm-app .records-panel > .employee-filters .field {grid-column:1/-1}
     .hrm-app .row-icon {width:40px; min-height:40px}

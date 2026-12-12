@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="{{ asset('assets/compact.css') }}?v=9">
     <link rel="stylesheet" href="{{ asset('assets/edit-dialog.css') }}?v=4">
     <link rel="stylesheet" href="{{ asset('assets/metrotech-date.css') }}?v=1">
-    <link rel="stylesheet" href="{{ asset('assets/ems.css') }}?v=1">
+    <link rel="stylesheet" href="{{ asset('assets/ems.css') }}?v=2">
 </head>
 <body class="hrm-app {{ request()->boolean('modal') ? 'embedded-form-view' : '' }}">
     <a href="#main-content" class="skip-link">Skip to content</a>

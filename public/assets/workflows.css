@@ -25,12 +25,10 @@
 #leave-request #leave-document::file-selector-button:hover{background:#dce9fa}
 
 
-/* Task workspace: three ordered views share one route and visual navigation. */
-.hrm-app .wf-task-toolbar {align-items:center;gap:9px;margin:0 0 12px;}
-.hrm-app .wf-task-tabs {align-items:center;gap:6px;min-width:0;}
-.hrm-app .wf-task-tabs .button {min-height:32px;padding:6px 12px;border-radius:8px;font-size:11px;white-space:nowrap;}
-.hrm-app .wf-task-tabs .button[aria-current=page] {box-shadow:0 0 0 1px #1763b5;}
-.hrm-app .wf-task-toolbar > .field {min-width:145px;margin-left:auto;}
+/* View changes start a new list. Filtering a list retains its current view. */
+.hrm-app .task-controls {display:flex; align-items:flex-start; gap:10px; margin-left:auto; max-width:100%}
+.hrm-app .task-controls .field {width:155px; min-width:0; margin:0}
+.hrm-app .task-controls .field:first-child {width:194px}
 .hrm-app .wf-attendance-top {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;min-width:0;}
 .hrm-app .wf-attendance-top .wf-flow {margin:0;flex:1;min-width:0;font-size:11px;}
 .hrm-app .wf-attendance-top > .button {flex-shrink:0;}
@@ -47,13 +45,17 @@
 .hrm-app .wf-dialog .mt-file-upload-name {font-size:11px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#6d7f95;line-height:1.3;}
 .hrm-app .wf-dialog .mt-file-upload.has-file .mt-file-upload-name {color:#244b79;font-weight:650;}
 @media(max-width:760px) {
-  .hrm-app .wf-task-toolbar {align-items:stretch;}
-  .hrm-app .wf-task-tabs {flex-wrap:nowrap;max-width:100%;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain;}
-  .hrm-app .wf-task-tabs .button {flex:0 0 auto;min-height:38px;}
-  .hrm-app .wf-task-toolbar > .field {margin-left:0;}
+  .hrm-app .task-header .task-controls {width:100%; gap:8px}
+  .hrm-app .task-controls .field {flex:1}
+  .hrm-app .task-controls .field:first-child {flex:1.3}
   .hrm-app .wf-attendance-top {align-items:flex-start;flex-wrap:wrap;}
 }
 
 .wf-coverage-day {display:grid;gap:6px;padding:12px 0;border-top:1px solid #e5ecf4;}
 .wf-coverage-day .wf-form {display:flex;align-items:end;flex-wrap:wrap;gap:10px;}
 .wf-coverage-day .field {flex:1;min-width:180px;}
+
+@media(max-width:375px) {
+  .hrm-app .task-controls {flex-direction:column}
+  .hrm-app .task-controls .field, .hrm-app .task-controls .field:first-child {width:100%}
+}

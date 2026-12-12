@@ -5,6 +5,13 @@ const path = require('node:path');
     try {
         for (const width of [1440,390]) {
             const page = await browser.newPage({viewport:{width,height:900}});
+            await page.goto('file://'+path.resolve('storage/framework/testing/payroll-preview/login.html'));
+            const [logo, title, card] = await Promise.all(['.login-logo', '.sign-in-brand span', '.login-panel']
+                .map(selector => page.locator(selector).boundingBox()));
+            const middle = box => box.x + box.width / 2;
+            if (title.y < logo.y + logo.height || [logo,title].some(box => Math.abs(middle(box)-middle(card)) > 1))
+                throw new Error('Login logo and product name must stack in the center');
+            await page.screenshot({path:`storage/framework/testing/payroll-preview/login-${width}.png`,fullPage:true});
             for (const name of ['access-create','access-executive']) {
                 await page.goto('file://'+path.resolve('storage/framework/testing/payroll-preview/'+name+'.html'));
                 const teams = page.locator('[data-access-teams]');

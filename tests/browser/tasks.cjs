@@ -47,15 +47,13 @@ const path = require('node:path');
                     if (await taskLink.count() !== 1) throw new Error(`${name}: missing task link`);
                     if (await nav.getByRole('link',{name:'Attendance Requests',exact:true}).count()) throw new Error(`${name}: duplicate attendance request navigation`);
                     if (kind !== 'dashboard') {
-                        const tabs = page.locator('nav[aria-label="Task sections"] a');
-                        const labels = await tabs.allInnerTexts();
+                        const view = page.locator('#task-view');
+                        const labels = await view.locator('option').allTextContents();
                         const expected = role==='employee' ? ['Pending Task','Attendance Request'] : ['Pending Task','Attendance Request','All requests','History'];
-                        if (labels.length !== expected.length || expected.some((label,i)=>!labels[i].includes(label))) throw new Error(`${name}: wrong tab order ${JSON.stringify(labels)}`);
-                        const attendance = tabs.nth(1);
-                        const target = new URL(await attendance.getAttribute('href'));
-                        if (target.searchParams.get('tab')!=='attendance') throw new Error(`${name}: attendance must stay on Task route`);
+                        if (labels.length !== expected.length || expected.some((label,i)=>!labels[i].includes(label))) throw new Error(name+': wrong task views '+JSON.stringify(labels));
+                        const active = await view.inputValue();
                         if (kind==='attendance') {
-                            if (await attendance.getAttribute('aria-current')!=='page') throw new Error(`${name}: attendance tab is not active`);
+                            if (active !== 'attendance' || await page.locator('#approval-kind').count()) throw new Error(name+': incorrect attendance controls');
                             if (!(await page.getByText('No attendance requests in this view.').count())) throw new Error(`${name}: attendance workspace is absent`);
                             if (role!=='executive' && !(await page.getByRole('button',{name:'New request'}).count())) throw new Error(`${name}: new request button missing`);
                         }
@@ -65,6 +63,7 @@ const path = require('node:path');
                         const parent = node.parentElement.getBoundingClientRect();
                         return bounds.left < parent.left - 1 || bounds.right > parent.right + 1;
                     }))) throw new Error(name + ': table crosses its card edge');
+                    const taskPath = new URL(await taskLink.getAttribute('href')).pathname;
                     const badge = taskLink.locator('.nav-task-count');
                     const empty = !await badge.count();
                     if (empty && !['employee','executive'].includes(role)) throw new Error(`${name}: missing badge`);
@@ -85,6 +84,24 @@ const path = require('node:path');
                         throw new Error(`${name}: missing direct task links`);
                     }
                     if (width < 1024) await page.locator('.mobile-menu summary').click();
+                    if (kind === 'inbox' && role === 'hr_admin') {
+                        // Stop the static fixture navigating; inspect the actual GET submissions.
+                        await page.evaluate(() => {
+                            window.filters = [];
+                            document.addEventListener('submit', event => {
+                                event.preventDefault();
+                                window.filters.push([new URL(event.target.action).pathname, new URLSearchParams(new FormData(event.target)).toString()]);
+                            }, true);
+                        });
+                        for (const [label, option] of [['Task type', /^Leave/], ['Task view', /^Attendance Request/]]) {
+                            await page.getByRole('button', {name:label,exact:true}).click();
+                            await page.getByRole('option', {name:option}).click();
+                        }
+                        const submitted = await page.evaluate(() => window.filters);
+                        if (JSON.stringify(submitted) !== JSON.stringify([[taskPath,'tab=pending&kind=leave'],[taskPath,'tab=attendance']]))
+                            throw new Error('Unexpected Task navigation: '+JSON.stringify(submitted));
+                        await page.reload();
+                    }
                     await page.screenshot({path:`storage/framework/testing/payroll-preview/${name}-${width}.png`, fullPage:true});
                 }
             }

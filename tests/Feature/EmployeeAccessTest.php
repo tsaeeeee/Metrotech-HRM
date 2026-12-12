@@ -212,6 +212,14 @@ class EmployeeAccessTest extends TestCase
         $this->assertSame('executive', $user->fresh()->role);
     }
 
+    public function test_sign_in_brand_identifies_the_hrm_site(): void
+    {
+        $page = $this->get('/login')->assertOk()
+            ->assertSeeText('Human Resource Management')
+            ->assertDontSeeText('Metrotech internal access');
+        $this->accessPreview('login', $page->getContent());
+    }
+
     private function accessPreview(string $name, string $html): void
     {
         $dir = getenv('PAYROLL_PREVIEW_DIR');
@@ -221,6 +229,7 @@ class EmployeeAccessTest extends TestCase
         $html = preg_replace('~<div class="invite-reveal".*?<h2 class="access-section-title">~s', '<h2 class="access-section-title">', $html);
         $html = preg_replace_callback('~<link rel="stylesheet" href="[^"]*/assets/([^"?]+)(?:\?[^" ]*)?">~', fn ($m) => '<style>'.file_get_contents(public_path('assets/'.$m[1])).'</style>', $html);
         $html = preg_replace_callback('~<script defer src="[^"]*/assets/([^"?]+)(?:\?[^" ]*)?"></script>~', fn ($m) => '<script>'.file_get_contents(public_path('assets/'.$m[1])).'</script>', $html);
+        $html = str_replace(asset('assets/metrotech-logo.png'), 'data:image/png;base64,'.base64_encode(file_get_contents(public_path('assets/metrotech-logo.png'))), $html);
         file_put_contents($dir.'/'.$name.'.html', $html);
     }
 
