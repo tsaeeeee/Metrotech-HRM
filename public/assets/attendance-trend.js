@@ -4,6 +4,23 @@ document.querySelectorAll('[data-attendance-trend]').forEach(root => {
     const svg = root.querySelector('svg');
     const tooltip = root.querySelector('.trend-tooltip');
     const points = [...root.querySelectorAll('[data-trend-point]')];
+    // Fill the available plot, compensating for the SVG stretch on text only.
+    // Keep both end dates, reducing intermediate ticks on narrow screens.
+    if ('ResizeObserver' in window) {
+        const dates = [...svg.querySelectorAll('.trend-date-axis')];
+        const view = svg.viewBox.baseVal;
+        new ResizeObserver(([{contentRect: {width, height}}]) => {
+            if (!width || !height) return;
+            const scale = width / view.width;
+            svg.setAttribute('preserveAspectRatio', 'none');
+            svg.style.setProperty('--label-scale', scale * view.height / height);
+            svg.style.setProperty('--axis-size', Math.min(32, (width < 440 ? 10 : 12) / scale) + 'px');
+            const count = Math.min(dates.length, Math.max(2, Math.floor(width / 60)));
+            const visible = new Set(Array.from({length: count}, (_, i) =>
+                Math.round(i * (dates.length - 1) / Math.max(1, count - 1))));
+            dates.forEach((date, i) => date.toggleAttribute('hidden', !visible.has(i)));
+        }).observe(svg);
+    }
     let selected = null;
     let dismissed = null;
     function hide() {

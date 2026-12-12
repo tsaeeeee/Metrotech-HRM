@@ -10,7 +10,7 @@ use Tests\TestCase;
 
 class PersonalCalendarTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, \Tests\Concerns\WorkflowFixtures;
     protected function setUp(): void { parent::setUp(); Queue::fake(); Http::preventStrayRequests(); }
     private function user(string $role='employee'): User { return User::factory()->create(['role'=>$role,'is_active'=>true]); }
     private function note(User $user, array $extra=[]): CalendarNote
@@ -210,7 +210,19 @@ class PersonalCalendarTest extends TestCase
     {
         $dir=env('PAYROLL_PREVIEW_DIR'); if (!$dir) { $this->assertTrue(true); return; }
         if (!is_dir($dir)) mkdir($dir,0777,true);
-        $user=$this->user('hr_admin'); $this->note($user);
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-12 14:00', 'Asia/Jakarta'));
+        $user=$this->user('hr_admin');
+        $user->update(['name'=>'Administrator']);
+        $this->note($user);
+        // Exercise non-zero bars and gaps as well as the empty dashboard in the task suite.
+        foreach ([1, 2, 3, 4] as $number) {
+            $person = $this->person($number);
+            foreach ([4, 3, 2, 4, 3, 0, 0, 2, 3, 4, 3, 4] as $offset => $completed) {
+                if ($number <= $completed) {
+                    $this->attendance($this->shift($person, sprintf('2026-10-%02d', 19 + $offset)));
+                }
+            }
+        }
         $this->actingAs($user);
         $context=['calendar_context'=>'dashboard','month'=>'2026-12','day'=>'2026-12-02',
             'range'=>'custom','from'=>'2026-10-01','to'=>'2026-12-02'];

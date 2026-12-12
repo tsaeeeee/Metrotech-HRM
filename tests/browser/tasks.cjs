@@ -60,6 +60,11 @@ const path = require('node:path');
                             if (role!=='executive' && !(await page.getByRole('button',{name:'New request'}).count())) throw new Error(`${name}: new request button missing`);
                         }
                     }
+                    if (await page.locator('.panel > .table-scroll').evaluateAll(nodes => nodes.some(node => {
+                        const bounds = node.getBoundingClientRect();
+                        const parent = node.parentElement.getBoundingClientRect();
+                        return bounds.left < parent.left - 1 || bounds.right > parent.right + 1;
+                    }))) throw new Error(name + ': table crosses its card edge');
                     const badge = taskLink.locator('.nav-task-count');
                     const empty = !await badge.count();
                     if (empty && !['employee','executive'].includes(role)) throw new Error(`${name}: missing badge`);

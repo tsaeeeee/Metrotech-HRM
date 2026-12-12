@@ -3,7 +3,7 @@ const path = require('node:path');
 (async () => {
     const browser = await chromium.launch({channel:'chrome',headless:true});
     try {
-        for (const [width,height] of [[1440,900],[1366,768],[390,900],[320,900]]) {
+        for (const [width,height] of [[1862,1120],[1440,900],[1366,768],[390,900],[320,900]]) {
             const page = await browser.newPage({viewport:{width,height}});
             const errors=[]; page.on('pageerror',e=>errors.push(e.message));
             for (const kind of ['page','bars','passwords']) {
@@ -46,10 +46,12 @@ const path = require('node:path');
                         await page.keyboard.press('ArrowRight');
                         await page.locator('.trend-tooltip').waitFor({state:'visible',timeout:2000});
                     }
-                    const labels = await page.locator('.attendance-trend-svg text.trend-axis[y="225"]').evaluateAll(els => els.map(el => {
+                    const labels = await page.locator('.attendance-trend-svg .trend-date-axis:not([hidden])').evaluateAll(els => els.map(el => {
                         const rect = el.getBoundingClientRect();
                         return {left:rect.left,right:rect.right, text:el.textContent};
                     }));
+                    if (labels.length < 2 || labels[0].text !== '01 Oct' || labels.at(-1).text !== '02 Dec')
+                        throw new Error('Date range lost: '+JSON.stringify(labels));
                     for (let i=1;i<labels.length;i++) {
                         if (labels[i].left < labels[i-1].right - 1) throw new Error('Chart dates overlap: '+JSON.stringify([labels[i-1],labels[i]]));
                     }
@@ -140,6 +142,12 @@ const path = require('node:path');
                     await page.keyboard.press('Escape');
                     if (await page.locator('dialog[open]').count()) throw new Error('Dialog did not close');
                 }
+                await page.keyboard.press('Escape');
+                await page.mouse.move(0,0);
+                await page.evaluate(() => {
+                    document.activeElement?.blur();
+                    window.scrollTo({top:0, behavior:'instant'});
+                });
                 await page.screenshot({path:`storage/framework/testing/payroll-preview/calendar-${kind}-${width}.png`,fullPage:true});
             }
             if (errors.length) throw new Error(errors.join('\n'));

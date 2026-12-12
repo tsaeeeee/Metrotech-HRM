@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('content')
-<div class="panel">
+<div class="panel account-panel">
     <div class="panel-heading"><h2>Password Reset</h2><a class="text-link" href="{{ route('access.index') }}">User Access</a></div>
     <div class="calendar-content">
         @if(session('success'))<p class="message success" role="status">{{ session('success') }}</p>@endif
@@ -9,7 +9,7 @@
             <label for="reset-link">One-time reset link — share privately with the account owner</label>
             <input class="reset-link" id="reset-link" readonly value="{{ session('password_reset_url') }}" onclick="this.select()">
         @endif
-        <form method="GET" class="calendar-inline"><label for="account-search">Find account</label><input id="account-search" name="q" value="{{ request('q') }}" maxlength="120" placeholder="Name or email"><button class="button button-outline">Search</button></form>
+        <form method="GET" class="account-filter"><div class="field"><label for="account-search">Find account</label><input id="account-search" name="q" value="{{ request('q') }}" maxlength="120" placeholder="Name or email"></div><button class="button button-outline">Search</button></form>
     </div>
     <div class="table-scroll"><table class="module-table"><thead><tr><th>Account</th><th>Role</th><th>Action</th></tr></thead><tbody>
         @foreach($users as $user)

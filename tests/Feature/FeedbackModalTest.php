@@ -3,9 +3,11 @@ namespace Tests\Feature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 class FeedbackModalTest extends TestCase {
-    use RefreshDatabase;
+    use RefreshDatabase, \Tests\Concerns\WorkflowFixtures;
     public function test_export_real_add_forms_for_browser_regressions(): void {
         $this->actingAs(\App\Models\User::factory()->create(['role'=>'hr_admin','is_active'=>true]));
+        $this->person(1);
+        $this->person(2);
         $dir=storage_path('framework/testing/payroll-preview');
         if (!is_dir($dir)) mkdir($dir,0770,true);
         foreach (['employees'=>route('employees.index'),'host'=>route('departments.index'),'departments'=>route('departments.create',['modal'=>1]),'teams'=>route('teams.create',['modal'=>1]),'worksites'=>route('worksites.create',['modal'=>1])] as $name=>$url) {

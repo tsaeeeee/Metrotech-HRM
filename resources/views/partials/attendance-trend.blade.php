@@ -30,7 +30,7 @@
             @foreach($attendanceTrend as $index=>$point)
                 @php $x=58+($index+.5)*$slot; $height=($point['completed'] ?? 0)/$ceiling*176; $y=196-$height; @endphp
                 @if(in_array($index, $labelIndices, true))
-                    <text class="trend-axis trend-date-axis" x="{{ $x }}" y="216" text-anchor="middle">{{ $point['label'] }}</text>
+                    <text class="trend-axis trend-date-axis" x="{{ $x }}" y="221" text-anchor="middle">{{ $point['label'] }}</text>
                 @endif
                 @if($point['completed']!==null)
                     <g class="trend-bar" tabindex="0" role="img" data-trend-point data-x="{{ $x }}" data-y="{{ $y }}" data-label="{{ $point['label'] }}" data-value="{{ $point['completed'] }}" data-scheduled="{{ $point['scheduled'] }}"
@@ -43,8 +43,7 @@
                 @endif
             @endforeach
             @if(!$peak)
-                <text class="trend-empty-label" x="{{ $width / 2 }}" y="104" text-anchor="middle">No completed shifts in this period</text>
-                <text class="trend-empty-hint" x="{{ $width / 2 }}" y="124" text-anchor="middle">Results will appear when attendance is recorded</text>
+                <text class="trend-empty-label" x="{{ $width / 2 }}" y="95" text-anchor="middle">No completed shifts in this period</text>
             @endif
         </svg>
         <div class="trend-tooltip" role="status" hidden><strong></strong><span></span></div>

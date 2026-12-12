@@ -12,7 +12,7 @@
     <title>{{ $title }} · Metrotech HRM</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('assets/metrotech-favicon.svg') }}">
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
-    <link rel="stylesheet" href="{{ asset('assets/attendance-capture.css') }}?v=3">
+    <link rel="stylesheet" href="{{ asset('assets/attendance-capture.css') }}?v=4">
     <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.15.0/dist/maplibre-gl.css">
 </head>
 <body class="capture-body">

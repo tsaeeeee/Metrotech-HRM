@@ -24,7 +24,7 @@
                         <td>{{ floor($template->duration_minutes/60) }}h {{ $template->duration_minutes % 60 }}m @if($template->end_time <= $template->start_time) <span class="row-secondary">(+1 day)</span> @endif</td>
                         <td>{{ $template->assignments_count }}</td>
                         <td><span class="status {{ $template->is_active ? 'status-ok' : '' }}">{{ $template->is_active ? 'Active' : 'Inactive' }}</span></td>
-                        @if($canManage)<td class="col-action"><a href="{{ route('shift-templates.edit', $template) }}" class="text-link">Edit</a></td>@endif
+                        @if($canManage)<td class="col-action"><a href="{{ route('shift-templates.edit', $template) }}" class="row-icon" title="Edit">@include('partials.icon',['name'=>'edit'])<span class="visually-hidden">Edit</span></a></td>@endif
                     </tr>
                 @empty
                     <tr><td class="table-empty" colspan="{{ $canManage ? 8 : 7 }}">No shift roster entries added yet.</td></tr>

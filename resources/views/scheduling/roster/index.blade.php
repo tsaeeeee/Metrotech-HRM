@@ -59,7 +59,7 @@
                         </td>
                         <td>{{ $assignment->worksite?->name ?? 'Flexible' }}</td>
                         <td><span class="status {{ $assignment->status === 'scheduled' ? 'status-ok' : '' }}">{{ ucfirst($assignment->status) }}</span></td>
-                        @if($canManage)<td class="col-action"><a href="{{ route('shift-assignments.edit', $assignment) }}" class="text-link">Edit</a></td>@endif
+                        @if($canManage)<td class="col-action"><a href="{{ route('shift-assignments.edit', $assignment) }}" class="row-icon" title="Edit">@include('partials.icon',['name'=>'edit'])<span class="visually-hidden">Edit</span></a></td>@endif
                     </tr>
                 @empty
                     <tr><td class="table-empty" colspan="{{ $canManage ? 8 : 7 }}">No shifts scheduled for this week.</td></tr>
