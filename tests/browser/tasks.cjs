@@ -16,8 +16,33 @@ const path = require('node:path');
                     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth+1)) {
                         throw new Error(`${name} overflows at ${width}px`);
                     }
+                    if (kind === 'dashboard' && role === 'hr_admin') {
+                        const account = page.locator('.profile-menu summary');
+                        await account.click();
+                        if (!await page.getByRole('button', {name:'Sign out'}).isVisible()) throw new Error('Sign out inaccessible');
+                        await page.locator('.staff-search summary').click();
+                        await page.locator('#employee-search').waitFor();
+                        if (await page.locator('.profile-menu[open]').count()) throw new Error('Header menus overlap');
+                        await page.keyboard.press('Escape');
+                        if (await page.locator('.product-bar details[open]').count()) throw new Error('Escape did not close menu');
+                        if (width >= 1024) {
+                            const bar = await page.locator('.product-bar').boundingBox();
+                            const rail = await page.locator('.sidebar').boundingBox();
+                            const groups = await page.locator('.metric-group').evaluateAll(items => items.map(item => item.getBoundingClientRect()));
+                            if (bar.height !== 60 || rail.y !== bar.height || rail.width !== 244) throw new Error('Shell geometry changed');
+                            if (groups.length !== 2 || groups[0].y !== groups[1].y || Math.abs(groups[0].width - groups[1].width) > 1)
+                                throw new Error('Uneven dashboard summaries');
+                        }
+                    }
                     if (width < 1024) await page.locator('.mobile-menu summary').click();
                     const nav = page.locator(width < 1024 ? '.mobile-menu nav' : '.sidebar-nav');
+                    if (kind === 'dashboard' && role === 'hr_admin') {
+                        const group = nav.getByRole('button',{name:'Organization'});
+                        await group.click();
+                        if (await nav.getByRole('link',{name:'Employees'}).count()) throw new Error('Group remained open');
+                        await group.click();
+                        if (!await nav.getByRole('link',{name:'Employees'}).isVisible()) throw new Error('Group did not reopen');
+                    }
                     const taskLink = nav.getByRole('link', {name:role==='employee' ? /My Tasks/ : /Task(?! Review)/});
                     if (await taskLink.count() !== 1) throw new Error(`${name}: missing task link`);
                     if (await nav.getByRole('link',{name:'Attendance Requests',exact:true}).count()) throw new Error(`${name}: duplicate attendance request navigation`);

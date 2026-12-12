@@ -56,9 +56,9 @@
                         @endif
                         <td><span class="status {{ $record->is_active ? 'status-ok' : '' }}">{{ $record->is_active ? 'Active' : 'Inactive' }}</span></td>
                         @if ($canManage)
-                            <td class="col-action"><div class="row-actions"><a href="{{ route($plural . '.edit', $record) }}" class="button button-outline">Edit</a>
+                            <td class="col-action"><div class="row-actions"><a href="{{ route($plural . '.edit', $record) }}" class="row-icon" title="Edit">@include('partials.icon',['name'=>'edit'])<span class="visually-hidden">Edit</span></a>
                             @if(in_array($kind,['department','division','position'],true))
-                            <form method="POST" action="{{ route($plural.'.destroy',$record) }}" data-confirm="Delete {{ $kind }} {{ $record->name }}? This is allowed only when it is unused.">@csrf @method('DELETE')<button class="button button-outline button-danger" type="submit">Delete</button></form>
+                            <form method="POST" action="{{ route($plural.'.destroy',$record) }}" data-confirm="Delete {{ $kind }} {{ $record->name }}? This is allowed only when it is unused.">@csrf @method('DELETE')<button class="row-icon button-danger" type="submit" title="Delete">@include('partials.icon',['name'=>'trash'])<span class="visually-hidden">Delete</span></button></form>
                             @endif</div></td>
                         @endif
                     </tr>

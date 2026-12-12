@@ -9,7 +9,7 @@
     $dayEvents = $googleEvents->filter(fn ($e) => \Carbon\CarbonImmutable::parse($e->starts_at,'UTC')->lt($dayStart->addDay()) && \Carbon\CarbonImmutable::parse($e->ends_at,'UTC')->gt($dayStart));
 @endphp
 <section class="panel dashboard-calendar-panel" aria-labelledby="ops-calendar-title" data-calendar-panel data-calendar-endpoint="{{ route('calendar.panel') }}" data-calendar-context="{{ $calendarContext }}" data-month="{{ $month->format('Y-m') }}" data-day="{{ $selectedDate }}">
-    <div class="panel-heading"><h2 id="ops-calendar-title">Calendar</h2>
+    <div class="panel-heading"><h2 id="ops-calendar-title">@include('partials.icon',['name'=>'calendar']) Calendar</h2>
         <div class="ops-calendar-switch">
             <a data-calendar-nav="previous" aria-label="Previous month" href="{{ route($calendarRoute,array_merge($calendarFilters,['month'=>$month->subMonthNoOverflow()->format('Y-m')])) }}">@include('partials.icon',['name'=>'chevron-left'])</a>
             <strong>{{ $month->format('F Y') }}</strong>

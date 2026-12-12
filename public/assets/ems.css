@@ -1,0 +1,309 @@
+/* Shared Metrotech shell. Keep the HRM welcome banner on its original type scale. */
+:root {
+    --navy:#0b3768;
+    --navy-hover:#092b52;
+    --navy-soft:#edf2f7;
+    --text:#253249;
+    --muted:#66758b;
+    --line:#e2e8f0;
+    --bg:#f5f7fb;
+    --surface-shadow:none;
+    --bar-height:60px;
+    --gutter:18px;
+    --inset:20px;
+    --popup-shadow:0 8px 28px #0b376820;
+}
+body.hrm-app, body.login-body {
+    background:var(--bg);
+    color:var(--text);
+    font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+.hrm-app .hero-card {
+    font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:13px;
+    line-height:1.45;
+}
+html {scroll-padding-top:calc(var(--bar-height) + 10px)}
+.hrm-app .app-shell {max-width:none; min-height:calc(100dvh - var(--bar-height)); grid-template-columns:244px minmax(0,1fr)}
+.hrm-app .main {padding:24px 28px 48px; max-width:1496px; margin:auto}
+.product-bar {
+    position:sticky; top:0; z-index:60; height:var(--bar-height);
+    display:flex; align-items:center; gap:18px; padding:0 24px;
+    color:white; background:var(--navy); box-shadow:0 2px 8px #0b376810;
+}
+.product-brand, .product-bar > details > summary {
+    display:flex; align-items:center; color:white; text-decoration:none;
+    cursor:pointer; list-style:none; border-radius:6px;
+}
+.product-brand {gap:18px; margin-right:auto; font-weight:600}
+.product-brand img {width:154px; height:30px; object-fit:contain}
+.product-brand > :not(img) {border-left:1px solid #ffffff30; padding-left:18px; line-height:24px}
+.product-brand .topbar-product {display:none}
+.product-bar > details > summary {justify-content:center; gap:8px; padding:5px; min-width:36px; min-height:36px}
+.product-bar summary::-webkit-details-marker {display:none}
+.product-bar > details:is([open],:hover) > summary {background:#ffffff17}
+.product-bar > details > summary:focus-visible, .product-brand:focus-visible {outline:2px solid white}
+.profile-initial {
+    border-radius:50%; background:#ffffff1a; border:1px solid #ffffff26;
+    display:grid; place-items:center; height:30px; width:30px; font-size:12px; font-weight:600;
+}
+.profile-label {max-width:150px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:12px; font-weight:600; line-height:1.4}
+.profile-label small {display:block; font-size:10px; font-weight:400; color:#ffffffbd; text-transform:uppercase}
+.profile-menu summary .ui-icon {width:13px; color:#ffffffbe}
+.header-dropdown {
+    position:absolute; right:24px; top:calc(100% + 6px); width:240px; max-width:calc(100vw - 24px);
+    background:white; color:var(--text); padding:14px; border:1px solid var(--line);
+    border-radius:9px; box-shadow:var(--popup-shadow); overflow-wrap:anywhere;
+}
+.header-dropdown small {display:block; color:var(--muted); margin-bottom:12px}
+.header-dropdown form {border-top:1px solid var(--line); padding-top:10px}
+.header-dropdown form button {width:100%; justify-content:start}
+.staff-search .header-dropdown {display:flex; gap:8px; width:360px}
+.staff-search input {flex:1; min-width:0; padding:6px 10px; border:1px solid #ced4da; border-radius:6px}
+
+.hrm-app .sidebar {top:var(--bar-height); height:calc(100dvh - var(--bar-height))}
+.hrm-app .sidebar-nav, .hrm-app .mobile-menu nav {
+    padding:22px 14px; display:flex; flex-direction:column; gap:5px;
+    overflow-y:auto; scrollbar-width:thin; background:white; overscroll-behavior:contain;
+}
+.hrm-app .nav-link, .hrm-app .sidebar-nav > .nav-label ~ .nav-link,
+.hrm-app .mobile-menu nav > .nav-label ~ .nav-link {
+    margin:0; padding:9px 12px; min-height:42px; gap:9px; color:#536176;
+    font-size:13px; font-weight:500; flex:none; border-radius:8px;
+}
+.hrm-app nav .nav-link[hidden] {display:none}
+.hrm-app nav .nav-link:hover {color:var(--navy); background:var(--bg)}
+.hrm-app nav .nav-link.current {background:white; color:var(--navy); box-shadow:0 0 0 2px var(--navy); font-weight:700}
+.hrm-app nav .nav-link.current::before {content:none}
+.hrm-app nav .nav-link .ui-icon {width:16px; height:16px; color:inherit; stroke-width:1.65}
+.hrm-app nav .nav-task-count {margin-left:auto; background:var(--navy); color:white; border-radius:6px}
+.hrm-app nav button.nav-label {
+    display:flex; justify-content:space-between; align-items:center; background:none; border:0;
+    margin:16px 0 0; padding:6px 12px; color:#7d899b; font-weight:700; line-height:1.5;
+    font-size:10px; letter-spacing:.1em; flex:none;
+}
+.hrm-app nav .nav-label:hover {color:var(--navy)}
+.nav-label .ui-icon {width:14px; height:14px}
+.nav-label[aria-expanded=false] .ui-icon {transform:rotate(-90deg)}
+@media (min-width:1100px) and (max-height:960px) {
+    .hrm-app .sidebar-nav {padding:14px; gap:3px}
+    .hrm-app .sidebar-nav button.nav-label {margin-top:7px; padding-block:4px}
+    .hrm-app .sidebar-nav > a.nav-link, .hrm-app .sidebar-nav > .nav-label ~ a.nav-link {min-height:clamp(32px,4.15vh,40px); padding-block:5px}
+}
+@media (max-width:1099px) {
+    .hrm-app .app-shell {display:block}
+    .hrm-app .app-shell > .sidebar {display:none}
+    .product-bar {gap:10px; padding:0 12px}
+    .hrm-app .product-bar .mobile-menu {display:block; position:static; border:none}
+    .hrm-app .product-bar .mobile-menu > summary {padding:0; color:white}
+    .hrm-app .mobile-menu nav {
+        position:absolute; top:100%; left:0; width:min(290px,92vw); max-height:calc(100dvh - var(--bar-height));
+        padding-block:14px; box-shadow:var(--popup-shadow); border-radius:0 0 9px 0;
+    }
+    .header-dropdown {right:12px}
+}
+@media (max-width:760px) {
+    :root {--bar-height:54px; --inset:14px; --gutter:12px}
+    .hrm-app .main {padding:16px 12px 32px}
+    .product-bar {gap:4px; padding:0 8px}
+    .product-brand {gap:10px; margin-left:5px}
+    .product-brand img {width:clamp(106px,32vw,138px)}
+    .product-brand span,.profile-label {display:none}
+    .product-brand .topbar-product {display:block; padding-left:10px; font-size:13px; color:white}
+    .profile-menu summary .ui-icon {display:none}
+}
+@media (max-width:359px) {
+    .product-brand .topbar-product {display:none}
+}
+
+/* Page actions, records and forms use the same spacing in every workspace. */
+.hrm-app .page-header {margin:0 0 var(--gutter); gap:12px; flex-wrap:wrap}
+.hrm-app .page-header h1 {color:var(--text); font-size:19px; letter-spacing:-.015em}
+.hrm-app .panel, .login-body .login-panel, .hrm-app .dashboard-v2 .attendance-reference > .panel {
+    background:white; border:1px solid var(--line); border-radius:9px; box-shadow:none;
+}
+.hrm-app .panel-heading {padding:14px var(--inset); border-color:var(--line)}
+.hrm-app .panel-heading h2 {color:var(--text); font-size:15px; font-weight:600}
+.hrm-app .panel-heading h2 .ui-icon {color:var(--navy); width:16px; height:16px}
+.hrm-app .form-panel {padding:var(--inset)}
+.hrm-app .form-grid {gap:14px}
+.hrm-app .message, .hrm-app .mt-select-list, .hrm-app dialog {border-radius:9px}
+.hrm-app .button, .login-body .button, .row-icon {
+    font-size:13px; font-weight:600; border-radius:6px; box-shadow:none;
+    padding:7px 12px; min-height:36px; line-height:1.4;
+}
+body .button-primary, body .button-primary:focus, .hrm-app .mt-calendar-day[aria-pressed=true] {
+    background:var(--navy); color:white; border-color:var(--navy);
+}
+body .button-primary:hover {background:var(--navy-hover); border-color:var(--navy-hover)}
+body .button-outline, .row-icon {border:1px solid var(--line); background:white; color:var(--navy)}
+body .button-outline:hover, .row-icon:hover {background:var(--navy-soft); border-color:#b7c7d8; color:var(--navy)}
+.hrm-app .row-icon {display:inline-grid; place-items:center; width:36px; padding:0; vertical-align:middle}
+.hrm-app .row-icon.button-danger {border-color:var(--line); color:var(--navy)}
+.hrm-app .row-icon.button-danger:hover {border-color:#f0c3bd; background:#fff5f4; color:var(--danger)}
+.row-icon .ui-icon, .button .ui-icon {width:16px; height:16px}
+.hrm-app .text-link {color:var(--navy); font-weight:600}
+.hrm-app .field label, .login-body .field label {font-size:12px; font-weight:500; color:#495057}
+body .field :is(input:not([type="checkbox"],[type="radio"]),textarea,select), .hrm-app .mt-select-button {
+    font-size:13px; font-weight:400; color:var(--text); border-radius:6px;
+    border-color:#ced4da; background-color:white; box-shadow:none;
+}
+body .field input:not([type=checkbox],[type=radio],[type=date],[type=file]), body .field textarea {padding:7px 10px}
+body .field :is(input,textarea,select):focus-visible, .hrm-app .mt-select-button:focus-visible {
+    border-color:#4775a8; box-shadow:0 0 0 3px #0b376817;
+}
+.hrm-app .records-panel {padding:var(--inset)}
+.hrm-app .records-panel > .filter-bar .field:first-child {max-width:none; flex-grow:3}
+.hrm-app .main > .panel:not(.records-panel) > .table-scroll:has(> .management-table) {
+    margin:10px var(--inset); max-width:100%; border-radius:0;
+}
+.hrm-app .module-table :is(th,td) {padding:8px 10px; border-color:var(--line); letter-spacing:normal}
+.hrm-app .module-table th {background:white; text-transform:none; color:#495057; font-size:12px; font-weight:600}
+.hrm-app .module-table td {color:var(--text); font-size:13px; font-variant-numeric:tabular-nums}
+.hrm-app .module-table tbody tr:hover td {background-color:#f8fafc}
+.hrm-app .module-table .row-secondary {color:var(--muted); font-size:11px}
+.hrm-app .module-table .table-empty {padding-block:28px; color:var(--muted)}
+.hrm-app .status {border-radius:6px; padding:4px 8px; font-size:11px; font-weight:600}
+.hrm-app .status-ok {color:#24553e; background:#e3f4eb}
+.hrm-app .wf-person strong {font-size:13px; color:var(--text)}
+.hrm-app .main .wf-task-tabs > .button {border-radius:6px; font-size:13px}
+.hrm-app .main .wf-task-tabs > .button-primary {background:var(--navy); color:white}
+.hrm-app .main .wf-task-tabs > .button-outline {background:white; border-color:var(--line); color:var(--navy)}
+.hrm-app .main .wf-task-tabs > .button-outline:hover {background:var(--navy-soft)}
+.hrm-app .main .wf-balance-heading {padding:14px var(--inset)}
+.hrm-app .calendar-page {gap:var(--gutter)}
+.hrm-app .calendar-content {padding:var(--inset)}
+.hrm-app .dashboard-calendar-panel .ops-calendar-day.selected {background:var(--navy); color:white; box-shadow:none}
+.hrm-app .dashboard-calendar-panel .ops-calendar-switch a {color:var(--navy)}
+.hrm-app .dashboard-calendar-panel .calendar-source {color:#24736e}
+.hrm-app .calendar-page .dashboard-calendar-panel > .panel-heading {flex-wrap:wrap}
+.hrm-app .calendar-page .dashboard-calendar-panel .ops-calendar-body {padding-inline:var(--inset)}
+@media(max-width:760px) {
+    .hrm-app .page-header h1 {font-size:18px}
+    .hrm-app .button {font-size:12px; padding-inline:10px}
+    .hrm-app .main .wf-task-tabs > .button {font-size:12px}
+    .hrm-app .records-panel > .employee-filters {display:grid; grid-template-columns:minmax(0,1fr)}
+    .hrm-app .records-panel > .employee-filters .field {grid-column:1/-1}
+    .hrm-app .row-icon {width:40px; min-height:40px}
+    .hrm-app .calendar-page .dashboard-calendar-panel > .panel-heading {padding-inline:12px; gap:4px}
+}
+
+/* Overview: two equal metric groups and the same analysis split as EMS. */
+.hrm-app .dashboard-v2, .personal-dashboard, .personal-actions, .metric-groups {
+    display:grid; gap:var(--gutter); grid-template-columns:minmax(0,1fr);
+}
+.hrm-app .dashboard-v2 .pending-task-card {
+    margin:0; padding:12px var(--inset); border:1px solid var(--line);
+    border-radius:9px; background:white; box-shadow:none; flex-wrap:wrap;
+}
+.hrm-app .dashboard-v2 .pending-task-icon, .metric-group h3 span {
+    display:grid; place-items:center; width:30px; height:30px; border-radius:7px;
+    background:#edf3fa; color:var(--navy);
+}
+.hrm-app .dashboard-v2 .pending-task-heading > strong {font-size:14px; color:var(--text)}
+.hrm-app .dashboard-v2 .pending-task-heading > span {font-size:11px; color:var(--muted)}
+.hrm-app .dashboard-v2 .pending-task-total {color:var(--navy); font-size:22px}
+.hrm-app .dashboard-v2 .pending-task-open, .hrm-app .dashboard-v2 .pending-task-category {font-size:12px; color:var(--navy)}
+.hrm-app .dashboard-v2 .pending-task-category {border-radius:6px; background:var(--bg); padding:6px 10px}
+.hrm-app .dashboard-v2 .pending-task-category strong {color:var(--navy)}
+.dashboard-summary h2 {display:flex; align-items:center; gap:9px; font-size:16px; margin-bottom:12px}
+.dashboard-summary h2 .ui-icon {color:var(--navy); width:16px; height:16px}
+.metric-groups, .metric-pair {display:grid; grid-template-columns:repeat(2,minmax(0,1fr))}
+.metric-group {border:1px solid var(--line); background:white; border-radius:9px; overflow:hidden}
+.metric-group h3 {
+    display:flex; align-items:center; gap:10px; margin:0; padding:14px 18px;
+    font-size:15px; font-weight:600; color:var(--navy); border-bottom:1px solid var(--line);
+}
+.metric-group:nth-child(2) h3 span {background:#eaf7f5; color:#25857f}
+.metric-pair a {display:grid; align-content:space-between; gap:6px; padding:16px 18px; text-decoration:none}
+.metric-pair a + a {border-left:1px solid var(--line)}
+.metric-pair a:hover {background:#f8fafc}
+.metric-pair a:focus-visible {outline-offset:-3px}
+.metric-pair a > span {display:flex; align-items:center; justify-content:space-between; gap:4px; font-size:13px; color:var(--muted)}
+.metric-pair .ui-icon {width:14px; height:14px}
+.metric-pair strong {color:var(--navy); font-size:22px; line-height:1.3; font-variant-numeric:tabular-nums}
+.personal-actions {align-content:start}
+.personal-dashboard {align-items:start}
+.personal-dashboard .panel {min-width:0}
+.personal-dashboard .dashboard-calendar-panel > .panel-heading {flex-wrap:wrap}
+.hrm-app .dashboard-v2 .dashboard-panels.attendance-reference {margin:0; gap:var(--gutter)}
+.hrm-app .dashboard-v2 .attendance-reference .panel-heading h2 {font-weight:600; font-size:14px; color:var(--text)}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-chart-wrap {
+    display:flex; flex-direction:column; gap:8px; padding:6px 16px 14px;
+}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-trend {
+    display:flex; flex:1; flex-direction:column; gap:4px; min-height:0;
+}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-trend-plot {
+    display:grid; align-items:center; flex:1; margin:0;
+}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-trend-svg {min-height:160px}
+.hrm-app .dashboard-v2 .attendance-reference .trend-grid {stroke:#dee5ee; stroke-dasharray:4 5}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-bar {fill:var(--navy)}
+.hrm-app .dashboard-v2 .attendance-reference .trend-bar:is(:hover,:focus) .attendance-bar {fill:#329b96}
+.hrm-app .dashboard-v2 .attendance-reference .trend-legend-dot {background:var(--navy)}
+.hrm-app .dashboard-v2 .attendance-reference .trend-axis {fill:#6c7889; font-size:17px; font-weight:400}
+.hrm-app .dashboard-v2 .attendance-reference .trend-date-axis {font-size:15px}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-trend-caption,
+.hrm-app .dashboard-v2 .attendance-reference .trend-report-details > summary,
+.hrm-app .dashboard-v2 .attendance-reference .att-chart-link,
+.hrm-app .dashboard-v2 .attendance-reference .calendar-footer .text-link {font-size:12px}
+.hrm-app .dashboard-v2 .attendance-reference .ops-calendar-day.selected {background:var(--navy); box-shadow:none}
+.hrm-app .dashboard-v2 .attendance-reference .ops-calendar-detail {background:#f8fafc; border-color:var(--line); border-radius:7px; margin-top:8px; padding:8px 10px}
+.hrm-app .dashboard-v2 .attendance-reference .ops-calendar-detail .button {font-size:11px; border-radius:6px}
+.hrm-app .dashboard-v2 .attendance-reference .attendance-period-control .mt-select-button,
+.hrm-app .dashboard-v2 .attendance-reference .attendance-date-fields input {background-color:white; border-color:#ced4da; border-radius:6px; color:var(--text)}
+@media(min-width:1100px) {
+    .hrm-app .dashboard-v2 .dashboard-insights.attendance-reference, .personal-dashboard {
+        grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr);
+    }
+}
+@media(min-width:1100px) and (max-width:1339px) {
+    .hrm-app .dashboard-v2 .attendance-reference .attendance-team-panel > .panel-heading:has(.attendance-date-fields:not([hidden])) {
+        flex-direction:column; flex-basis:auto; align-items:flex-start; gap:6px;
+    }
+    .hrm-app .dashboard-v2 .attendance-reference .attendance-team-panel .panel-heading h2 {align-self:flex-start}
+    .hrm-app .dashboard-v2 .attendance-reference .attendance-period-filter {margin-left:0}
+}
+@media(min-width:1100px) and (max-height:960px) {
+    :root {--gutter:14px}
+    .hrm-app .main:has(> .dashboard-v2) {padding:16px 20px 24px}
+    .hrm-app .dashboard-v2 .pending-task-card {padding:8px 16px}
+    .dashboard-summary h2 {margin-bottom:8px}
+    .metric-group h3 {padding:9px 16px; font-size:14px}
+    .metric-pair a {padding:10px 16px; gap:3px}
+    .hrm-app .dashboard-v2 .attendance-reference > .panel {height:clamp(400px,calc(100dvh - 451px),458px)}
+}
+@media(min-width:1100px) and (max-height:820px) {
+    :root {--gutter:10px}
+    .hrm-app .main:has(> .dashboard-v2) {padding-top:12px}
+    .hrm-app .dashboard-v2 .pending-task-card {padding-block:5px}
+    .dashboard-summary h2 {position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden}
+    .metric-group h3 {padding:6px 14px; font-size:13px}
+    .metric-group h3 span {width:24px; height:24px}
+    .metric-group h3 .ui-icon {width:15px; height:15px}
+    .metric-pair a {padding:6px 14px; gap:2px}
+    .metric-pair a > span {font-size:12px}
+    .metric-pair strong {font-size:20px}
+    .hrm-app .dashboard-v2 .attendance-reference > .panel {height:370px}
+}
+@media(max-width:1099px) {
+    .hrm-app .dashboard-v2 .dashboard-insights.attendance-reference {grid-template-columns:minmax(0,1fr)}
+    .hrm-app .dashboard-v2 .attendance-reference > .attendance-team-panel {height:auto}
+    .hrm-app .dashboard-v2 .attendance-reference .attendance-trend-svg {min-height:0}
+    .hrm-app .dashboard-v2 .attendance-reference .attendance-chart-wrap {flex:auto}
+}
+@media(max-width:760px) {
+    .metric-groups {grid-template-columns:minmax(0,1fr)}
+    .metric-group h3 {padding:8px 12px; font-size:14px}
+    .metric-pair a {padding:10px 12px; gap:3px}
+    .metric-pair a > span {font-size:12px}
+    .metric-pair strong {font-size:20px}
+    .hrm-app .dashboard-v2 .attendance-reference .trend-axis {font-size:23px}
+    .hrm-app .dashboard-v2 .attendance-reference .trend-date-axis {font-size:20px}
+    .hrm-app .dashboard-v2 .attendance-reference .trend-empty-label {font-size:26px}
+    .hrm-app .dashboard-v2 .attendance-reference .trend-empty-hint {font-size:20px; transform:translateY(6px)}
+    .hrm-app .dashboard-v2 .attendance-reference .attendance-date-fields {max-width:100%; flex-wrap:wrap}
+    .hrm-app .dashboard-v2 .attendance-reference .dashboard-calendar-panel > .panel-heading {padding:10px 12px; gap:4px}
+    .hrm-app .dashboard-v2 .attendance-reference .ops-calendar-switch {margin-left:auto}
+}

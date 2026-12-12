@@ -7,6 +7,7 @@
     <title>Activate account · Metrotech HRM</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('assets/metrotech-favicon.svg') }}">
     <link rel="stylesheet" href="{{ asset('assets/hrm.css') }}?v=3">
+    <link rel="stylesheet" href="{{ asset('assets/ems.css') }}?v=1">
 </head>
 <body class="login-body">
 <main class="login-main">

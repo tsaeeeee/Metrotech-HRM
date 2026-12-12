@@ -1,6 +1,36 @@
 /* Shared form behavior. Native POST forms remain the submission source of truth. */
 (() => {
     'use strict';
+
+    const menus = document.querySelectorAll('.product-bar > details');
+    function dismissMenus(event) {
+        for (const menu of menus) {
+            if (menu.open && !menu.contains(event.target)) menu.open = false;
+        }
+    }
+    document.addEventListener('click', dismissMenus);
+    document.addEventListener('focusin', dismissMenus);
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || event.defaultPrevented) return;
+        for (const menu of menus) {
+            if (!menu.open) continue;
+            menu.open = false;
+            menu.querySelector('summary').focus();
+        }
+    });
+    document.querySelector('.staff-search')?.addEventListener('toggle', event => {
+        if (event.target.open) event.target.querySelector('input').focus();
+    });
+    for (const heading of document.querySelectorAll('button.nav-label')) {
+        heading.addEventListener('click', () => {
+            const collapse = heading.getAttribute('aria-expanded') === 'true';
+            heading.setAttribute('aria-expanded', String(!collapse));
+            for (let link = heading.nextElementSibling; link?.matches('.nav-link'); link = link.nextElementSibling) {
+                link.hidden = collapse;
+            }
+        });
+    }
+
     document.addEventListener('click', event => {
         const button = event.target.closest('[data-open-dialog]');
         const dialog = button && document.getElementById(button.dataset.openDialog);

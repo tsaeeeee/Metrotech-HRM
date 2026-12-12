@@ -11,29 +11,28 @@
 
 @if(session('success')) <div class="message success" role="status">{{ session('success') }}</div> @endif
 
-<form method="GET" action="{{ route('employees.index') }}" class="filter-bar employee-filters" role="search">
-    <div class="field">
-        <label for="q">Search Employee</label>
-        <input id="q" name="q" type="search" maxlength="120" value="{{ $search }}" placeholder="Name, number, or email">
-    </div>
-    <div class="field">
-        <label for="team">Team</label>
-        <div class="select-wrap">
-            <select id="team" name="team">
-                <option value="">All Teams</option>
-                @foreach($teams as $team)
-                    <option value="{{ $team->id }}" @selected($teamFilter === $team->id)>{{ $team->name }}</option>
-                @endforeach
-            </select>
+<div class="panel records-panel">
+    <form method="GET" action="{{ route('employees.index') }}" class="filter-bar employee-filters" role="search">
+        <div class="field">
+            <label for="q">Search Employee</label>
+            <input id="q" name="q" type="search" maxlength="120" value="{{ $search }}" placeholder="Name, number, or email">
         </div>
-    </div>
-    <div class="employee-filter-actions">
-    <button type="submit" class="button button-primary">Filter</button>
-    <a href="{{ route('employees.index') }}" class="button button-outline">Reset</a>
-    </div>
-</form>
-
-<div class="panel">
+        <div class="field">
+            <label for="team">Team</label>
+            <div class="select-wrap">
+                <select id="team" name="team">
+                    <option value="">All Teams</option>
+                    @foreach($teams as $team)
+                        <option value="{{ $team->id }}" @selected($teamFilter === $team->id)>{{ $team->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+        </div>
+        <div class="employee-filter-actions">
+        <button type="submit" class="button button-primary">Filter</button>
+        <a href="{{ route('employees.index') }}" class="button button-outline">Reset</a>
+        </div>
+    </form>
     <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table">
         <table class="module-table management-table">
             <thead><tr>
@@ -58,7 +57,7 @@
                     </td>
                     <td><span class="status {{ $employee->is_active ? 'status-ok' : '' }}">{{ $employee->is_active ? 'Active' : 'Inactive' }}</span></td>
                     @if($canManage)
-                        <td class="col-action"><a class="text-link" href="{{ route('employees.edit', $employee) }}">Edit</a></td>
+                        <td class="col-action"><a class="row-icon" href="{{ route('employees.edit', $employee) }}" title="Edit">@include('partials.icon',['name'=>'edit'])<span class="visually-hidden">Edit</span></a></td>
                     @endif
                 </tr>
             @empty

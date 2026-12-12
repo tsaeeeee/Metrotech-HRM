@@ -13,6 +13,7 @@ class FeedbackModalTest extends TestCase {
             $html=$response->getContent();
             $html=preg_replace_callback('~<link rel="stylesheet" href="[^"]*/assets/([^"?]+)(?:\?[^" ]*)?">~',fn ($m)=>'<style>'.file_get_contents(public_path('assets/'.$m[1])).'</style>',$html);
             $html=preg_replace_callback('~<script defer src="[^"]*/assets/([^"?]+)(?:\?[^" ]*)?"></script>~',fn ($m)=>'<script>'.file_get_contents(public_path('assets/'.$m[1])).'</script>',$html);
+            $html=str_replace(asset('assets/metrotech-logo.png'), 'data:image/png;base64,'.base64_encode(file_get_contents(public_path('assets/metrotech-logo.png'))), $html);
             file_put_contents($dir.'/modal-'.$name.'.html',$html);
         }
     }

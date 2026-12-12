@@ -1,6 +1,6 @@
 <section class="pending-task-card" aria-labelledby="my-tasks-title" data-pending-tasks="{{ $pendingTasks['total'] }}">
     <a class="pending-task-summary" href="{{ route($pendingTasks['route']) }}">
-        <span class="pending-task-icon" aria-hidden="true">@include('partials.icon', ['name'=>'shield'])</span>
+        <span class="pending-task-icon" aria-hidden="true">@include('partials.icon', ['name'=>'clipboard-check'])</span>
         <span class="pending-task-heading"><strong id="my-tasks-title">My Tasks</strong><span>{{ $pendingTasks['total'] ? 'Pending action' : 'You’re all caught up' }}</span></span>
         <strong class="pending-task-total">{{ number_format($pendingTasks['total']) }}</strong>
     </a>

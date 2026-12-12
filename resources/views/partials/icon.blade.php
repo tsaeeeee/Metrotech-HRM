@@ -1,6 +1,18 @@
 {{-- Consistent local SVG icon set. Names are internal static UI values, never user HTML. --}}
 <svg class="ui-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 @switch($name ?? 'grid')
+@case('chevron-down')
+<path d="m6 9 6 6 6-6"/>
+@break
+@case('chart')
+<path d="M3 3v18h18M8 16v-5m5 5V5m5 11V8"/>
+@break
+@case('arrow-up-right')
+<path d="M6 18 18 6M6 6h12v12"/>
+@break
+@case('team')
+<circle cx="12" cy="6" r="3"/><circle cx="5" cy="17" r="3"/><circle cx="19" cy="17" r="3"/><path d="M12 9v3H5v2m7-2h7v2"/>
+@break
 @case('edit')
 <path d="m16 3 5 5M4 20l5-1L21 7a2.1 2.1 0 0 0-5-5L4 14l-1 7Z"/>
 @break

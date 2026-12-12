@@ -31,19 +31,29 @@
         </div>
     </section>
 
+    @unless($isManagement)
+        <div class="personal-dashboard">
+        <div class="personal-actions">
+    @endunless
     @include('partials.pending-tasks')
 
     @if($isManagement)
-        <section aria-labelledby="snapshot-title">
-            <div class="section-heading">
-                <h2 id="snapshot-title">Overview</h2>
-            </div>
-            <div class="overview-grid">
-                @foreach(array_slice($overview, 0, 4) as $item)
-                    <a class="overview-card" href="{{ $item['url'] }}">
-                        <span class="kpi-heading"><span>{{ $item['title'] }}</span><span class="kpi-icon">@include('partials.icon', ['name' => $item['icon']])</span></span>
-                        <strong>{{ number_format($item['count']) }}</strong>
-                    </a>
+        <section class="dashboard-summary" aria-labelledby="snapshot-title">
+            <h2 id="snapshot-title">@include('partials.icon', ['name'=>'chart']) Overview</h2>
+            <div class="metric-groups">
+                @foreach([['People', 'users', [0, 2]], ['Operations', 'briefcase', [1, 3]]] as [$group, $icon, $indices])
+                    <section class="metric-group">
+                        <h3><span>@include('partials.icon', ['name'=>$icon])</span>{{ $group }}</h3>
+                        <div class="metric-pair">
+                            @foreach($indices as $index)
+                                @php $item = $overview[$index]; @endphp
+                                <a href="{{ $item['url'] }}">
+                                    <span>{{ $item['title'] }} @include('partials.icon', ['name'=>'arrow-up-right'])</span>
+                                    <strong>{{ number_format($item['count']) }}</strong>
+                                </a>
+                            @endforeach
+                        </div>
+                    </section>
                 @endforeach
             </div>
         </section>
@@ -56,7 +66,7 @@
         <div class="dashboard-panels dashboard-insights attendance-reference">
             <section class="panel attendance-team-panel" aria-labelledby="attendance-chart-title">
                 <div class="panel-heading">
-                    <h2 id="attendance-chart-title">Attendance Report</h2>
+                    <h2 id="attendance-chart-title">@include('partials.icon',['name'=>'chart']) Attendance Report</h2>
                     <form class="attendance-period-filter" data-date-filter action="{{ route($isHr ? 'dashboard.hr' : 'dashboard.executive') }}" method="GET">
                         <input type="hidden" name="month" value="{{ $month->format('Y-m') }}">
                         <div class="attendance-period-control">
@@ -104,7 +114,11 @@
             </div>
         </section>
     @endif
-    @unless($isManagement) @include('calendar.panel') @endunless
+    @unless($isManagement)
+        </div>
+        @include('calendar.panel')
+        </div>
+    @endunless
 </div>
 <script defer src="{{ asset('assets/calendar.js') }}?v=3"></script>
 @endsection

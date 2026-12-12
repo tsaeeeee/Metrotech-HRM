@@ -27,7 +27,7 @@
                     <td>{{ $team->active_memberships_count }}</td>
                     <td><span class="status {{ $team->is_active ? 'status-ok' : '' }}">{{ $team->is_active ? 'Active' : 'Inactive' }}</span></td>
                     @if($canManage)
-                        <td class="col-action"><a class="text-link" href="{{ route('teams.edit', $team) }}">Edit</a></td>
+                        <td class="col-action"><a class="row-icon" href="{{ route('teams.edit', $team) }}" title="Edit">@include('partials.icon',['name'=>'edit'])<span class="visually-hidden">Edit</span></a></td>
                     @endif
                 </tr>
             @empty
