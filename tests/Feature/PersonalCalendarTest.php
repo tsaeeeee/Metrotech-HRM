@@ -58,6 +58,75 @@ class PersonalCalendarTest extends TestCase
         $this->delete(route('calendar.notes.destroy',$note),['version'=>2])->assertRedirect();
         $this->assertSoftDeleted('calendar_notes',['id'=>$note->id]);
     }
+    public function test_calendar_fragments_are_private_and_do_not_build_the_dashboard(): void
+    {
+        $owner=$this->user(); $this->note($owner);
+        foreach (['employee','team_lead','hr_admin','executive'] as $role) {
+            $user=$this->user($role);
+            DB::enableQueryLog(); DB::flushQueryLog();
+            $response=$this->actingAs($user)->getJson(route('calendar.panel',[
+                'calendar_context'=>'dashboard','month'=>'2026-12','day'=>'2026-12-02',
+            ]))->assertOk()->assertJsonStructure(['html']);
+            $html=$response->json('html');
+            $this->assertStringNotContainsString('Private appointment',$html);
+            $this->assertStringNotContainsString('<html',$html);
+            $this->assertStringNotContainsString('attendance-trend',$html);
+            $this->assertStringContainsString('data-calendar-context="dashboard"',$html);
+            $queries=collect(DB::getQueryLog())->pluck('query')->join(' ');
+            $this->assertStringNotContainsString('payroll_entries',$queries);
+            $this->assertStringNotContainsString('leave_requests',$queries);
+            $this->assertStringContainsString('no-store',$response->headers->get('Cache-Control'));
+            DB::disableQueryLog();
+        }
+        $this->actingAs($owner)->getJson(route('calendar.panel',['month'=>'2026-12','day'=>'2026-12-02']))
+            ->assertOk()->assertSee('Private appointment');
+        $this->getJson(route('calendar.panel',['month'=>'2019-12']))->assertUnprocessable();
+        $this->getJson(route('calendar.panel',['month'=>'2026-13']))->assertUnprocessable();
+        $html=$this->getJson(route('calendar.panel',['month'=>'2026-12','day'=>'2027-01-01']))->assertOk()->json('html');
+        $this->assertStringContainsString('data-day="2026-12-01"',$html);
+    }
+
+    public function test_note_actions_return_updated_panel_and_stale_errors_as_json(): void
+    {
+        $user=$this->user('hr_admin'); $this->actingAs($user);
+        $context=['calendar_context'=>'dashboard','month'=>'2026-12','day'=>'2026-12-02',
+            'range'=>'custom','from'=>'2026-10-01','to'=>'2026-10-10'];
+        $this->postJson(route('calendar.notes.store'),$context+['note_date'=>'2026-12-02','title'=>'Inline note'])
+            ->assertOk()->assertJsonPath('message','Personal note saved.')->assertSee('Inline note');
+        $note=CalendarNote::sole();
+        $this->patchJson(route('calendar.notes.update',$note),$context+['note_date'=>'2027-01-04','title'=>'Moved note','version'=>1])
+            ->assertOk()->assertSee('January 2027')->assertSee('Moved note');
+        $this->patchJson(route('calendar.notes.update',$note),$context+['note_date'=>'2027-01-04','title'=>'Stale','version'=>1])
+            ->assertUnprocessable()->assertJsonValidationErrors('note');
+        $this->postJson(route('calendar.notes.store'),$context+['note_date'=>'2026-12-02','title'=>''])
+            ->assertUnprocessable()->assertJsonValidationErrors('title');
+        $this->deleteJson(route('calendar.notes.destroy',$note),$context+['version'=>1])
+            ->assertUnprocessable();
+        $this->deleteJson(route('calendar.notes.destroy',$note),$context+['version'=>2])
+            ->assertOk()->assertDontSee('Moved note');
+        $this->assertSoftDeleted('calendar_notes',['id'=>$note->id]);
+        $this->assertDatabaseCount('calendar_notes',1);
+    }
+
+    public function test_native_note_actions_return_to_the_origin_for_every_role(): void
+    {
+        foreach (['employee','team_lead','hr_admin','executive'] as $role) {
+            $user=$this->user($role); $this->actingAs($user);
+            $context=['calendar_context'=>'dashboard','month'=>'2026-12','day'=>'2026-12-02','range'=>'week'];
+            $target=route($user->dashboardRoute(),['month'=>'2026-12','day'=>'2026-12-02','range'=>'week']);
+            $this->post(route('calendar.notes.store'),$context+['note_date'=>'2026-12-02','title'=>'Dashboard note'])
+                ->assertRedirect($target);
+            $note=CalendarNote::where('user_id',$user->id)->sole();
+            $this->patch(route('calendar.notes.update',$note),$context+['note_date'=>'2026-12-02','title'=>'Edited','version'=>1])
+                ->assertRedirect($target);
+            $this->delete(route('calendar.notes.destroy',$note),$context+['version'=>2])->assertRedirect($target);
+        }
+        $this->post(route('calendar.notes.store'),['calendar_context'=>'calendar','note_date'=>'2026-12-02','title'=>'Calendar note'])
+            ->assertRedirect(route('calendar.index',['month'=>'2026-12','day'=>'2026-12-02']));
+        $this->postJson(route('calendar.notes.store'),['calendar_context'=>'https://example.invalid','note_date'=>'2026-12-02','title'=>'Invalid'])
+            ->assertUnprocessable();
+    }
+
     public function test_two_way_note_sync_is_idempotent_and_local_deletion_is_not_reimported(): void
     {
         $u=$this->user(); $c=$this->connection($u); $note=$this->note($u); $remote=[]; $this->google($remote);
@@ -142,6 +211,21 @@ class PersonalCalendarTest extends TestCase
         $dir=env('PAYROLL_PREVIEW_DIR'); if (!$dir) { $this->assertTrue(true); return; }
         if (!is_dir($dir)) mkdir($dir,0777,true);
         $user=$this->user('hr_admin'); $this->note($user);
+        $this->actingAs($user);
+        $context=['calendar_context'=>'dashboard','month'=>'2026-12','day'=>'2026-12-02',
+            'range'=>'custom','from'=>'2026-10-01','to'=>'2026-12-02'];
+        foreach (['december'=>$context,'january'=>array_replace($context,['month'=>'2027-01','day'=>'2027-01-01']),
+            'day'=>array_replace($context,['day'=>'2026-12-03'])] as $key=>$query) {
+            file_put_contents($dir.'/calendar-fragment-'.$key.'.json',
+                $this->getJson(route('calendar.panel',$query))->assertOk()->getContent());
+        }
+        $response=$this->postJson(route('calendar.notes.store'),$context+['title'=>'Inline created','content'=>'Browser note','note_date'=>'2026-12-02'])->assertOk();
+        file_put_contents($dir.'/calendar-fragment-created.json',$response->getContent());
+        $created=CalendarNote::where('title','Inline created')->sole();
+        $response=$this->patchJson(route('calendar.notes.update',$created),$context+['title'=>'Inline edited','note_date'=>'2026-12-02','version'=>1])->assertOk();
+        file_put_contents($dir.'/calendar-fragment-edited.json',$response->getContent());
+        $response=$this->deleteJson(route('calendar.notes.destroy',$created),$context+['version'=>2])->assertOk();
+        file_put_contents($dir.'/calendar-fragment-deleted.json',$response->getContent());
         foreach (['calendar-page'=>route('calendar.index',['month'=>'2026-12','day'=>'2026-12-02']),
             'calendar-bars'=>route('dashboard.hr',['range'=>'custom','from'=>'2026-10-01','to'=>'2026-12-02','month'=>'2026-12','day'=>'2026-12-02']),
             'calendar-passwords'=>route('access.passwords')] as $name=>$url) {

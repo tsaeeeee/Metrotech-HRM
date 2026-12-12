@@ -37,5 +37,5 @@
         <details><summary>Holiday source</summary><p>Holiday and joint leave markers are provided by <a href="https://github.com/ahrulsyamil/indonesian-holidays" target="_blank" rel="noopener noreferrer">Indonesian Holidays API</a>, which links its data to government decrees. Updated daily when available. These markers do not change shifts or leave balances.</p></details>
     </div></section>
 </div>
-<script defer src="{{ asset('assets/calendar.js') }}?v=2"></script>
+<script defer src="{{ asset('assets/calendar.js') }}?v=3"></script>
 @endsection

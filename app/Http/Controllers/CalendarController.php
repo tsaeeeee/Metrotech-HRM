@@ -22,9 +22,66 @@ class CalendarController extends Controller
         return response()->view('calendar.index',compact('month','selectedDate')+$calendar->month($request->user(),$month))
             ->header('Cache-Control','private, no-store');
     }
+    /** Return only this user's calendar, without dashboard charts/navigation queries. */
+    public function panel(Request $request)
+    {
+        $context = $this->context($request);
+        return response()->json(['html'=>$this->panelHtml($request,$context)])
+            ->header('Cache-Control','private, no-store');
+    }
+
+    private function context(Request $request): array
+    {
+        $context = $request->validate([
+            'calendar_context'=>['nullable','in:dashboard,calendar'],
+            'month'=>['nullable','date_format:Y-m'],
+            'day'=>['nullable','date_format:Y-m-d','after_or_equal:2020-01-01','before:2101-01-01'],
+            'range'=>['nullable','in:today,week,month,custom'],
+            'from'=>['required_if:range,custom','nullable','date_format:Y-m-d'],
+            'to'=>['required_if:range,custom','nullable','date_format:Y-m-d','after_or_equal:from'],
+        ]);
+        if (isset($context['month']) && ((int)substr($context['month'],0,4)<2020 || (int)substr($context['month'],0,4)>2100)) {
+            throw ValidationException::withMessages(['month'=>'Choose a month between 2020 and 2100.']);
+        }
+        if (($context['range'] ?? null)==='custom' && CarbonImmutable::parse($context['from'])->diffInDays(CarbonImmutable::parse($context['to']))>365) {
+            throw ValidationException::withMessages(['to'=>'Choose a range of at most 366 days.']);
+        }
+        return $context;
+    }
+
+    private function panelHtml(Request $request, array $context): string
+    {
+        $month = CarbonImmutable::createFromFormat('!Y-m',$context['month'] ?? now('Asia/Jakarta')->format('Y-m'),'Asia/Jakarta');
+        abort_if($month->year<2020 || $month->year>2100,422);
+        $selectedDate = $context['day'] ?? ($month->isCurrentMonth() ? now('Asia/Jakarta')->toDateString() : $month->toDateString());
+        if (substr($selectedDate,0,7)!==$month->format('Y-m')) $selectedDate=$month->toDateString();
+        $calendarContext = $context['calendar_context'] ?? 'calendar';
+        $calendarFilters = array_intersect_key($context,array_flip(['range','from','to']));
+        // Match existing visibility: organization counts are only on management dashboards.
+        $calendarDaily = $calendarContext==='dashboard' && in_array($request->user()->role,['hr_admin','executive'],true)
+            ? app(\App\Support\AttendanceDashboard::class)->calendarMonth($month) : [];
+        return view('calendar.panel',compact('month','selectedDate','calendarContext','calendarFilters','calendarDaily')
+            + app(CalendarView::class)->month($request->user(),$month))->render();
+    }
+
+    private function completed(Request $request, array $context, string $date, string $message)
+    {
+        $context['month']=substr($date,0,7);
+        $context['day']=$date;
+        if ($request->expectsJson()) {
+            return response()->json(['html'=>$this->panelHtml($request,$context),'message'=>$message])
+                ->header('Cache-Control','private, no-store');
+        }
+        $route = ($context['calendar_context'] ?? 'calendar')==='dashboard'
+            ? $request->user()->dashboardRoute() : 'calendar.index';
+        unset($context['calendar_context']);
+        return redirect()->route($route,$context)->with('success',$message);
+    }
+
     public function save(Request $request, ?CalendarNote $note = null)
     {
         if ($note) abort_unless($note->user_id===$request->user()->id,404);
+        $context=$this->context($request);
         $data=$request->validate(['note_date'=>['required','date_format:Y-m-d','after_or_equal:2020-01-01','before:2101-01-01'],
             'title'=>['required','string','max:160'],'content'=>['nullable','string','max:2000'],
             'version'=>[$note ? 'required' : 'nullable','integer','min:1']]);
@@ -38,11 +95,12 @@ class CalendarController extends Controller
                 'title'=>$data['title'],'content'=>$data['content'] ?? '','note_date'=>$data['note_date']]);
         });
         $this->queue($request,substr($data['note_date'],0,7));
-        return redirect()->route('calendar.index',['month'=>substr($data['note_date'],0,7),'day'=>$data['note_date']])->with('success','Personal note saved.');
+        return $this->completed($request,$context,$data['note_date'],'Personal note saved.');
     }
     public function destroy(Request $request, CalendarNote $note)
     {
         abort_unless($note->user_id===$request->user()->id,404);
+        $context=$this->context($request);
         $data=$request->validate(['version'=>['required','integer']]);
         Cache::lock('calendar:user:'.$request->user()->id,120)->block(3,function () use ($note,$data) {
             $note->refresh();
@@ -50,10 +108,11 @@ class CalendarController extends Controller
             $note->increment('version'); $note->delete();
         });
         $this->queue($request,$note->note_date->format('Y-m'));
-        return redirect()->route('calendar.index',['month'=>$note->note_date->format('Y-m')])->with('success','Note removed. Google deletion is queued if connected.');
+        return $this->completed($request,$context,$context['day'] ?? $note->note_date->toDateString(),'Note removed. Google deletion is queued if connected.');
     }
     public function resolve(Request $request, int $id)
     {
+        $context=$this->context($request);
         $data=$request->validate(['choice'=>['required','in:hrm,google'],'version'=>['required','integer']]);
         Cache::lock('calendar:user:'.$request->user()->id,120)->block(3,function () use ($request,$id,$data) {
             $note=CalendarNote::withTrashed()->where('user_id',$request->user()->id)->findOrFail($id);
@@ -72,7 +131,7 @@ class CalendarController extends Controller
             $note->conflict=false; $note->remote_copy=null; $note->version++; $note->save();
         });
         $this->queue($request,now('Asia/Jakarta')->format('Y-m'));
-        return redirect()->route('calendar.index')->with('success','Conflict resolved. Sync queued.');
+        return $this->completed($request,$context,$context['day'] ?? now('Asia/Jakarta')->toDateString(),'Conflict resolved. Sync queued.');
     }
     public function sync(Request $request)
     {

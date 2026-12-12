@@ -40,6 +40,7 @@ Route::post('/reset-password', [\App\Http\Controllers\PasswordResetController::c
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 Route::middleware(['auth', 'active.account'])->group(function (): void {
+    Route::get('/calendar/panel', [\App\Http\Controllers\CalendarController::class,'panel'])->name('calendar.panel');
     Route::get('/calendar', [\App\Http\Controllers\CalendarController::class,'index'])->name('calendar.index');
     Route::post('/calendar/notes', [\App\Http\Controllers\CalendarController::class,'save'])->middleware('throttle:30,1')->name('calendar.notes.store');
     Route::patch('/calendar/notes/{note}', [\App\Http\Controllers\CalendarController::class,'save'])->middleware('throttle:30,1')->name('calendar.notes.update');

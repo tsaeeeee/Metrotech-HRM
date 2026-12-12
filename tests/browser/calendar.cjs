@@ -145,6 +145,7 @@ const path = require('node:path');
             if (errors.length) throw new Error(errors.join('\n'));
             await page.close();
         }
+        await require('./calendar-interactions.cjs')(browser);
         console.log('Calendar notes, password dialogs, keyboard bars and responsive layouts passed.');
     } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

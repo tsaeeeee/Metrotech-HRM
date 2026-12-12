@@ -97,7 +97,7 @@
         </div>
     </dialog>
     @endunless
-    <script defer src="{{ asset('assets/app.js') }}?v=1"></script>
+    <script defer src="{{ asset('assets/app.js') }}?v=2"></script>
     <script defer src="{{ asset('assets/edit-dialog.js') }}?v=3"></script>
 </body>
 </html>

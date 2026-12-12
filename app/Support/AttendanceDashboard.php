@@ -69,6 +69,20 @@ final class AttendanceDashboard
             }
         }
 
+
+        return [
+            'chartRows' => array_values($rows),
+            'chartTotals' => $totals,
+            'attendanceTrend' => array_values($trend),
+            'calendarDaily' => $this->calendarMonth($month),
+            'calendarNotes' => DashboardNote::query()
+                ->whereBetween('note_date', [$month->startOfMonth()->toDateString(),$month->endOfMonth()->toDateString()])
+                ->get()->mapWithKeys(fn ($note) => [$note->note_date->toDateString() => $note->content])->all(),
+        ];
+    }
+    public function calendarMonth(CarbonImmutable $month): array
+    {
+        $now = CarbonImmutable::now('UTC');
         $daily = [];
         for ($day = $month->startOfMonth(); $day->lte($month->endOfMonth()); $day = $day->addDay()) {
             $daily[$day->toDateString()] = ['scheduled' => 0, 'completed' => 0, 'issues' => 0];
@@ -83,16 +97,9 @@ final class AttendanceDashboard
             ->groupBy('day')->get();
         foreach ($monthShifts as $group) $daily[$group->day]=['scheduled'=>(int)$group->scheduled,'completed'=>(int)$group->completed,'issues'=>(int)$group->issues];
 
-        return [
-            'chartRows' => array_values($rows),
-            'chartTotals' => $totals,
-            'attendanceTrend' => array_values($trend),
-            'calendarDaily' => $daily,
-            'calendarNotes' => DashboardNote::query()
-                ->whereBetween('note_date', [$month->startOfMonth()->toDateString(),$month->endOfMonth()->toDateString()])
-                ->get()->mapWithKeys(fn ($note) => [$note->note_date->toDateString() => $note->content])->all(),
-        ];
+        return $daily;
     }
+
 }
 
 

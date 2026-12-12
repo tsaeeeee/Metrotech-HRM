@@ -1,11 +1,12 @@
 /* Shared form behavior. Native POST forms remain the submission source of truth. */
 (() => {
     'use strict';
-    document.querySelectorAll('[data-open-dialog]').forEach(button => button.addEventListener('click', () => {
-        const dialog = document.getElementById(button.dataset.openDialog);
+    document.addEventListener('click', event => {
+        const button = event.target.closest('[data-open-dialog]');
+        const dialog = button && document.getElementById(button.dataset.openDialog);
         if (dialog && !dialog.open) dialog.showModal();
-    }));
-    document.querySelectorAll('[data-close-dialog]').forEach(button => button.addEventListener('click', () => button.closest('dialog')?.close()));
+        event.target.closest('[data-close-dialog]')?.closest('dialog')?.close();
+    });
     document.querySelectorAll('dialog[data-reopen="true"]').forEach(dialog => { if (!dialog.open) dialog.showModal(); });
     document.addEventListener('change' , event => {
         const control = event.target;
@@ -21,7 +22,7 @@
     }, true);
     document.addEventListener('submit', event => {
         const form = event.target;
-        if (!(form instanceof HTMLFormElement)) return;
+        if (!(form instanceof HTMLFormElement) || event.defaultPrevented) return;
         if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) {
             event.preventDefault(); return;
         }
