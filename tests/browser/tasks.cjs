@@ -95,7 +95,7 @@ const path = require('node:path');
                         });
                         for (const [label, option] of [['Task type', /^Leave/], ['Task view', /^Attendance Request/]]) {
                             await page.getByRole('button', {name:label,exact:true}).click();
-                            await page.getByRole('option', {name:option}).click();
+                            await page.getByRole('listbox', {name:label,exact:true}).getByRole('option', {name:option}).click();
                         }
                         const submitted = await page.evaluate(() => window.filters);
                         if (JSON.stringify(submitted) !== JSON.stringify([[taskPath,'tab=pending&kind=leave'],[taskPath,'tab=attendance']]))
