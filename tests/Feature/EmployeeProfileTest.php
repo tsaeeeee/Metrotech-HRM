@@ -122,6 +122,7 @@ class EmployeeProfileTest extends TestCase
         $this->assertSame(11, $leave->usage($leave->allowance($e,'2026-12-31'))['available']);
         $this->assertSame(12, $leave->usage($leave->allowance($e,'2027-01-01'))['available']);
         $this->get(route('leave.index',['balance_date'=>'2026-12-31']))->assertOk()->assertSee('<strong>11</strong>',false);
+        $this->travelTo(now('Asia/Jakarta')->setDate(2026,12,15));
         $this->actingAs($this->role('hr_admin'))->patch(route('employees.update',$e), [
             'employee_number'=>$e->employee_number,'full_name'=>$e->full_name,'work_email'=>$e->work_email,
             'position_id'=>$e->position_id,'team_id'=>$s['team']->id,'is_active'=>1,
