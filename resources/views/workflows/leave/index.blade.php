@@ -24,15 +24,15 @@
 @forelse($balances as $balance)
 @php
     $person = $balance['employee']; $allowance = $balance['allowance']; $usage = $balance['usage'];
-    $eligibleOn = $person->employment_started_on;
-    $ready = $eligibleOn && $eligibleOn->toDateString() <= $balanceDate && $allowance && (!$usage['unknown'] || $allowance->legacy_reviewed);
+    $eligibleOn = $person->annualLeaveStart();
+    $ready = $eligibleOn && $eligibleOn <= $balanceDate && $allowance && (!$usage['unknown'] || $allowance->legacy_reviewed);
     $edit = ['type'=>'annual','event_date'=>'','employee_id'=>$person->id,'version'=>$allowance?->version ?? 0,'period_from'=>$allowance?->period_from->toDateString() ?? '',
         'period_to'=>$allowance?->period_to->toDateString() ?? '', 'entitlement'=>$allowance?->entitlement ?? 12,'carryover'=>$allowance?->carryover ?? 0,
         'opening_used'=>$allowance?->opening_used ?? 0,'legacy_reviewed'=>$allowance?->legacy_reviewed ?? false,'advance_ref'=>$allowance?->advance_ref, 'evaluation_ref'=>$allowance?->evaluation_ref, 'carryover_ref'=>$allowance?->carryover_ref, 'reconcile_required'=>($usage['unknown'] ?? 0) > 0];
 @endphp
 <tr><td><div class="wf-person"><strong>{{ $person->full_name }}</strong><span class="row-secondary">NIK {{ $person->employee_number }}</span></div></td>
 <td><div class="wf-person">@if($allowance)<span>{{ $allowance->period_from->format('d M Y') }} – {{ $allowance->period_to->format('d M Y') }}</span>@else<span class="row-secondary">Not configured</span>@endif
-@if(!$eligibleOn)<span class="wf-warning">Employment date needed</span>@elseif($eligibleOn->toDateString() > $balanceDate)<span class="row-secondary">Eligible {{ $eligibleOn->format('d M Y') }}</span>@elseif($usage && $usage['unknown'] && !$allowance->legacy_reviewed)<span class="wf-warning">Reconcile earlier leave</span>@endif</div></td>
+@if(!$eligibleOn)<span class="wf-warning">Joining year or date needed</span>@elseif($eligibleOn > $balanceDate)<span class="row-secondary">Eligible {{ $person->employment_started_on?->format('d M Y') ?? $person->joining_year }}</span>@elseif($usage && $usage['unknown'] && !$allowance->legacy_reviewed)<span class="wf-warning">Reconcile earlier leave</span>@endif</div></td>
 <td>{{ $usage ? $usage['total'] : '—' }}@if($allowance?->carryover)<span class="row-secondary">incl. {{ $allowance->carryover }} carried</span>@endif</td>
 <td>{{ $usage ? $usage['used'] : '—' }}</td><td>{{ $usage ? $usage['pending'] : '—' }}</td><td><strong>{{ $ready ? $usage['available'] : '—' }}</strong></td>
 @if(auth()->user()->hasRole('hr_admin'))<td><button type="button" class="button button-outline" data-allowance="{{ json_encode($edit) }}">{{ $allowance ? 'Edit balance' : 'Set allowance' }}</button></td>@endif</tr>

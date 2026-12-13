@@ -6,7 +6,9 @@ use App\Models\Employee;
 use App\Models\Position;
 use App\Models\Team;
 use App\Models\TeamMembership;
+use App\Support\EmployeeProfile;
 use App\Support\MasterAudit;
+use Illuminate\Http\Response;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -49,9 +51,10 @@ class EmployeeController extends Controller
         return $this->formView(new Employee(['is_active' => true]), 'Add Employee');
     }
 
-    public function edit(Employee $employee): View
+    public function edit(Employee $employee): Response
     {
-        return $this->formView($employee->load('currentMembership'), 'Edit Employee');
+        return response($this->formView($employee->load('currentMembership'), 'Edit Employee'))
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function store(Request $request): RedirectResponse
@@ -78,7 +81,10 @@ class EmployeeController extends Controller
 
         DB::transaction(function () use ($employee, $data, $teamId): void {
             $locked = Employee::query()->lockForUpdate()->findOrFail($employee->id);
-            if (array_key_exists('employment_started_on',$data)) \App\Domain\Workflows\AllowanceManager::guardEmploymentDate($locked,$data['employment_started_on']);
+            $prospective = (clone $locked)->fill(array_intersect_key($data, [
+                'employment_started_on' => true, 'joining_year' => true,
+            ]));
+            \App\Domain\Workflows\AllowanceManager::guardEmploymentDate($locked, $prospective->annualLeaveStart());
             $before = $locked->getAttributes();
             $login = $locked->user()->lockForUpdate()->first();
             if ($login) {
@@ -102,7 +108,7 @@ class EmployeeController extends Controller
                 }
             }
             $locked->update($data);
-            if (!$login) app(\App\Domain\Access\ActivationInvitations::class)->provision($locked);
+            if (!$login && !$locked->activation_deferred) app(\App\Domain\Access\ActivationInvitations::class)->provision($locked);
             MasterAudit::record($locked, 'updated', $before);
             $this->setTeam($locked, $teamId);
         });
@@ -139,6 +145,8 @@ class EmployeeController extends Controller
         ]);
 
         $data = $request->validate([
+            ...EmployeeProfile::rules(),
+            'remove_ktp' => ['sometimes', 'boolean'],
             'employee_number' => [
                 'required', 'string', 'max:32', 'regex:/^[A-Z0-9_-]+$/',
                 Rule::unique('employees', 'employee_number')->ignore($employee?->id),
@@ -151,8 +159,31 @@ class EmployeeController extends Controller
             'position_id' => ['required', 'integer', Rule::exists('positions', 'id')],
             'team_id' => ['nullable', 'integer', Rule::exists('teams', 'id')],
             'is_active' => ['required', 'boolean'],
-            'employment_started_on'=>['nullable','date_format:Y-m-d','before_or_equal:today'],
+            'employment_started_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.now('Asia/Jakarta')->toDateString()],
+        ], [
+            'ktp_number.regex' => 'Enter exactly 16 digits for the KTP number.',
+            'phone_number.regex' => 'Enter 8–15 phone digits, optionally starting with +.',
+            'emergency_phone.regex' => 'Enter 8–15 emergency phone digits, optionally starting with +.',
         ]);
+
+        if ($request->boolean('remove_ktp')) {
+            if (isset($data['ktp_number'])) {
+                throw ValidationException::withMessages(['ktp_number' => 'Choose either replace or remove KTP.']);
+            }
+            $data['ktp_number'] = null;
+        } elseif (!isset($data['ktp_number'])) {
+            unset($data['ktp_number']); // Blank means keep the masked number.
+        }
+        unset($data['remove_ktp']);
+
+        $date = array_key_exists('employment_started_on', $data)
+            ? $data['employment_started_on'] : $employee?->employment_started_on?->toDateString();
+        if ($date) {
+            if (isset($data['joining_year']) && (int) $data['joining_year'] !== (int) substr($date, 0, 4)) {
+                throw ValidationException::withMessages(['joining_year' => 'Use the year of the start date or leave the year blank.']);
+            }
+            $data['joining_year'] = null; // The exact date already records the year.
+        }
 
         $position = Position::query()->with(['department','division'])->findOrFail($data['position_id']);
         $samePosition = $employee && (int) $employee->position_id === (int) $position->id;

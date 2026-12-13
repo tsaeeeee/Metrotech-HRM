@@ -339,3 +339,11 @@ body .field :is(input,textarea,select):focus-visible, .hrm-app .mt-select-button
     .hrm-app .account-panel td:nth-child(2) .row-secondary {display:inline; margin-left:8px}
     .hrm-app .account-panel .panel-heading {flex-wrap:wrap}
 }
+
+.employee-profile fieldset {border:0; padding:0; margin:0 0 16px; min-width:0}
+.employee-profile legend {width:100%; border-bottom:1px solid var(--line); padding:0 0 7px; margin-bottom:11px; color:var(--text); font-size:14px; font-weight:650}
+.employee-profile legend small {font-size:11px; color:var(--muted); font-weight:500; margin-left:6px}
+.employee-profile .field {min-width:0}
+.employee-profile .ktp-remove, .employee-access-note {display:flex; align-items:center; gap:7px}
+.employee-access-note {color:var(--muted); font-size:12px; gap:14px; flex-wrap:wrap}
+.employee-access-note .toggle-row {flex-shrink:0}

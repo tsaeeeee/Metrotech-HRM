@@ -10,7 +10,8 @@ final class AnnualLeave
     {
         $existing = LeaveAllowance::query()->where('employee_id', $employee->id)
             ->whereDate('period_from', '<=', $date)->whereDate('period_to', '>=', $date)->first();
-        if (!$employee->employment_started_on || $date < $employee->employment_started_on->toDateString()) return null;
+        $start = $employee->annualLeaveStart();
+        if (!$start || $date < $start) return null;
         if ($existing) return $existing;
         // A virtual baseline is read-only and never competes with a legacy non-calendar allowance.
         $day = CarbonImmutable::parse($date,'Asia/Jakarta');
@@ -63,9 +64,10 @@ final class AnnualLeave
     }
     public function check(Employee $employee, string $from, string $to, ?LeaveRequest $request = null): array
     {
-        if (!$employee->employment_started_on) WorkflowGuard::reject('HR must enter the employment start date before annual leave can be calculated.');
+        $start = $employee->annualLeaveStart();
+        if (!$start) WorkflowGuard::reject('HR must enter a joining year or start date before annual leave can be calculated.');
         $allowance = $this->allowance($employee,$from);
-        if ($from < $employee->employment_started_on->toDateString())
+        if ($from < $start)
             WorkflowGuard::reject('Leave cannot begin before the employment start date.');
         if (!$allowance || $allowance->period_to->toDateString() < $to) WorkflowGuard::reject('HR must set an allowance covering these dates. Split a request that crosses allowance periods.');
         if (!$request && config('company_policy.enabled') && $from < CarbonImmutable::today('Asia/Jakarta')->addDays(7)->toDateString())

@@ -4,7 +4,7 @@ const http=require('node:http');
 const assert=require('node:assert/strict');
 (async()=>{
  const server=http.createServer((req,res)=>{
-  const name=req.url==='/employees'?'employees':req.url.includes('/teams/')?'teams':req.url.includes('/worksites/')?'worksites':req.url.includes('/departments/create')?'departments':'host';
+  const name=req.url.includes('/employees/create')?'profile':req.url==='/employees'?'employees':req.url.includes('/teams/')?'teams':req.url.includes('/worksites/')?'worksites':req.url.includes('/departments/create')?'departments':'host';
   res.setHeader('Content-Type','text/html');res.end(fs.readFileSync(`storage/framework/testing/payroll-preview/modal-${name}.html`));
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -15,12 +15,19 @@ const assert=require('node:assert/strict');
    const page=await browser.newPage({viewport:{width,height}});
    await page.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());
    await page.goto(base);
-   for(const name of ['departments','teams','worksites']){
+   for(const name of ['departments','teams','worksites','employees']){
     await page.evaluate(({base,name})=>{const a=document.createElement('a');a.id='test-open';a.href=`${base}/management/${name}/create`;a.textContent=`Add ${name}`;document.querySelector('main').prepend(a);},{base,name});
     await page.locator('#test-open').click();
     const frame=page.frameLocator('#metrotech-edit-frame');
     await frame.locator('.form-actions button[type=submit]').waitFor();
     await page.waitForTimeout(150);
+    if(name==='employees'){
+     await frame.locator('#ktp_number').fill('0000000000000123');
+     await frame.locator('#phone_number').fill('080000000000');
+     assert(await frame.locator('body').evaluate(el=>el.scrollWidth<=innerWidth+1),'Employee form does not overflow horizontally');
+     await frame.locator('#employee_number').scrollIntoViewIfNeeded();
+     await page.screenshot({path:'storage/framework/testing/payroll-preview/employee-profile-'+width+'.png'});
+    }
     const dialog=await page.locator('#metrotech-edit-dialog').boundingBox();
     assert(dialog.y>=0 && dialog.y+dialog.height<=height+1,'Dialog fits viewport');
     const slack=await frame.locator('main').evaluate(el=>innerHeight-el.getBoundingClientRect().height);

@@ -42,7 +42,7 @@ final class AllowanceManager
     }
     public static function guardEmploymentDate(Employee $employee, ?string $date): void
     {
-        if ($date === $employee->employment_started_on?->toDateString()) return;
+        if ($date === $employee->annualLeaveStart()) return;
         $active = LeaveRequest::query()->where('employee_id',$employee->id)->where('type','annual')->whereIn('status',['pending','reviewed','approved']);
         if ($active->exists() && (!$date || (clone $active)->whereDate('date_from','<',CarbonImmutable::parse($date)->toDateString())->exists())) {
             WorkflowGuard::reject('This start date would invalidate recorded annual leave. Reconcile the leave records first.');

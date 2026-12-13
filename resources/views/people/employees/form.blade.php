@@ -9,7 +9,7 @@
     <a href="{{ route('employees.index') }}" class="back-link">@include('partials.icon', ['name' => 'arrow-left']) Employees</a>
     <h1>{{ $title }}</h1>
 </header>
-<section class="panel form-panel">
+<section class="panel form-panel employee-profile">
     @if($errors->any())
         <div class="message error" role="alert"><strong>Please check the form.</strong>
             <ul>@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>
@@ -19,6 +19,7 @@
     <form method="POST" action="{{ $editing ? route('employees.update', $employee) : route('employees.store') }}">
         @csrf
         @if($editing) @method('PATCH') @endif
+        <fieldset><legend>Employee details</legend>
         <div class="form-grid">
             <div class="field">
                 <label for="employee_number">Employee ID</label>
@@ -31,11 +32,19 @@
                 <input type="text" id="full_name" name="full_name" maxlength="120"
                        value="{{ old('full_name', $employee->full_name) }}" required>
             </div>
-            <div class="field field-full">
+            <div class="field">
                 <label for="work_email">Work Email</label>
                 <input type="email" id="work_email" name="work_email" maxlength="255"
                        value="{{ old('work_email', $employee->work_email) }}" autocomplete="off" required>
             </div>
+            <div class="field">
+                <label for="region">Region</label>
+                <input id="region" name="region" type="text" maxlength="100" value="{{ old('region', $employee->region) }}">
+            </div>
+        </div>
+        </fieldset>
+        <fieldset><legend>Employment</legend>
+        <div class="form-grid">
             <div class="field">
                 <label for="position_id">Division → Department → Position</label>
                 <div class="select-wrap">
@@ -68,21 +77,61 @@
                 <label for="employment_started_on">Employment start date</label>
                 <input type="date" id="employment_started_on" name="employment_started_on" max="{{ now('Asia/Jakarta')->toDateString() }}" value="{{ old('employment_started_on', $employee->employment_started_on?->toDateString()) }}">
             </div>
-            <div class="field field-full">
-                <label for="is_active">Status</label>
+            <div class="field">
+                <label for="joining_year">Joining year (if date unknown)</label>
+                <input id="joining_year" name="joining_year" type="number" inputmode="numeric" min="1900"
+                       max="{{ now('Asia/Jakarta')->year }}" value="{{ old('joining_year', $employee->joining_year) }}"
+                       placeholder="{{ $employee->employment_started_on?->year ?? 'YYYY' }}">
+            </div>
+        </div>
+        </fieldset>
+        <fieldset><legend>Contact &amp; identity <small>HR only</small></legend>
+        <div class="form-grid">
+            <div class="field">
+                <label for="phone_number">Phone number</label>
+                <input id="phone_number" name="phone_number" type="tel" autocomplete="off" maxlength="16"
+                       value="{{ old('phone_number', $employee->phone_number) }}">
+            </div>
+            <div class="field">
+                <label for="ktp_number">KTP number</label>
+                <input id="ktp_number" name="ktp_number" type="text" inputmode="numeric" maxlength="16"
+                       pattern="[0-9]{16}" autocomplete="off" placeholder="{{ $employee->ktp_number ? '•••• •••• •••• '.substr($employee->ktp_number, -4) : '16 digits' }}">
+                @if($employee->ktp_number)
+                    <label class="ktp-remove"><input type="checkbox" name="remove_ktp" value="1"> Remove saved KTP</label>
+                @endif
+                @if($errors->any())
+                    <span class="field-hint">To set a new KTP, re-enter all 16 digits.</span>
+                @endif
+            </div>
+            <div class="field">
+                <label for="emergency_contact">Emergency contact</label>
+                <input type="text" name="emergency_contact" id="emergency_contact" maxlength="120" autocomplete="off"
+                       placeholder="Name or relationship" value="{{ old('emergency_contact', $employee->emergency_contact) }}">
+            </div>
+            <div class="field">
+                <label for="emergency_phone">Emergency phone</label>
+                <input type="tel" name="emergency_phone" id="emergency_phone" maxlength="16" autocomplete="off"
+                       value="{{ old('emergency_phone', $employee->emergency_phone) }}">
+            </div>
+        </div>
+        </fieldset>
+        <div class="employee-access-note">
                 <div class="toggle-row">
                     <input name="is_active" type="hidden" value="0">
                     <input name="is_active" id="is_active" type="checkbox" value="1"
                            @checked((bool) old('is_active', $employee->is_active ?? true))>
                     <label for="is_active">Active</label>
                 </div>
-            </div>
+                @if($employee->activation_deferred && !$employee->user_id)
+                    <span>Imported profile. Create an account in User Access when ready.</span>
+                @elseif(!$employee->user_id)
+                    <span>Saving an active profile queues an activation email.</span>
+                @endif
         </div>
         <div class="form-actions">
             <a class="button button-outline" href="{{ route('employees.index') }}">Cancel</a>
             <button class="button button-primary" type="submit">{{ $editing ? 'Save Changes' : 'Add Employee' }}</button>
         </div>
     </form>
-    <p class="field-hint hint-section">Employee profiles do not automatically create login credentials or grant application roles.</p>
 </section>
 @endsection

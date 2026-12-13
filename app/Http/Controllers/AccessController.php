@@ -68,6 +68,7 @@ class AccessController extends Controller
             ]);
 
             $locked->user_id = $user->id;
+            $locked->activation_deferred = false;
             $locked->save();
 
             $this->assignLeadTeams($user, $data['teams'] ?? []);
