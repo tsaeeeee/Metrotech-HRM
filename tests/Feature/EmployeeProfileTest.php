@@ -115,7 +115,10 @@ class EmployeeProfileTest extends TestCase
         $this->assertNull($leave->allowance($e, '2025-12-31'));
         $this->assertSame(12, $leave->allowance($e, '2026-01-01')->entitlement);
         $this->shift($s, '2026-11-16');
-        $this->actingAs($s['user'])->post(route('leave.store'), $this->leavePayload($s))->assertSessionHasNoErrors();
+        $this->actingAs($s['user'])->post(route('leave.store'), $this->leavePayload($s, [
+            'type'=>'annual', 'date_to'=>'2026-11-16',
+        ]))->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertDatabaseHas('leave_requests', ['employee_id'=>$e->id,'type'=>'annual','status'=>'pending']);
         $this->assertSame(11, $leave->usage($leave->allowance($e,'2026-12-31'))['available']);
         $this->assertSame(12, $leave->usage($leave->allowance($e,'2027-01-01'))['available']);
         $this->get(route('leave.index',['balance_date'=>'2026-12-31']))->assertOk()->assertSee('<strong>11</strong>',false);

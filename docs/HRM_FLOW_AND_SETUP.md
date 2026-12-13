@@ -112,7 +112,7 @@ HR/TL dapat meminta rest-day work untuk anggota tim sesuai hak akses. Koreksi ja
 ### Annual leave dan allowance
 
 - Tanggal mulai bekerja diperlukan agar kelayakan dapat dihitung.
-- Pada implementasi saat ini, aplikasi menyediakan baseline 12 hari kerja sejak tanggal mulai bekerja, tanpa menunggu 12 bulan, untuk periode Januari–Desember. Saldo yang sudah disetel HR tetap dipertahankan. Pada mode aturan perusahaan, peningkatan menjadi 15 memerlukan reference evaluasi yang diisi HR.
+- Saldo standar 12 hari kerja diperbarui tiap 1 Januari tanpa prorata masa kerja. Jika HR hanya memiliki tahun masuk, gunakan Joining year. Sistem membatasi pengajuan ke tahun masuk dan setelahnya tanpa menyimpan tanggal fiktif. Jika tersedia, tanggal mulai kerja lengkap menjadi batas awal. Saldo yang sudah disetel HR tetap dipertahankan. Pada mode aturan perusahaan, peningkatan menjadi 15 memerlukan reference evaluasi yang diisi HR.
 - Pengajuan annual leave baru pada mode ini harus paling lambat 7 hari kalender sebelum mulai.
 - Saldo tersedia memperhitungkan cuti approved, saldo awal yang terpakai, dan pengajuan Pending/Reviewed yang sudah mencadangkan hari.
 - Roster tanggal yang dipilih harus lengkap: shift, OFF atau ONCALL. Kalender libur nasional tidak otomatis mengubah seluruh roster menjadi OFF.
@@ -202,3 +202,12 @@ Cakupan ini adalah **minimal satu orang per tim per tanggal**, bukan per jam/lok
 - Sistem tidak otomatis mengirim massal ke akun lama saat migration. HR dapat memakai Send New Activation Email untuk akun lama yang belum aktif.
 - Email permintaan dikirim ke leader tim; Executive menerima pemberitahuan monitoring. Keputusan diteruskan ke employee dan HR yang relevan. Notifikasi yang berdekatan digabung; penerima diperiksa ulang ketika worker mengirim.
 - Konfigurasi `WORKFLOW_EMAIL_ENABLED=true` mengaktifkan notifikasi request. Aktivasi akun memakai mailer gateway/SMTP yang sama dan tidak memerlukan flag Payroll. Tidak ada perubahan pada Apps Script EMS.
+
+## Impor profil tanpa aktivasi (HR)
+
+Masukkan tabel dari stdin ke `php artisan hrm:import-employees`. Format TSV atau Markdown dengan 10 kolom: nomor urut, ID karyawan, nama, jabatan, nomor KTP, tahun masuk, telepon, kontak darurat (nama atau relasi - nomor), email kerja, wilayah. Pertahankan angka sebagai teks agar nol di depan dan 16 digit KTP utuh.
+
+- Gunakan satu opsi `--map='Jabatan sumber=Divisi|Departemen|Posisi|Tim'` per jabatan. Biarkan bagian tim kosong setelah pemisah terakhir jika belum ada tim. Opsi `--create-positions` mengizinkan pembuatan posisi yang belum ada dalam departemen yang aktif.
+- `--expect=N` memeriksa jumlah baris. Tanpa `--apply` seluruh transaksi dibatalkan setelah validasi. Dengan `--apply` profil yang identik dilewati, konflik membatalkan seluruh batch. Periksa jumlah di hasil akhir.
+- Hanya HR/Admin yang dapat mengedit detail. Nomor KTP ditampilkan tersamar, kosongkan untuk mempertahankan atau gunakan opsi hapus. KTP dan kontak terenkripsi dengan kunci aplikasi. Sertakan kunci dalam rencana pemulihan terpisah dari cadangan basis data.
+- Mengedit profil hasil impor tidak mengirim undangan. Setelah data dan peran diperiksa, buka **User Access** untuk membuat akun dan mengirim tautan. Jabatan tidak menentukan peran aplikasi. Penambahan employee aktif langsung dari web tetap mengantrekan email.
