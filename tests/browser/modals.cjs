@@ -4,7 +4,7 @@ const http=require('node:http');
 const assert=require('node:assert/strict');
 (async()=>{
  const server=http.createServer((req,res)=>{
-  const name=req.url.includes('/employees/create')?'profile':req.url==='/employees'?'employees':req.url.includes('/teams/')?'teams':req.url.includes('/worksites/')?'worksites':req.url.includes('/departments/create')?'departments':'host';
+  const name=req.url==='/edit-profile'?'edit-profile':req.url.includes('/employees/create')?'profile':req.url==='/employees'?'employees':req.url.includes('/teams/')?'teams':req.url.includes('/worksites/')?'worksites':req.url.includes('/departments/create')?'departments':'host';
   res.setHeader('Content-Type','text/html');res.end(fs.readFileSync(`storage/framework/testing/payroll-preview/modal-${name}.html`));
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -40,6 +40,12 @@ const assert=require('node:assert/strict');
     await page.getByRole('button',{name:'Close form',exact:true}).click();
     await page.locator('#test-open').evaluate(el=>el.remove());
    }
+   await page.goto(base+'/edit-profile');
+   const remove=page.getByRole('checkbox',{name:'Remove saved KTP'});
+   const size=await remove.boundingBox();
+   assert(size.width<=18 && size.height<=18,'Saved KTP checkbox fits the label');
+   if(width>=760) assert(Math.abs((await page.locator('#phone_number').boundingBox()).y-(await page.locator('#ktp_number').boundingBox()).y)<1,'Phone and KTP inputs align');
+   await page.locator('fieldset').filter({has:remove}).screenshot({path:'storage/framework/testing/payroll-preview/ktp-'+width+'.png'});
    await page.goto(base+'/employees');
    const controls=page.locator('.employee-filters');
    const boxes=await Promise.all([controls.locator('input[type=search]'),controls.locator('.mt-select-button'),controls.getByRole('button',{name:'Filter',exact:true}),controls.getByRole('link',{name:'Reset',exact:true})].map(el=>el.boundingBox()));

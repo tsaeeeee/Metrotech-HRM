@@ -93,12 +93,14 @@
                        value="{{ old('phone_number', $employee->phone_number) }}">
             </div>
             <div class="field">
-                <label for="ktp_number">KTP number</label>
+                <div class="ktp-heading">
+                    <label for="ktp_number">KTP number</label>
+                    @if($employee->ktp_number)
+                        <label class="ktp-remove"><input type="checkbox" name="remove_ktp" value="1"> Remove saved KTP</label>
+                    @endif
+                </div>
                 <input id="ktp_number" name="ktp_number" type="text" inputmode="numeric" maxlength="16"
                        pattern="[0-9]{16}" autocomplete="off" placeholder="{{ $employee->ktp_number ? '•••• •••• •••• '.substr($employee->ktp_number, -4) : '16 digits' }}">
-                @if($employee->ktp_number)
-                    <label class="ktp-remove"><input type="checkbox" name="remove_ktp" value="1"> Remove saved KTP</label>
-                @endif
                 @if($errors->any())
                     <span class="field-hint">To set a new KTP, re-enter all 16 digits.</span>
                 @endif
