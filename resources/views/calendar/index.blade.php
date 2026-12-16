@@ -49,5 +49,5 @@
         @endif
     </div></section>
 </div>
-<script defer src="{{ asset('assets/calendar.js') }}?v=3"></script>
+<script defer src="{{ asset('assets/calendar.js') }}?v=4"></script>
 @endsection
