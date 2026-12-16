@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Domain\Calendar\BirthdayPreview;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\Position;
@@ -22,12 +21,7 @@ class DashboardController extends Controller
 {
     public function index(Request $request): RedirectResponse
     {
-        // Keep the opt-in self-preview query only; role middleware still decides
-        // which dashboard the signed-in user may visit.
-        return redirect()->route(
-            $request->user()->dashboardRoute(),
-            $request->boolean('birthday_preview') ? ['birthday_preview'=>1] : []
-        );
+        return redirect()->route($request->user()->dashboardRoute());
     }
 
     public function executive(Request $request, AttendanceDashboard $stats): View
@@ -117,17 +111,12 @@ class DashboardController extends Controller
         }
 
         $personalCalendar = app(\App\Domain\Calendar\CalendarView::class)->month($request->user(), $month);
-        $birthdayPreview = BirthdayPreview::enabled($request);
-        if ($birthdayPreview) {
-            $personalCalendar = BirthdayPreview::calendar($personalCalendar, $month, $todayDate);
-        }
-        // Preview intentionally replays only for the currently signed-in HR viewer
-        // and must not consume the real once-per-day birthday animation cache.
-        $playBirthday = $birthdayPreview || ($personalCalendar['birthdayToday'] && $request->isMethod('GET')
+        // Only genuine birthdays can trigger the once-per-day celebration.
+        $playBirthday = $personalCalendar['birthdayToday'] && $request->isMethod('GET')
             && !$request->prefetch() && !$request->boolean('modal')
-            && Cache::add('birthday:'.$request->user()->id.':'.$today, true, $todayDate->addDay()));
+            && Cache::add('birthday:'.$request->user()->id.':'.$today, true, $todayDate->addDay());
         return view('dashboard', compact(
-            'todayDate', 'playBirthday', 'birthdayPreview',
+            'todayDate', 'playBirthday',
             'role', 'title', 'overview', 'todayShiftCount', 'chartRows', 'chartTotals',
             'calendarDaily', 'calendarNotes', 'period', 'month', 'selectedDate', 'attendanceTrend', 'chartFrom', 'chartTo'
         ) + $personalCalendar);
