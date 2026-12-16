@@ -35,17 +35,6 @@
     12%, 58% { opacity: .9; }
     100% { opacity: 0; transform: translate(-14px,192px) rotate(270deg); }
 }
-.birthday-preview-note {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: 10px 14px; border: 1px solid #bdd5f4; border-radius: 9px;
-    background: #f0f6ff; color: #244a76; font-size: 12px;
-}
-.birthday-preview-actions { display: inline-flex; gap: 14px; flex-shrink: 0; }
-.birthday-preview-actions .text-link { white-space: nowrap; font-size: 12px; }
-@media (max-width: 640px) {
-    .birthday-preview-note { flex-direction: column; align-items: flex-start; }
-    .birthday-preview-actions { flex-wrap: wrap; }
-}
 .birthday-notice, .hrm-app .dashboard-calendar-panel .birthday-agenda {
     display: flex; align-items: center; gap: 10px; padding: 10px 14px;
     border: 1px solid #e1e4fa; border-radius: 9px; background: #f5f6ff;
