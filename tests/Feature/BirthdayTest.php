@@ -58,83 +58,40 @@ class BirthdayTest extends TestCase
         }
     }
 
-    public function test_hr_admin_can_preview_own_birthday_without_changing_employee_or_notification_data(): void
+    public function test_preview_query_is_ignored_and_genuine_birthdays_still_work(): void
     {
-        $hr = $this->role('hr_admin');
-        $this->actingAs($hr);
+        $user = $this->role('hr_admin');
+        $this->actingAs($user);
 
-        $preview = $this->get(route('dashboard.hr', ['birthday_preview'=>1]))->assertOk()
-            ->assertSeeText('Happy birthday')
-            ->assertSee('birthday-flight')
-            ->assertSee('birthday-hero')
-            ->assertSeeText('Birthday preview')
-            ->assertSee('birthday-dot')
-            ->assertSeeText('Preview calendar')
-            ->assertSeeText('Exit preview');
-        $this->assertDatabaseCount('calendar_notes', 0);
-        $this->assertDatabaseCount('workflow_mail', 0);
-        $this->assertDatabaseCount('employees', 0);
-        $this->assertFalse(\Illuminate\Support\Facades\Cache::has('birthday:'.$hr->id.':2026-12-16'));
-
-        // A preview can be replayed, but must not consume the real once-per-day cache.
-        $this->get(route('dashboard.hr', ['birthday_preview'=>1]))->assertOk()->assertSee('birthday-flight');
-        $this->get(route('dashboard.hr'))->assertOk()
-            ->assertDontSee('birthday-hero')
+        $this->get(route('dashboard', ['birthday_preview'=>1]))
+            ->assertRedirect(route('dashboard.hr'));
+        $this->get(route('dashboard.hr', ['birthday_preview'=>1]))
+            ->assertOk()
             ->assertDontSeeText('Birthday preview')
-            ->assertDontSee('birthday-flight');
+            ->assertDontSee('birthday-flight')
+            ->assertDontSee('birthday-hero');
+        $this->get(route('calendar.index', ['birthday_preview'=>1]))
+            ->assertOk()
+            ->assertDontSeeText('Birthday preview')
+            ->assertDontSee('birthday-dot');
+        $this->getJson(route('calendar.panel', ['birthday_preview'=>1]))
+            ->assertOk()
+            ->assertDontSee('birthday-dot');
 
-        $this->get(route('calendar.index', ['birthday_preview'=>1]))->assertOk()
-            ->assertSeeText('Birthday preview')->assertSee('birthday-dot')
-            ->assertSeeText('Birthday')->assertSeeText('You');
-        $this->getJson(route('calendar.panel', ['month'=>'2026-12', 'day'=>'2026-12-16',
-            'calendar_context'=>'calendar', 'birthday_preview'=>1]))
-            ->assertOk()->assertSee('birthday-dot')->assertSee('Birthday');
+        $this->assertDatabaseCount('calendar_notes',0);
+        $this->assertDatabaseCount('workflow_mail',0);
+        $this->assertFalse(\Illuminate\Support\Facades\Cache::has(
+            'birthday:'.$user->id.':2026-12-16'
+        ));
 
-        // Navigating to a different month does not fabricate a birthday there.
-        $this->get(route('calendar.index', ['month'=>'2027-01', 'birthday_preview'=>1]))
-            ->assertOk()->assertDontSee('birthday-dot');
-        $this->get(route('calendar.index'))->assertOk()
-            ->assertDontSeeText('Birthday preview')->assertDontSee('birthday-dot');
-    }
-
-    public function test_birthday_preview_follows_each_users_own_dashboard_without_granting_hr_access(): void
-    {
-        $employee = $this->person();
-        $actors = [
-            $employee['user'],
-            $this->role('team_lead'),
-            $this->role('executive'),
-            $this->role('hr_admin'),
-        ];
-        $this->assertDatabaseCount('workflow_mail', 0);
-
-        foreach ($actors as $user) {
-            $this->actingAs($user);
-
-            // /dashboard is safe for every role: never assume the user has HR access.
-            $this->get(route('dashboard', ['birthday_preview'=>1]))
-                ->assertRedirect(route($user->dashboardRoute(), ['birthday_preview'=>1]));
-            $this->get(route($user->dashboardRoute(), ['birthday_preview'=>1]))
-                ->assertOk()->assertSee('birthday-hero')
-                ->assertSee('birthday-flight')->assertSeeText('Birthday preview')
-                ->assertSeeText('Exit preview');
-            $this->get(route('calendar.index', ['birthday_preview'=>1]))
-                ->assertOk()->assertSeeText('Birthday preview')->assertSee('birthday-dot');
-            $this->getJson(route('calendar.panel', ['birthday_preview'=>1]))
-                ->assertOk()->assertSee('birthday-dot');
-            $this->assertFalse(\Illuminate\Support\Facades\Cache::has(
-                'birthday:'.$user->id.':2026-12-16'
-            ));
-
-            // A bare dashboard URL exits preview. Ordinary HR role ACL remains intact.
-            $this->get(route($user->dashboardRoute()))->assertOk()
-                ->assertDontSeeText('Birthday preview')->assertDontSee('birthday-flight');
-            if ($user->role !== 'hr_admin') {
-                $this->get(route('dashboard.hr', ['birthday_preview'=>1]))->assertForbidden();
-            }
-        }
-        $this->assertDatabaseCount('workflow_mail', 0);
-        $this->assertDatabaseCount('calendar_notes', 0);
+        $person = $this->person();
+        $person['employee']->update(['ktp_number'=>'0000001612950001']);
+        $this->actingAs($person['user'])
+            ->get(route('dashboard.employee',['birthday_preview'=>1]))
+            ->assertOk()
+            ->assertSee('birthday-hero')
+            ->assertSee('birthday-flight')
+            ->assertDontSeeText('Birthday preview');
     }
 
     public function test_visibility_is_per_employee_and_not_a_google_note(): void
