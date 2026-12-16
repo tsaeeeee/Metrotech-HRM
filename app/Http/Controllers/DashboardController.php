@@ -22,7 +22,12 @@ class DashboardController extends Controller
 {
     public function index(Request $request): RedirectResponse
     {
-        return redirect()->route($request->user()->dashboardRoute());
+        // Keep the opt-in self-preview query only; role middleware still decides
+        // which dashboard the signed-in user may visit.
+        return redirect()->route(
+            $request->user()->dashboardRoute(),
+            $request->boolean('birthday_preview') ? ['birthday_preview'=>1] : []
+        );
     }
 
     public function executive(Request $request, AttendanceDashboard $stats): View
