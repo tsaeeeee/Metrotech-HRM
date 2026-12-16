@@ -3,6 +3,7 @@
     $compactDashboardCalendar = $calendarContext === 'dashboard';
     $calendarRoute = $compactDashboardCalendar ? auth()->user()->dashboardRoute() : 'calendar.index';
     $calendarFilters = $calendarFilters ?? request()->only(['range','from','to']);
+    if ($birthdayPreview ?? false) $calendarFilters['birthday_preview'] = '1';
     $dayNotes = $personalNotes->get($selectedDate, collect());
     $dayHolidays = $holidays->get($selectedDate, collect());
     $dayBirthdays = $birthdays[$selectedDate] ?? [];
