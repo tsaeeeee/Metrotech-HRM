@@ -1,7 +1,7 @@
 <?php
 namespace App\Http\Controllers;
 
-use App\Domain\Calendar\{BirthdayPreview, CalendarView};
+use App\Domain\Calendar\CalendarView;
 use App\Jobs\SyncGoogleCalendar;
 use App\Models\{CalendarConnection, CalendarNote};
 use Carbon\CarbonImmutable;
@@ -19,12 +19,7 @@ class CalendarController extends Controller
         abort_if($month->year<2020 || $month->year>2100,422);
         $selectedDate=$data['day'] ?? ($month->isCurrentMonth() ? now('Asia/Jakarta')->toDateString() : $month->toDateString());
         if (substr($selectedDate,0,7)!==$month->format('Y-m')) $selectedDate=$month->toDateString();
-        $birthdayPreview = BirthdayPreview::enabled($request);
-        $calendarData = $calendar->month($request->user(), $month);
-        if ($birthdayPreview) {
-            $calendarData = BirthdayPreview::calendar($calendarData, $month, CarbonImmutable::today('Asia/Jakarta'));
-        }
-        return response()->view('calendar.index',compact('month','selectedDate','birthdayPreview')+$calendarData)
+        return response()->view('calendar.index',compact('month','selectedDate')+$calendar->month($request->user(),$month))
             ->header('Cache-Control','private, no-store');
     }
     public function birthday(Request $request)
@@ -49,7 +44,6 @@ class CalendarController extends Controller
     {
         $context = $request->validate([
             'calendar_context'=>['nullable','in:dashboard,calendar'],
-            'birthday_preview'=>['nullable','in:1'],
             'month'=>['nullable','date_format:Y-m'],
             'day'=>['nullable','date_format:Y-m-d','after_or_equal:2020-01-01','before:2101-01-01'],
             'range'=>['nullable','in:today,week,month,custom'],
@@ -76,13 +70,8 @@ class CalendarController extends Controller
         // Match existing visibility: organization counts are only on management dashboards.
         $calendarDaily = $calendarContext==='dashboard' && in_array($request->user()->role,['hr_admin','executive'],true)
             ? app(\App\Support\AttendanceDashboard::class)->calendarMonth($month) : [];
-        $birthdayPreview = BirthdayPreview::enabled($request);
-        $calendarData = app(CalendarView::class)->month($request->user(),$month);
-        if ($birthdayPreview) {
-            $calendarData = BirthdayPreview::calendar($calendarData, $month, CarbonImmutable::today('Asia/Jakarta'));
-        }
-        return view('calendar.panel',compact('month','selectedDate','calendarContext','calendarFilters','calendarDaily','birthdayPreview')
-            + $calendarData)->render();
+        return view('calendar.panel',compact('month','selectedDate','calendarContext','calendarFilters','calendarDaily')
+            + app(CalendarView::class)->month($request->user(),$month))->render();
     }
 
     private function completed(Request $request, array $context, string $date, string $message)
