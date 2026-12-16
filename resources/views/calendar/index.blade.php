@@ -6,7 +6,7 @@
     <aside class="birthday-preview-note" role="status">
         <span><strong>Birthday preview</strong> · The birthday marker for today is simulated only in your session. No employee record or colleague notification is changed.</span>
         <span class="birthday-preview-actions">
-            <a class="text-link" href="{{ route('dashboard.hr', ['birthday_preview'=>1]) }}">Preview banner</a>
+            <a class="text-link" href="{{ route('dashboard', ['birthday_preview'=>1]) }}">Preview banner</a>
             <a class="text-link" href="{{ route('calendar.index') }}">Exit preview</a>
         </span>
     </aside>
