@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="{{ asset('assets/metrotech-date.css') }}?v=1">
     <link rel="stylesheet" href="{{ asset('assets/ems.css') }}?v=4">
     @if(isset($birthdays))
-        <link rel="stylesheet" href="{{ asset('assets/birthdays.css') }}?v=1">
+        <link rel="stylesheet" href="{{ asset('assets/birthdays.css') }}?v=2">
     @endif
 </head>
 <body class="hrm-app {{ request()->boolean('modal') ? 'embedded-form-view' : '' }}">
