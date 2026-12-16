@@ -58,7 +58,7 @@ document.querySelectorAll('[data-date-filter]').forEach(form => {
         function panelUrl(link) {
             const target = new URL(panel.dataset.calendarEndpoint, location.href);
             const source = new URL(link || panel.querySelector('[data-calendar-day][aria-current]')?.href || location.href);
-            for (const key of ['month','day','range','from','to']) {
+            for (const key of ['month','day','range','from','to','birthday_preview']) {
                 if (source.searchParams.has(key)) target.searchParams.set(key, source.searchParams.get(key));
             }
             target.searchParams.set('calendar_context', panel.dataset.calendarContext);
