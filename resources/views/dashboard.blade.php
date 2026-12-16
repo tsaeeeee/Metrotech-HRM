@@ -44,7 +44,7 @@
             <span><strong>Birthday preview</strong> · Only your signed-in account sees this simulation. No NIK, employee records or colleague notifications are changed.</span>
             <span class="birthday-preview-actions">
                 <a class="text-link" href="{{ route('calendar.index', ['month'=>$todayDate->format('Y-m'), 'day'=>$todayDate->toDateString(), 'birthday_preview'=>1]) }}">Preview calendar</a>
-                <a class="text-link" href="{{ route('dashboard.hr') }}">Exit preview</a>
+                <a class="text-link" href="{{ route('dashboard') }}">Exit preview</a>
             </span>
         </aside>
     @endif
