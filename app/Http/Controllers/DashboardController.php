@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Calendar\BirthdayPreview;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\Position;
@@ -111,11 +112,17 @@ class DashboardController extends Controller
         }
 
         $personalCalendar = app(\App\Domain\Calendar\CalendarView::class)->month($request->user(), $month);
-        $playBirthday = $personalCalendar['birthdayToday'] && $request->isMethod('GET')
+        $birthdayPreview = BirthdayPreview::enabled($request);
+        if ($birthdayPreview) {
+            $personalCalendar = BirthdayPreview::calendar($personalCalendar, $month, $todayDate);
+        }
+        // Preview intentionally replays only for the currently signed-in HR viewer
+        // and must not consume the real once-per-day birthday animation cache.
+        $playBirthday = $birthdayPreview || ($personalCalendar['birthdayToday'] && $request->isMethod('GET')
             && !$request->prefetch() && !$request->boolean('modal')
-            && Cache::add('birthday:'.$request->user()->id.':'.$today, true, $todayDate->addDay());
+            && Cache::add('birthday:'.$request->user()->id.':'.$today, true, $todayDate->addDay()));
         return view('dashboard', compact(
-            'todayDate', 'playBirthday',
+            'todayDate', 'playBirthday', 'birthdayPreview',
             'role', 'title', 'overview', 'todayShiftCount', 'chartRows', 'chartTotals',
             'calendarDaily', 'calendarNotes', 'period', 'month', 'selectedDate', 'attendanceTrend', 'chartFrom', 'chartTo'
         ) + $personalCalendar);
