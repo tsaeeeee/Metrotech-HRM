@@ -2,6 +2,15 @@
 @section('content')
 @if(session('success'))<div class="message success" role="status">{{ session('success') }}</div>@endif
 @if($errors->any())<div class="message error" role="alert">{{ $errors->first() }}</div>@endif
+@if($birthdayPreview ?? false)
+    <aside class="birthday-preview-note" role="status">
+        <span><strong>Birthday preview</strong> · The birthday marker for today is simulated only in your session. No employee record or colleague notification is changed.</span>
+        <span class="birthday-preview-actions">
+            <a class="text-link" href="{{ route('dashboard.hr', ['birthday_preview'=>1]) }}">Preview banner</a>
+            <a class="text-link" href="{{ route('calendar.index') }}">Exit preview</a>
+        </span>
+    </aside>
+@endif
 <div class="calendar-page">
     @include('calendar.panel')
     <section class="panel calendar-settings"><div class="panel-heading"><h2>Google Calendar</h2></div><div class="calendar-content">
