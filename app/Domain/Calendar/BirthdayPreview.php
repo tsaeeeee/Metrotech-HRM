@@ -2,7 +2,6 @@
 
 namespace App\Domain\Calendar;
 
-use App\Support\Roles;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
@@ -15,7 +14,7 @@ final class BirthdayPreview
     public static function enabled(Request $request): bool
     {
         return $request->isMethod('GET')
-            && $request->user()?->role === Roles::HR_ADMIN
+            && $request->user()?->is_active === true
             && $request->boolean('birthday_preview')
             && !$request->prefetch();
     }
