@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Calendar\Birthdays;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -11,7 +12,16 @@ class Employee extends Model
 {
     public const CONTACT_FIELDS = ['ktp_number', 'phone_number', 'emergency_contact', 'emergency_phone'];
 
-    protected $hidden = [...self::CONTACT_FIELDS, 'region', 'joining_year', 'activation_deferred'];
+    protected $hidden = [...self::CONTACT_FIELDS, 'region', 'joining_year', 'activation_deferred', 'birthday_token', 'share_birthday'];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Employee $employee) {
+            if ($employee->isDirty('ktp_number')) {
+                $employee->birthday_token = Birthdays::token($employee->ktp_number);
+            }
+        });
+    }
 
     protected $fillable = [
         'employee_number', 'full_name', 'work_email', 'position_id', 'is_active', 'employment_started_on',
@@ -22,6 +32,7 @@ class Employee extends Model
     {
         return [
             'is_active' => 'boolean',
+            'share_birthday' => 'boolean',
             'employment_started_on' => 'immutable_date',
             'joining_year' => 'integer',
             'activation_deferred' => 'boolean',

@@ -8,10 +8,10 @@
     $displayName = trim(explode(' ', trim(auth()->user()->name))[0] ?? '') ?: 'there';
 @endphp
 <div class="dashboard-v2">
-    <section class="hero-card" aria-label="Welcome and organization summary">
+    <section class="hero-card{{ $birthdayToday ? ' birthday-hero' : '' }}" aria-label="Welcome and organization summary">
         <div class="hero-copy">
             <time class="hero-overline" datetime="{{ now('Asia/Jakarta')->toDateString() }}">{{ strtoupper(now('Asia/Jakarta')->format('l, d F Y')) }}</time>
-            <h1>{{ $greeting }}, {{ $displayName }} <span class="hero-wave" aria-hidden="true">✦</span></h1>
+            <h1>{{ $birthdayToday ? 'Happy birthday' : $greeting }}, {{ $displayName }}{{ $birthdayToday ? '!' : '' }} <span class="hero-wave" aria-hidden="true">✦</span></h1>
             <div class="hero-chips">
                 @if($role === \App\Support\Roles::EMPLOYEE)
                     <a class="hero-chip" href="{{ route('leave.index',['request'=>1]) }}">@include('partials.icon',['name'=>'calendar']) Request leave</a>
@@ -29,7 +29,25 @@
             <div class="hero-art-ring hero-art-ring-two"></div>
             <div class="hero-art-mark">M</div>
         </div>
+        @if($playBirthday)
+            <div class="birthday-flight" aria-hidden="true">
+                <i class="birthday-balloon"></i><i class="birthday-balloon"></i>
+                @for($piece = 0; $piece < 14; $piece++)
+                    <b style="--x:{{ 4 + $piece * 7 }}%;--delay:{{ ($piece * 197) % 720 }}ms"></b>
+                @endfor
+            </div>
+        @endif
     </section>
+
+    @if($birthdayPeers)
+        <aside class="birthday-notice" aria-label="Birthdays today">
+            @include('partials.birthday-cake')
+            <div><strong>{{ count($birthdayPeers) === 1 ? 'Birthday today' : 'Birthdays today' }}</strong>
+                <span>{{ collect($birthdayPeers)->join(', ', ' and ') }}</span>
+            </div>
+            <a class="text-link" href="{{ route('calendar.index', ['month'=>$todayDate->format('Y-m'), 'day'=>$todayDate->toDateString()]) }}">Calendar @include('partials.icon', ['name'=>'arrow-right'])</a>
+        </aside>
+    @endif
 
     @unless($isManagement)
         <div class="personal-dashboard">

@@ -1,0 +1,57 @@
+.hrm-app .hero-card.birthday-hero {
+    background: linear-gradient(112deg, #102650, #224185 44%, #555abb 76%, #819cde);
+    isolation: isolate;
+}
+.birthday-hero .hero-wave { color: #ffe29b; }
+.birthday-hero .hero-copy { min-width: 0; overflow-wrap: anywhere; }
+.birthday-flight { position: absolute; inset: 0 2% 0 auto; width: 42%; pointer-events: none; }
+.birthday-flight b, .birthday-balloon { position: absolute; opacity: 0; }
+.birthday-balloon {
+    bottom: -44px; right: 18%; width: 30px; height: 37px;
+    background: radial-gradient(ellipse at 32% 22%, #fff5d6, #ffd474 36%, #ed9462);
+    border-radius: 50% 50% 47% 47% / 45% 45% 55% 55%;
+}
+.birthday-balloon:nth-child(2) {
+    width: 23px; height: 29px; right: 36%; animation-delay: .36s;
+    background: radial-gradient(ellipse at 32% 22%, #d1fff5, #6be4db 42%, #3b98cd);
+}
+.birthday-balloon::after {
+    content: ""; position: absolute; left: 50%; top: 100%; width: 7px; height: 31px;
+    border-left: 1px solid #ffffffb8; border-radius: 50%;
+}
+.birthday-flight b { left: var(--x); top: -10px; width: 5px; height: 9px; background: #ffdd8a; }
+.birthday-flight b:nth-of-type(2n) { background: #a3fff0; height: 5px; border-radius: 50%; }
+.birthday-flight b:nth-of-type(3n) { background: #ffd2e2; width: 4px; }
+@media (prefers-reduced-motion: no-preference) {
+    .birthday-balloon { animation: birthday-rise 2.55s ease-out; }
+    .birthday-flight b { animation: birthday-fall 2s var(--delay) ease-in; }
+}
+@keyframes birthday-rise {
+    15%, 63% { opacity: .92; }
+    52% { transform: translate(7px,-105px) rotate(7deg); }
+    100% { transform: translate(-5px,-205px) rotate(-5deg); opacity: 0; }
+}
+@keyframes birthday-fall {
+    12%, 58% { opacity: .9; }
+    100% { opacity: 0; transform: translate(-14px,192px) rotate(270deg); }
+}
+.birthday-notice, .hrm-app .dashboard-calendar-panel .birthday-agenda {
+    display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+    border: 1px solid #e1e4fa; border-radius: 9px; background: #f5f6ff;
+    color: #414978; font-size: 13px; overflow-wrap: anywhere;
+}
+.birthday-cake { flex: none; width: 20px; height: 20px; color: #5956b3; }
+.birthday-notice div { display: flex; flex-wrap: wrap; gap: 1px 12px; }
+.birthday-notice a { margin-left: auto; flex: none; }
+.hrm-app .dashboard-calendar-panel .birthday-agenda { padding: 7px 10px; gap: 7px; font-size: 12px; margin-top: 6px; }
+.birthday-agenda .birthday-cake { width: 16px; height: 16px; }
+.hrm-app .birthday-agenda span strong { display: inline; }
+.hrm-app .ops-calendar-key { flex-wrap: wrap; }
+.hrm-app .ops-date-dots i.birthday-dot, .hrm-app .ops-calendar-key i.birthday-dot { background: #9558cb; }
+.hrm-app .ops-calendar-day.selected .ops-date-dots i.birthday-dot { background: #ffe195; }
+@media (max-width: 600px) {
+    .birthday-flight { width: 26%; }
+    .birthday-balloon:nth-child(2) { right: 62%; }
+    .birthday-notice { gap: 7px; padding: 9px; font-size: 12px; }
+    .birthday-notice div { flex-direction: column; }
+}

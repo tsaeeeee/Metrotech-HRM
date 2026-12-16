@@ -3,6 +3,27 @@ const path = require('node:path');
 (async () => {
     const browser = await chromium.launch({channel:'chrome',headless:true});
     try {
+        const dir = 'storage/framework/testing/payroll-preview';
+        for (const width of [1440,390,320]) {
+            const page = await browser.newPage({viewport:{width,height:900},reducedMotion:'no-preference'});
+            await page.goto('file://'+path.resolve(dir+'/birthday.html'));
+            const hero = page.locator('.birthday-hero');
+            const motion = await hero.evaluate(el => {
+                const animations=el.getAnimations({subtree:true}).filter(a=>a.animationName?.startsWith('birthday-'));
+                for (const animation of animations) {
+                    animation.pause();
+                    animation.currentTime=1200;
+                }
+                return animations.map(a=>a.effect.getComputedTiming().endTime);
+            });
+            if (!motion.length || Math.max(...motion)>3000) throw new Error('Birthday motion missing or too long');
+            if (await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)) throw new Error('Birthday overflow at '+width);
+            await page.screenshot({path:dir+'/birthday-'+width+'.png'});
+            await page.emulateMedia({reducedMotion:'reduce'});
+            if (await hero.evaluate(el=>el.getAnimations({subtree:true}).some(a=>a.animationName?.startsWith('birthday-'))))
+                throw new Error('Birthday motion must respect reduced motion');
+            await page.close();
+        }
         for (const [width,height] of [[1862,1120],[1440,900],[1366,768],[390,900],[320,900]]) {
             const page = await browser.newPage({viewport:{width,height}});
             const errors=[]; page.on('pageerror',e=>errors.push(e.message));

@@ -18,7 +18,7 @@ final class CalendarView
         }
         if ($connection?->access_token && Cache::add('calendar:queued:'.$user->id.':'.$month->format('Y-m'),true,300))
             SyncGoogleCalendar::dispatch($connection->id,$month->format('Y-m'));
-        return [
+        return app(Birthdays::class)->month($user, $month, CarbonImmutable::today('Asia/Jakarta')) + [
             'personalNotes'=>$this->notesForMonth($user,$from,$to),
             'holidays'=>DB::table('calendar_holidays')->whereBetween('holiday_date',[$from->toDateString(),$to->subDay()->toDateString()])->get()->groupBy('holiday_date'),
             'googleEvents'=>DB::table('calendar_events')->where('user_id',$user->id)->where('starts_at','<',$to->utc())->where('ends_at','>',$from->utc())->orderBy('starts_at')->get(),

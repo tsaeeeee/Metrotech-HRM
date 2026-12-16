@@ -14,6 +14,7 @@ use App\Support\Roles;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -110,7 +111,11 @@ class DashboardController extends Controller
         }
 
         $personalCalendar = app(\App\Domain\Calendar\CalendarView::class)->month($request->user(), $month);
+        $playBirthday = $personalCalendar['birthdayToday'] && $request->isMethod('GET')
+            && !$request->prefetch() && !$request->boolean('modal')
+            && Cache::add('birthday:'.$request->user()->id.':'.$today, true, $todayDate->addDay());
         return view('dashboard', compact(
+            'todayDate', 'playBirthday',
             'role', 'title', 'overview', 'todayShiftCount', 'chartRows', 'chartTotals',
             'calendarDaily', 'calendarNotes', 'period', 'month', 'selectedDate', 'attendanceTrend', 'chartFrom', 'chartTo'
         ) + $personalCalendar);

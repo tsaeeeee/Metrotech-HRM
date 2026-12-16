@@ -35,6 +35,18 @@
         @endif
         <details><summary>How sync works</summary><p>Notes in the Google calendar created by HRM sync both ways, including edits and deletions. Your selected office calendars are displayed here; open Google to manage their invitations. Recurring events should be managed in Google.</p><p>Sync runs about every five minutes while the scheduler and queue worker are running. HRM permissions still control attendance, leave and payroll.</p></details>
         <details><summary>Holiday source</summary><p>Holiday and joint leave markers are provided by <a href="https://github.com/ahrulsyamil/indonesian-holidays" target="_blank" rel="noopener noreferrer">Indonesian Holidays API</a>, which links its data to government decrees. Updated daily when available. These markers do not change shifts or leave balances.</p></details>
+        @php $profile = auth()->user()->employee()->where('is_active', true)->first(['share_birthday']); @endphp
+        @if($profile)
+            <details><summary>Birthday visibility</summary>
+                <form action="{{ route('calendar.birthday') }}" method="POST" class="form-stack">
+                    @csrf @method('PATCH')
+                    <input type="hidden" name="share_birthday" value="0">
+                    <label><input type="checkbox" name="share_birthday" value="1" @checked($profile->share_birthday)> Show my birthday to colleagues in HRM</label>
+                    <small>HRM uses the day and month from your KTP. Your birth year stays private. Birthdays never sync to Google.</small>
+                    <button type="submit" class="button button-outline">Save visibility</button>
+                </form>
+            </details>
+        @endif
     </div></section>
 </div>
 <script defer src="{{ asset('assets/calendar.js') }}?v=3"></script>

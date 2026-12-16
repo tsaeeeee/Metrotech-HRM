@@ -22,6 +22,16 @@ class CalendarController extends Controller
         return response()->view('calendar.index',compact('month','selectedDate')+$calendar->month($request->user(),$month))
             ->header('Cache-Control','private, no-store');
     }
+    public function birthday(Request $request)
+    {
+        $request->validate(['share_birthday' => ['required', 'boolean']]);
+        $employee = $request->user()->employee()->where('is_active', true)->firstOrFail();
+        $employee->share_birthday = $request->boolean('share_birthday');
+        $employee->save();
+
+        return back()->with('success', 'Birthday visibility saved.');
+    }
+
     /** Return only this user's calendar, without dashboard charts/navigation queries. */
     public function panel(Request $request)
     {

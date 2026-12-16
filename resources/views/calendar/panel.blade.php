@@ -5,6 +5,7 @@
     $calendarFilters = $calendarFilters ?? request()->only(['range','from','to']);
     $dayNotes = $personalNotes->get($selectedDate, collect());
     $dayHolidays = $holidays->get($selectedDate, collect());
+    $dayBirthdays = $birthdays[$selectedDate] ?? [];
     $dayStart = \Carbon\CarbonImmutable::parse($selectedDate, 'Asia/Jakarta');
     $dayEvents = $googleEvents->filter(fn ($e) => \Carbon\CarbonImmutable::parse($e->starts_at,'UTC')->lt($dayStart->addDay()) && \Carbon\CarbonImmutable::parse($e->ends_at,'UTC')->gt($dayStart));
 @endphp
@@ -26,17 +27,19 @@
                     $counts=$calendarDaily[$date] ?? ['scheduled'=>0,'completed'=>0,'issues'=>0];
                     $holiday=$holidays->has($date);
                     $hasNote=$personalNotes->has($date);
+                    $hasBirthday=isset($birthdays[$date]);
                     $dateStart=\Carbon\CarbonImmutable::parse($date,'Asia/Jakarta');
                     $hasEvent=$googleEvents->contains(fn ($e)=>\Carbon\CarbonImmutable::parse($e->starts_at,'UTC')->lt($dateStart->addDay()) && \Carbon\CarbonImmutable::parse($e->ends_at,'UTC')->gt($dateStart));
                 @endphp
                 <a class="ops-calendar-day {{ $month->addDays($day-1)->isWeekend() ? 'weekend' : '' }} {{ $holiday ? 'holiday' : '' }} {{ $date===$selectedDate ? 'selected' : '' }} {{ $date===now('Asia/Jakarta')->toDateString() ? 'today' : '' }}"
                    data-calendar-nav="day" data-calendar-day="{{ $date }}" href="{{ route($calendarRoute,array_merge($calendarFilters,['month'=>$month->format('Y-m'),'day'=>$date])) }}"
-                   aria-label="{{ $month->addDays($day-1)->format('d F Y') }}{{ $holiday ? ': '.$holidays->get($date)->pluck('name')->join(', ') : '' }}{{ $hasNote ? ', personal notes' : '' }}{{ $hasEvent ? ', Google events' : '' }}" @if($date===$selectedDate) aria-current="date" @endif>
+                   aria-label="{{ $month->addDays($day-1)->format('d F Y') }}{{ $holiday ? ': '.$holidays->get($date)->pluck('name')->join(', ') : '' }}{{ $hasBirthday ? ', birthday' : '' }}{{ $hasNote ? ', personal notes' : '' }}{{ $hasEvent ? ', Google events' : '' }}" @if($date===$selectedDate) aria-current="date" @endif>
                     <span>{{ $day }}</span><span class="ops-date-dots" aria-hidden="true">
                         @if($counts['scheduled'])<i class="scheduled"></i>@endif
                         @if($counts['issues'])<i class="issue"></i>@endif
                         @if($hasNote)<i class="note"></i>@endif
                         @if($hasEvent)<i class="google"></i>@endif
+                        @if($hasBirthday)<i class="birthday-dot"></i>@endif
                     </span>
                 </a>
             @endfor
@@ -46,6 +49,12 @@
             <div class="calendar-inline"><strong>{{ $dayStart->format('D, d M Y') }}</strong><button class="button button-outline" type="button" data-open-dialog="new-calendar-note">Add Note</button></div>
             @if(isset($calendarDaily[$selectedDate]) && (!$compactDashboardCalendar || $calendarDaily[$selectedDate]['scheduled'] || $calendarDaily[$selectedDate]['completed'] || $calendarDaily[$selectedDate]['issues']))
                 <p class="row-secondary">{{ $calendarDaily[$selectedDate]['scheduled'] }} shifts · {{ $calendarDaily[$selectedDate]['completed'] }} completed @if($calendarDaily[$selectedDate]['issues']) · {{ $calendarDaily[$selectedDate]['issues'] }} issues @endif</p>
+            @endif
+            @if($dayBirthdays)
+                <div class="calendar-agenda birthday-agenda">
+                    @include('partials.birthday-cake')
+                    <span><strong>{{ count($dayBirthdays) === 1 ? 'Birthday' : 'Birthdays' }}</strong> · {{ collect($dayBirthdays)->join(', ', ' and ') }}</span>
+                </div>
             @endif
             @foreach($dayHolidays as $holiday)
                 <div class="calendar-agenda holiday-agenda">@unless($compactDashboardCalendar)<span class="calendar-source">{{ $holiday->kind==='joint_leave' ? 'Joint leave' : 'National holiday' }}</span>@endunless<strong>{{ $holiday->name }}</strong></div>
@@ -79,10 +88,10 @@
                     @if($event->url)<a class="text-link" href="{{ $event->url }}" target="_blank" rel="noopener noreferrer">Open in Google Calendar</a>@endif
                 </article>
             @endforeach
-            @if($dayNotes->isEmpty() && $dayEvents->isEmpty() && $dayHolidays->isEmpty())<p class="calendar-muted">No notes or events for this date.</p>@endif
+            @if(!$dayBirthdays && $dayNotes->isEmpty() && $dayEvents->isEmpty() && $dayHolidays->isEmpty())<p class="calendar-muted">No notes or events for this date.</p>@endif
 
         </div>
-        @unless($compactDashboardCalendar)<div class="ops-calendar-key"><span><i class="note"></i> My notes</span><span><i class="google"></i> Google</span><span class="holiday-key">● Holidays</span></div>@endunless
+        @unless($compactDashboardCalendar)<div class="ops-calendar-key"><span><i class="note"></i> My notes</span><span><i class="google"></i> Google</span><span class="holiday-key">● Holidays</span>@if($birthdays)<span><i class="birthday-dot"></i> Birthdays</span>@endif</div>@endunless
         <div class="calendar-footer">
             <div data-calendar-status role="status" hidden></div>
             @unless($compactDashboardCalendar)
