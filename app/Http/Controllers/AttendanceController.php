@@ -31,22 +31,25 @@ class AttendanceController extends Controller
                 ->where('status', AttendanceSession::OPEN)->get()
             : collect();
         $openShiftIds = $openSessions->pluck('shift_assignment_id');
-        $shifts = $employee
-            ? ShiftAssignment::query()
+        // Never let the eight-item nearby roster cap hide an unfinished
+        // session. Prioritize open shifts, then append upcoming/recent ones.
+        $shifts = collect();
+        if ($employee) {
+            $shiftQuery = ShiftAssignment::query()
                 ->with(['team:id,name', 'shiftTemplate:id,code,name', 'worksite'])
                 ->where('employee_id', $employee->id)
-                ->where('status', ShiftAssignment::SCHEDULED)
-                ->where(function ($query) use ($now, $openShiftIds): void {
-                    $query->where(function ($nearby) use ($now): void {
-                        $nearby->where('starts_at_utc', '<=', $now->addDay())
-                            ->where('ends_at_utc', '>=', $now->subDay());
-                    });
-                    if ($openShiftIds->isNotEmpty()) {
-                        $query->orWhereIn('id', $openShiftIds);
-                    }
-                })
-                ->orderBy('starts_at_utc')->limit(8)->get()
-            : collect();
+                ->where('status', ShiftAssignment::SCHEDULED);
+
+            $openShifts = $openShiftIds->isEmpty()
+                ? collect()
+                : (clone $shiftQuery)->whereIn('id', $openShiftIds)
+                    ->orderBy('starts_at_utc')->get();
+            $nearbyShifts = (clone $shiftQuery)
+                ->where('starts_at_utc', '<=', $now->addDay())
+                ->where('ends_at_utc', '>=', $now->subDay())
+                ->orderBy('starts_at_utc')->limit(8)->get();
+            $shifts = $openShifts->concat($nearbyShifts)->unique('id')->values();
+        }
         $recentSessions = $employee
             ? AttendanceSession::query()->with(['punches', 'assignment.shiftTemplate'])
                 ->where('employee_id', $employee->id)
