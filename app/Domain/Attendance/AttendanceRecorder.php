@@ -50,7 +50,6 @@ final class AttendanceRecorder
                 if (config('company_policy.enabled')) $attempt = ['punch_type'=>$type,'attempted_at_utc'=>$now->toIso8601String()];
                 $clockInEarliest = $shift->starts_at_utc->subMinutes(60);
                 $clockInLatest = $shift->ends_at_utc->addMinutes(120);
-                $clockOutLatest = $shift->ends_at_utc->addHours(240 / 60);
 
                 // Time reported by geolocation callback, not the OS time from the user form.
                 $receivedAt = (int) $gps['position_time_ms'];
@@ -103,9 +102,6 @@ final class AttendanceRecorder
                 } elseif ($type === AttendancePunch::OUT) {
                     if (!$session || $session->status !== AttendanceSession::OPEN) {
                         $this->reject('shift', 'No open Clock In found for this shift.');
-                    }
-                    if ($now->greaterThan($clockOutLatest)) {
-                        $this->reject('shift', 'Clock Out window has expired. Contact HR for a correction.');
                     }
                     if ($now->lessThan($session->clock_in_at_utc)) {
                         $this->reject('shift', 'Clock Out cannot precede Clock In.');
