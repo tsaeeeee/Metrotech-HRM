@@ -46,8 +46,9 @@
                         $session = $sessionByShift[$shift->id] ?? null;
                         $canIn = !$session && $now->greaterThanOrEqualTo($shift->starts_at_utc->subHour())
                             && $now->lessThanOrEqualTo($shift->ends_at_utc->addMinutes(120));
-                        $canOut = $session && $session->status === 'open'
-                            && $now->lessThanOrEqualTo($shift->ends_at_utc->addHours(4));
+                        // An open shift can always be closed, including after
+                        // midnight or beyond the originally planned shift end.
+                        $canOut = $session && $session->status === 'open';
                         $eligible = $canIn || $canOut;
                         $starts = $shift->starts_at_utc->setTimezone($shift->timezone);
                         $ends = $shift->ends_at_utc->setTimezone($shift->timezone);
