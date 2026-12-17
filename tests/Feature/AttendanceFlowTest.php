@@ -196,6 +196,7 @@ class AttendanceFlowTest extends TestCase
         ]);
         $this->get(route('attendance.index'))->assertOk()
             ->assertSeeText('Clock Out')
+            ->assertSee('attendance-history-checkout')
             ->assertSee($url);
         $this->get($url)->assertOk();
         $this->post(route('attendance.punch'), $this->payload($s['shift'], 'out'))
