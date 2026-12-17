@@ -103,6 +103,9 @@ final class AttendanceRecorder
                     if (!$session || $session->status !== AttendanceSession::OPEN) {
                         $this->reject('shift', 'No open Clock In found for this shift.');
                     }
+                    if ($now->gt($shift->clockOutDeadline())) {
+                        $this->reject('shift', 'Clock Out window expired. Submit a Missing Clock Out request with the actual checkout time.');
+                    }
                     if ($now->lessThan($session->clock_in_at_utc)) {
                         $this->reject('shift', 'Clock Out cannot precede Clock In.');
                     }

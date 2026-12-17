@@ -69,17 +69,24 @@ class CompanyPolicyTest extends TestCase
     public function test_missing_checkout_preserves_punch_evidence_and_releases_open_session(): void
     {
         $s=$this->person(); $gl=$this->role('executive'); $s['team']->update(['group_leader_id'=>$gl->id]);
+        config(['workflow_mail.enabled'=>true]);
+        \Illuminate\Support\Facades\Mail::fake();
         $shift=$this->shift($s); $session=AttendanceSession::create(['employee_id'=>$s['employee']->id,'team_id'=>$s['team']->id,
             'shift_assignment_id'=>$shift->id,'policy_type'=>'mobile','work_date'=>'2026-11-02','timezone'=>'Asia/Jakarta',
             'status'=>'open','clock_in_at_utc'=>$shift->starts_at_utc]);
         $this->actingAs($s['user'])->post(route('attendance.cases.store'),['employee_id'=>$s['employee']->id,'kind'=>'missing_out',
-            'work_date'=>'2026-11-02','reason'=>'Device ran out of power','claimed_out'=>'2026-11-02T17:00','unpaid_break_minutes'=>60])->assertSessionHasNoErrors();
+            'work_date'=>'2026-11-02','reason'=>'Device ran out of power','claimed_out'=>'2026-11-02T23:00','unpaid_break_minutes'=>60])->assertSessionHasNoErrors();
         $case=AttendanceCase::firstOrFail();
+        $this->assertDatabaseHas('workflow_mail',['source'=>'attendance','record_id'=>$case->id,'user_id'=>$s['lead']->id,'audience'=>'approver']);
+        (new \App\Jobs\SendWorkflowDigest($s['lead']->id,'approvals'))->handle(app(\App\Domain\Notifications\WorkflowMail::class));
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\WorkflowDigest::class,function($mail) use ($s) {
+            $mail->build(); return $mail->hasTo($s['lead']->email) && $mail->hasFrom('noreply@metrotech.id');
+        });
         $this->actingAs($gl)->post(route('attendance.cases.decide',$case),['action'=>'approve'])->assertForbidden();
         $this->assertSame(0,app(PendingTasks::class)->summary($gl)['counts']['attendance']);
         $this->actingAs($s['lead'])->post(route('attendance.cases.decide',$case),['action'=>'approve'])->assertRedirect()->assertSessionHasNoErrors();
         $session->refresh();
-        $this->assertEquals(480,$session->effective_minutes); $this->assertNull($session->clock_out_at_utc);
+        $this->assertEquals(840,$session->effective_minutes); $this->assertNull($session->clock_out_at_utc);
         $this->assertSame('corrected',$session->status); $this->assertSame(0,$session->punches()->count());
         $this->actingAs($gl)->get(route('reports.policy',['month'=>'2026-11']))->assertOk()->assertSeeText($s['employee']->full_name);
         $this->actingAs($s['user'])->get(route('reports.policy'))->assertForbidden();

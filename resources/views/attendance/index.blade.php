@@ -46,9 +46,8 @@
                         $session = $sessionByShift[$shift->id] ?? null;
                         $canIn = !$session && $now->greaterThanOrEqualTo($shift->starts_at_utc->subHour())
                             && $now->lessThanOrEqualTo($shift->ends_at_utc->addMinutes(120));
-                        // An open shift can always be closed, including after
-                        // midnight or beyond the originally planned shift end.
-                        $canOut = $session && $session->status === 'open';
+                        $open = $session && $session->status === 'open';
+                        $canOut = $open && $now->lte($shift->clockOutDeadline());
                         $eligible = $canIn || $canOut;
                         $starts = $shift->starts_at_utc->setTimezone($shift->timezone);
                         $ends = $shift->ends_at_utc->setTimezone($shift->timezone);
@@ -63,6 +62,8 @@
                         <div class="attendance-shift-actions">
                             @if($session && $session->status !== 'open')
                                 <span class="status {{ $session->status === 'valid' ? 'status-ok' : '' }}">{{ str_replace('_', ' ', ucfirst($session->status)) }}</span>
+                            @elseif($open && !$canOut)
+                                <a class="button button-outline" href="{{ route('attendance.cases',['checkout'=>$session->id]) }}">Request Clock Out</a>
                             @elseif($eligible)
                                 <a class="button button-primary" href="{{ route('attendance.capture', ['shiftAssignment' => $shift->id, 'type' => $canOut ? 'out' : 'in']) }}">
                                     @include('partials.icon', ['name' => 'clock']) <span>{{ $canOut ? 'Clock Out' : 'Clock In' }}</span>
@@ -86,12 +87,16 @@
                             <strong>{{ $session->work_date->format('d M Y') }} · {{ $session->assignment?->shiftTemplate?->code ?? 'Shift' }}</strong>
                             @if($session->late_seconds > 0)<small>Late · {{ (int) ceil($session->late_seconds / 60) }} min</small>@endif
                             @if($session->effective_minutes !== null)<small>{{ $session->effective_minutes }} effective min · {{ $session->unpaid_break_minutes }} unpaid break min</small>@endif
-                            <span>In {{ $session->clock_in_at_utc->timezone($session->timezone)->format('H:i') }}{{ $session->clock_out_at_utc ? ' · Out '.$session->clock_out_at_utc->timezone($session->timezone)->format('H:i') : ($session->status==='corrected' ? ' · Checkout corrected (see request)' : ' · Out pending') }}</span>
+                            <span>In {{ $session->clock_in_at_utc->timezone($session->timezone)->format('H:i') }}{{ $session->clock_out_at_utc ? ' · Out '.$session->clock_out_at_utc->timezone($session->timezone)->format('H:i') : ($session->status==='corrected' ? ' · Out '.($session->requests->where('kind','missing_out')->where('status','approved')->first()?->claimed_out?->timezone($session->timezone)->format('d M H:i') ?? 'corrected').' (approved correction)' : ' · Out pending') }}</span>
                         </div>
                         @if($session->status === \App\Models\AttendanceSession::OPEN
                             && $session->assignment?->status === \App\Models\ShiftAssignment::SCHEDULED)
+                            @if($now->gt($session->assignment->clockOutDeadline()))
+                                <a class="button button-outline" href="{{ route('attendance.cases',['checkout'=>$session->id]) }}">Request Clock Out</a>
+                            @else
                             <a class="button button-primary attendance-history-checkout"
                                href="{{ route('attendance.capture', ['shiftAssignment'=>$session->shift_assignment_id,'type'=>'out']) }}">Clock Out</a>
+                            @endif
                         @else
                             <span class="status {{ $session->status === 'valid' ? 'status-ok' : '' }}">{{ str_replace('_',' ',ucfirst($session->status)) }}</span>
                         @endif

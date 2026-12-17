@@ -29,7 +29,11 @@ class AttendanceCaseController extends Controller
         });
         $focus = $request->validate(['case'=>['nullable','integer']])['case'] ?? null;
         if ($focus) $q->whereKey($focus);
-        return ['cases'=>$q->orderByDesc('id')->paginate(20)->withQueryString(),
+        $checkoutId = $request->validate(['checkout'=>['nullable','integer']])['checkout'] ?? null;
+        $checkout = $checkoutId ? AttendanceSession::with('assignment')->whereKey($checkoutId)
+            ->where('employee_id',$actor->employee?->id ?? 0)->where('status','open')->firstOrFail() : null;
+        if ($checkout) abort_unless(WorkflowAccess::selfService($actor,$checkout->employee_id),403);
+        return ['checkout'=>$checkout, 'cases'=>$q->orderByDesc('id')->paginate(20)->withQueryString(),
             'people'=>$actor->hasRole('executive') ? collect() : $people->orderBy('full_name')->get()];
     }
 
@@ -82,8 +86,10 @@ class AttendanceCaseController extends Controller
                         WorkflowGuard::reject('An open session, actual checkout time and unpaid break minutes are required.');
                     $out=CarbonImmutable::parse($d['claimed_out'],$shift->timezone)->utc();
                     $elapsed=intdiv($out->timestamp-$session->clock_in_at_utc->timestamp,60);
-                    if ($out->gt($now) || $elapsed<1 || $elapsed>1440 || $out->gt($shift->ends_at_utc->addHours(4)) || $d['unpaid_break_minutes']>$elapsed)
-                        WorkflowGuard::reject('Check the actual end time and break against this shift.');
+                    if ($out->gt($now) || $elapsed<1 || $elapsed>1440 || $d['unpaid_break_minutes']>$elapsed)
+                        WorkflowGuard::reject('Enter the actual checkout after Clock In, not in the future, within 24 hours, and a valid break.');
+                    if (!WorkflowAccess::checkoutApprovers($team->id,$e->id,$actor->id)->exists())
+                        WorkflowGuard::reject('No eligible Team Leader is assigned. Contact HR to assign a Team Leader.');
                     $break=$d['unpaid_break_minutes'];
                 }
             }
@@ -110,7 +116,7 @@ class AttendanceCaseController extends Controller
             $e=Employee::lockForUpdate()->findOrFail($case->employee_id);
             $c=AttendanceCase::lockForUpdate()->findOrFail($case->id); $actor=$request->user();
             abort_unless(in_array($c->status,['pending','reviewed'],true)
-                && WorkflowAccess::decide($actor,$e->id,$c->team_id,null,$c->requested_by),403);
+                && WorkflowAccess::decideAttendance($actor,$c),403);
             $before=$c->getAttributes();
             if ($d['action']!=='reject') {
                 if (!$e->is_active || (int)$e->currentMembership()->value('team_id') !== (int)$c->team_id) WorkflowGuard::reject('The employee assignment has changed.');

@@ -17,7 +17,7 @@
                         <td><strong>{{ $session->employee?->full_name ?? '—' }}</strong><div class="row-secondary">{{ $session->employee?->employee_number }}</div></td>
                         <td>{{ $session->assignment?->shiftTemplate?->code ?? '—' }}<div class="row-secondary">{{ strtoupper($session->policy_type) }}</div></td>
                         <td>{{ $session->clock_in_at_utc->timezone($session->timezone)->format('H:i') }}</td>
-                        <td>{{ $session->clock_out_at_utc?->timezone($session->timezone)->format('H:i') ?? 'Pending' }}</td>
+                        <td>{{ $session->clock_out_at_utc?->timezone($session->timezone)->format('H:i') ?? ($session->requests->where('kind','missing_out')->where('status','approved')->first()?->claimed_out?->timezone($session->timezone)->format('d M H:i') ? $session->requests->where('kind','missing_out')->where('status','approved')->first()->claimed_out->timezone($session->timezone)->format('d M H:i').' (approved correction)' : 'Pending') }}</td>
                         <td><span class="status {{ $session->status === 'valid' ? 'status-ok' : '' }}">{{ str_replace('_',' ',ucfirst($session->status)) }}</span>
                             <div class="row-secondary">Recorded: {{ $session->elapsed_minutes === null ? '—' : $session->elapsed_minutes.' min' }}</div>
                             @if($session->effective_minutes !== null)<div class="row-secondary">Effective: {{ $session->effective_minutes }} min</div>@endif

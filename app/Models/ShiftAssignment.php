@@ -26,6 +26,11 @@ class ShiftAssignment extends Model
         ];
     }
 
+    public function clockOutDeadline(): \Carbon\CarbonImmutable
+    {
+        return $this->ends_at_utc->addHours(8);
+    }
+
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);

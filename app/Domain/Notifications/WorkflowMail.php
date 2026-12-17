@@ -71,7 +71,9 @@ final class WorkflowMail
             $users=match($audience) {
                 'observer'=>User::where('role','executive'),
                 'hr'=>User::where('role','hr_admin'),
-                'approver'=>WorkflowAccess::approvers($record->team_id ?? 0,$record->employee_id,$record->requested_by ?? $record->submitted_by),
+                'approver'=>$source==='attendance' && $record->kind==='missing_out'
+                    ? WorkflowAccess::checkoutApprovers($record->team_id,$record->employee_id,$record->requested_by)
+                    : WorkflowAccess::approvers($record->team_id ?? 0,$record->employee_id,$record->requested_by ?? $record->submitted_by),
                 default=>User::whereKey($source==='schedule' ? $record->user_id : Employee::whereKey($record->employee_id)->value('user_id')),
             };
             foreach ($users->where('is_active',true)->where('id','!=',$actor ?? 0)->with('employee')->get() as $user) {
@@ -101,6 +103,8 @@ final class WorkflowMail
         if ($source==='payroll') return $audience==='approver' && app(PayrollManager::class)->canDecide($user,$r);
         if ($audience==='employee') return WorkflowAccess::own($user,$r->employee_id);
         // Old queued reviewer/final messages are rechecked against today's permissions.
-        return WorkflowAccess::decide($user,$r->employee_id,$r->team_id,null,$r->requested_by) && in_array($r->status,['pending','reviewed'],true);
+        return ($source==='attendance' ? WorkflowAccess::decideAttendance($user,$r)
+            : WorkflowAccess::decide($user,$r->employee_id,$r->team_id,null,$r->requested_by))
+            && in_array($r->status,['pending','reviewed'],true);
     }
 }
