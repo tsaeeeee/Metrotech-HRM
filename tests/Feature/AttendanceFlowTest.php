@@ -152,6 +152,67 @@ class AttendanceFlowTest extends TestCase
         $this->assertDatabaseCount('attendance_punches', 2);
     }
 
+    public function test_open_shift_can_clock_out_after_the_previous_four_hour_limit(): void
+    {
+        Storage::fake('local');
+        $s = $this->scenario('mobile');
+        $this->travelTo($s['start']);
+        $this->actingAs($s['user'])->post(
+            route('attendance.punch'), $this->payload($s['shift'], 'in')
+        )->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->travelTo($s['end']->addHours(5));
+        $this->get(route('attendance.index'))->assertOk()
+            ->assertSeeText('Clock Out')
+            ->assertSee(route('attendance.capture', [
+                'shiftAssignment' => $s['shift']->id, 'type' => 'out',
+            ]));
+        $this->get(route('attendance.capture', [
+            'shiftAssignment' => $s['shift']->id, 'type' => 'out',
+        ]))->assertOk()->assertSeeText('Clock Out');
+        $this->post(route('attendance.punch'), $this->payload($s['shift'], 'out'))
+            ->assertRedirect()->assertSessionHasNoErrors();
+
+        $session = AttendanceSession::query()->sole();
+        $this->assertSame('valid', $session->status);
+        $this->assertSame($s['shift']->work_date->toDateString(), $session->work_date->toDateString());
+        $this->assertSame($s['end']->addHours(5)->format('Y-m-d H:i:s'),
+            $session->clock_out_at_utc->format('Y-m-d H:i:s'));
+        $this->assertDatabaseCount('attendance_punches', 2);
+    }
+
+    public function test_overdue_open_session_is_still_visible_and_can_be_closed_days_later(): void
+    {
+        Storage::fake('local');
+        $s = $this->scenario('mobile');
+        $this->travelTo($s['start']);
+        $this->actingAs($s['user'])->post(route('attendance.punch'),
+            $this->payload($s['shift'], 'in'))->assertRedirect()->assertSessionHasNoErrors();
+
+        // The shift is no longer in the regular yesterday/tomorrow listing.
+        $this->travelTo($s['end']->addDays(3));
+        $url = route('attendance.capture', [
+            'shiftAssignment' => $s['shift']->id, 'type' => 'out',
+        ]);
+        $this->get(route('attendance.index'))->assertOk()
+            ->assertSeeText('Clock Out')
+            ->assertSee($url);
+        $this->get($url)->assertOk();
+        $this->post(route('attendance.punch'), $this->payload($s['shift'], 'out'))
+            ->assertRedirect()->assertSessionHasNoErrors();
+
+        $session = AttendanceSession::query()->sole();
+        $this->assertNotNull($session->clock_out_at_utc);
+        $this->assertSame($s['shift']->work_date->toDateString(), $session->work_date->toDateString());
+        $this->assertDatabaseCount('attendance_punches', 2);
+
+        // Never permit a second Clock Out after the session is closed.
+        $this->get($url)->assertForbidden();
+        $this->post(route('attendance.punch'), $this->payload($s['shift'], 'out'))
+            ->assertSessionHasErrors('shift');
+        $this->assertDatabaseCount('attendance_punches', 2);
+    }
+
     public function test_ms_rejects_outside_geofence_and_poor_accuracy_before_creating_session(): void
     {
         Storage::fake('local');
