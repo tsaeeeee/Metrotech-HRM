@@ -956,6 +956,7 @@ button.planner-slot:focus-visible { outline:3px solid #1e64d0; outline-offset:1p
 .hrm-app .attendance-history-item strong {font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .hrm-app .attendance-history-item div span {white-space:nowrap;font-size:10px;}
 .hrm-app .attendance-history-item > .status {font-size:10px;flex-shrink:0;padding:6px 9px;}
+.hrm-app .attendance-history-checkout {font-size:11px;flex-shrink:0;min-height:32px;padding:7px 11px;white-space:nowrap;}
 .hrm-app .attendance-privacy-help {margin-top:-3px;}
 .hrm-app .attendance-privacy-help p {max-width:700px;}
 .hrm-app .attendance-unlinked {padding:16px;}
