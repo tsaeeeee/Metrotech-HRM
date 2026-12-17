@@ -88,7 +88,13 @@
                             @if($session->effective_minutes !== null)<small>{{ $session->effective_minutes }} effective min · {{ $session->unpaid_break_minutes }} unpaid break min</small>@endif
                             <span>In {{ $session->clock_in_at_utc->timezone($session->timezone)->format('H:i') }}{{ $session->clock_out_at_utc ? ' · Out '.$session->clock_out_at_utc->timezone($session->timezone)->format('H:i') : ($session->status==='corrected' ? ' · Checkout corrected (see request)' : ' · Out pending') }}</span>
                         </div>
-                        <span class="status {{ $session->status === 'valid' ? 'status-ok' : '' }}">{{ str_replace('_',' ',ucfirst($session->status)) }}</span>
+                        @if($session->status === \App\Models\AttendanceSession::OPEN
+                            && $session->assignment?->status === \App\Models\ShiftAssignment::SCHEDULED)
+                            <a class="button button-primary attendance-history-checkout"
+                               href="{{ route('attendance.capture', ['shiftAssignment'=>$session->shift_assignment_id,'type'=>'out']) }}">Clock Out</a>
+                        @else
+                            <span class="status {{ $session->status === 'valid' ? 'status-ok' : '' }}">{{ str_replace('_',' ',ucfirst($session->status)) }}</span>
+                        @endif
                     </div>
                 @empty
                     <div class="panel-empty">No attendance yet.</div>
