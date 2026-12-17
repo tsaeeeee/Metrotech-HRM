@@ -126,7 +126,7 @@ class CompactUiTest extends TestCase
             ->assertSee('class="mobile-menu"', false)
             ->assertSeeText('Menu')
             ->assertSee('tabindex="0" role="region" aria-label="Scrollable table"', false)
-            ->assertSee('assets/hrm.css?v=14');
+            ->assertSee('assets/hrm.css?v=15');
     }
 }
 
