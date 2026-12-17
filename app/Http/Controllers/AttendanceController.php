@@ -23,20 +23,36 @@ class AttendanceController extends Controller
     {
         $employee = $request->user()->employee()->first();
         $now = CarbonImmutable::now('UTC');
+        // Keep the shift for every open Clock In visible, even if it ended
+        // more than a day ago. Otherwise employees cannot find Clock Out.
+        $openSessions = $employee
+            ? AttendanceSession::query()->with(['punches', 'assignment.shiftTemplate'])
+                ->where('employee_id', $employee->id)
+                ->where('status', AttendanceSession::OPEN)->get()
+            : collect();
+        $openShiftIds = $openSessions->pluck('shift_assignment_id');
         $shifts = $employee
             ? ShiftAssignment::query()
                 ->with(['team:id,name', 'shiftTemplate:id,code,name', 'worksite'])
                 ->where('employee_id', $employee->id)
                 ->where('status', ShiftAssignment::SCHEDULED)
-                ->where('starts_at_utc', '<=', $now->addDays(1))
-                ->where('ends_at_utc', '>=', $now->subDays(1))
+                ->where(function ($query) use ($now, $openShiftIds): void {
+                    $query->where(function ($nearby) use ($now): void {
+                        $nearby->where('starts_at_utc', '<=', $now->addDay())
+                            ->where('ends_at_utc', '>=', $now->subDay());
+                    });
+                    if ($openShiftIds->isNotEmpty()) {
+                        $query->orWhereIn('id', $openShiftIds);
+                    }
+                })
                 ->orderBy('starts_at_utc')->limit(8)->get()
             : collect();
-        $sessions = $employee
+        $recentSessions = $employee
             ? AttendanceSession::query()->with(['punches', 'assignment.shiftTemplate'])
                 ->where('employee_id', $employee->id)
                 ->latest('id')->limit(12)->get()
             : collect();
+        $sessions = $recentSessions->concat($openSessions)->unique('id')->sortByDesc('id')->values();
         $sessionByShift = $sessions->keyBy('shift_assignment_id');
 
         return view('attendance.index', compact('employee','shifts','sessions','sessionByShift','now'))
@@ -68,9 +84,11 @@ class AttendanceController extends Controller
             && !$session
             && $now->greaterThanOrEqualTo($shiftAssignment->starts_at_utc->subHour())
             && $now->lessThanOrEqualTo($shiftAssignment->ends_at_utc->addMinutes(120));
+        // An open session remains eligible for Clock Out regardless of how
+        // long ago the scheduled shift ended. The recorder still validates
+        // ownership, evidence, GPS and monotonic server timestamps.
         $canOut = $data['type'] === 'out'
-            && $session?->status === AttendanceSession::OPEN
-            && $now->lessThanOrEqualTo($shiftAssignment->ends_at_utc->addHours(4));
+            && $session?->status === AttendanceSession::OPEN;
         abort_unless($canIn || $canOut, 403, 'No active punch window is available for this shift.');
 
         return view('attendance.capture', [
