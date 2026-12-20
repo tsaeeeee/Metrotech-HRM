@@ -2,9 +2,9 @@ name: Metrotech HRM v1 tests
 
 on:
   push:
-    branches: [feature/hrm-v1-foundation, feature/hrm-leader-approvals-activation]
+    branches: [main, feature/hrm-v1-foundation, feature/hrm-leader-approvals-activation]
   pull_request:
-    branches: [feature/hrm-v1-foundation, feature/attendance-leave-policy-review, feature/calendar-access-dashboard, feature/hrm-flow-organization-ux]
+    branches: [main]
   workflow_dispatch:
 
 permissions:

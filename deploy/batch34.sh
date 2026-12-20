@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 cd "$(dirname "$0")/.."
-if [[ "$(git branch --show-current)" != 'feature/hrm-v1-foundation' ]]; then
-  echo 'Use feature/hrm-v1-foundation for this deployment.' >&2
-  exit 1
-fi
+case "$(git branch --show-current)" in
+  main|feature/hrm-v1-foundation) ;;
+  *) echo 'Use main (or the existing feature/hrm-v1-foundation deployment branch).' >&2; exit 1 ;;
+esac
 compose=(docker compose -f compose.v1.yml)
 # Build and check the candidate before entering maintenance. --pull avoids stale base images.
 "${compose[@]}" build --pull app
