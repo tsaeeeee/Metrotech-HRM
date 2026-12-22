@@ -40,6 +40,13 @@ class AttendanceSession extends Model
         return $this->hasMany(AttendanceCase::class,'shift_assignment_id','shift_assignment_id');
     }
 
+    public function pendingCheckout(): ?AttendanceCase
+    {
+        return $this->requests->first(fn (AttendanceCase $case) =>
+            $case->kind === 'missing_out' && in_array($case->status, ['pending', 'reviewed'], true)
+        );
+    }
+
     public function punches(): HasMany
     {
         return $this->hasMany(AttendancePunch::class);

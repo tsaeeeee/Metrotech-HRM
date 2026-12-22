@@ -30,9 +30,15 @@ class AttendanceCaseController extends Controller
         $focus = $request->validate(['case'=>['nullable','integer']])['case'] ?? null;
         if ($focus) $q->whereKey($focus);
         $checkoutId = $request->validate(['checkout'=>['nullable','integer']])['checkout'] ?? null;
-        $checkout = $checkoutId ? AttendanceSession::with('assignment')->whereKey($checkoutId)
+        $checkout = $checkoutId ? AttendanceSession::with(['assignment.team','requests'])->whereKey($checkoutId)
             ->where('employee_id',$actor->employee?->id ?? 0)->where('status','open')->firstOrFail() : null;
-        if ($checkout) abort_unless(WorkflowAccess::selfService($actor,$checkout->employee_id),403);
+        if ($checkout) {
+            abort_unless(WorkflowAccess::selfService($actor,$checkout->employee_id),403);
+            if ($pending = $checkout->pendingCheckout()) {
+                $q->whereKey($pending->id);
+                $checkout = null;
+            }
+        }
         return ['checkout'=>$checkout, 'cases'=>$q->orderByDesc('id')->paginate(20)->withQueryString(),
             'people'=>$actor->hasRole('executive') ? collect() : $people->orderBy('full_name')->get()];
     }
@@ -40,6 +46,7 @@ class AttendanceCaseController extends Controller
     public function store(Request $request)
     {
         $d=$request->validate(['employee_id'=>['required','integer'],'work_date'=>['required','date_format:Y-m-d'],
+            'checkout_session_id'=>['nullable','integer','min:1'],
             'kind'=>['required',Rule::in(array_diff(array_keys(AttendanceCase::KINDS),['schedule','leave_cancel']))],'reason'=>['required','string','min:3','max:2000'],
             'claimed_in'=>['nullable','date_format:Y-m-d\TH:i'],'claimed_out'=>['nullable','date_format:Y-m-d\TH:i'],'unpaid_break_minutes'=>['nullable','integer','between:0,1440'],'emergency'=>['nullable','boolean'],'document'=>['nullable','file','mimes:pdf,jpeg,png','max:5120']]);
         $actor=$request->user();
@@ -52,8 +59,14 @@ class AttendanceCaseController extends Controller
             if (!(WorkflowAccess::selfService($actor,$e->id) || ($actor->hasRole('hr_admin') || ($kind==='rest_work' && WorkflowAccess::review($actor,$e->id,$team->id)))))
                 WorkflowGuard::reject('Employees submit their own attendance explanations or corrections. HR and Team Leaders may request rest-day work for their team.');
             WorkflowGuard::schedule($e->id,$date);
-            $shift=ShiftAssignment::where('team_id',$team->id)->where('employee_id',$e->id)->whereDate('work_date',$date)->where('status','scheduled')->first();
-            $session=$shift ? AttendanceSession::where('shift_assignment_id',$shift->id)->first() : null;
+            if ($kind === 'missing_out') {
+                // The original punch fixes the shift and approver scope, even after a transfer.
+                [$session, $shift] = $this->openCheckout($e->id, $date, $d['checkout_session_id'] ?? null);
+                $team = $shift->team;
+            } else {
+                $shift=ShiftAssignment::where('team_id',$team->id)->where('employee_id',$e->id)->whereDate('work_date',$date)->where('status','scheduled')->first();
+                $session=$shift ? AttendanceSession::where('shift_assignment_id',$shift->id)->first() : null;
+            }
             $now=CarbonImmutable::now('UTC'); $in=null; $out=null; $break=null; $snapshot=null;
             if ($kind==='late_in' && !config('company_policy.enabled')) WorkflowGuard::reject('Late unlock is not required under the current attendance policy.');
             $extra=in_array($kind,['rest_work','oncall'],true);
@@ -88,8 +101,9 @@ class AttendanceCaseController extends Controller
                     $elapsed=intdiv($out->timestamp-$session->clock_in_at_utc->timestamp,60);
                     if ($out->gt($now) || $elapsed<1 || $elapsed>1440 || $d['unpaid_break_minutes']>$elapsed)
                         WorkflowGuard::reject('Enter the actual checkout after Clock In, not in the future, within 24 hours, and a valid break.');
-                    if (!WorkflowAccess::checkoutApprovers($team->id,$e->id,$actor->id)->exists())
-                        WorkflowGuard::reject('No eligible Team Leader is assigned. Contact HR to assign a Team Leader.');
+                    if (!$team?->is_active || !WorkflowAccess::checkoutApprovers($team->id,$e->id,$actor->id)->exists())
+                        WorkflowGuard::reject('No eligible Team Leader for the original shift. Contact HR to verify the original team and its Team Leader.');
+                    $snapshot = ['id' => $session->id, 'clock_in' => $session->clock_in_at_utc->timestamp];
                     $break=$d['unpaid_break_minutes'];
                 }
             }
@@ -109,6 +123,30 @@ class AttendanceCaseController extends Controller
             ->with('success','Attendance request submitted.');
     }
 
+    /** Resolve an open punch only for the authorized employee and its original roster day. */
+    private function openCheckout(int $employeeId, string $date, ?int $sessionId): array
+    {
+        $sessions = AttendanceSession::where('employee_id', $employeeId)
+            ->whereDate('work_date', $date)->where('status', AttendanceSession::OPEN)
+            ->whereNull('clock_out_at_utc')
+            ->when($sessionId !== null, fn ($q) => $q->whereKey($sessionId))
+            ->lockForUpdate()->limit(2)->get();
+        if ($sessions->count() !== 1) {
+            WorkflowGuard::reject('Choose the open session in My Attendance and select Request Clock Out.');
+        }
+
+        $session = $sessions->first();
+        $shift = ShiftAssignment::whereKey($session->shift_assignment_id)
+            ->where('employee_id', $employeeId)->where('team_id', $session->team_id)
+            ->whereDate('work_date', $date)->where('status', ShiftAssignment::SCHEDULED)
+            ->where('policy_type', $session->policy_type)->where('timezone', $session->timezone)
+            ->lockForUpdate()->first();
+        if (!$shift) {
+            WorkflowGuard::reject('The original shift no longer matches this Clock In. Contact HR.');
+        }
+        return [$session, $shift];
+    }
+
     public function decide(Request $request, AttendanceCase $case)
     {
         $d=$request->validate(['action'=>['required',Rule::in(['approve','reject'])],'note'=>['nullable','required_if:action,reject','string','max:1000']]);
@@ -119,7 +157,12 @@ class AttendanceCaseController extends Controller
                 && WorkflowAccess::decideAttendance($actor,$c),403);
             $before=$c->getAttributes();
             if ($d['action']!=='reject') {
-                if (!$e->is_active || (int)$e->currentMembership()->value('team_id') !== (int)$c->team_id) WorkflowGuard::reject('The employee assignment has changed.');
+                $assignmentValid = $c->kind === 'missing_out'
+                    ? $e->currentMembership()->whereHas('team', fn ($t) => $t->where('is_active', true))->exists()
+                    : (int)$e->currentMembership()->value('team_id') === (int)$c->team_id;
+                if (!$e->is_active || !$assignmentValid) {
+                    WorkflowGuard::reject('The employee assignment has changed.');
+                }
                 if ($c->kind!=='leave_cancel') WorkflowGuard::schedule($e->id,$c->work_date->toDateString());
                 if ($c->shift_assignment_id && !ShiftAssignment::whereKey($c->shift_assignment_id)->where('team_id',$c->team_id)->where('status','scheduled')->where('starts_at_utc',$c->scheduled_start)->exists())
                     WorkflowGuard::reject('The underlying shift changed; reject this request.');
@@ -148,8 +191,12 @@ class AttendanceCaseController extends Controller
                     MasterAudit::record($s,'time_corrected',$previous);
                 }
                 if ($d['action']==='approve' && $c->kind==='missing_out') {
-                    $s=AttendanceSession::where('shift_assignment_id',$c->shift_assignment_id)->lockForUpdate()->firstOrFail();
-                    if ($s->status!=='open') WorkflowGuard::reject('This session has already been closed.');
+                    [$s, $original] = $this->openCheckout($e->id, $c->work_date->toDateString(), $c->attendance_snapshot['id'] ?? null);
+                    if ((int)$original->id !== (int)$c->shift_assignment_id || (int)$original->team_id !== (int)$c->team_id
+                        || !$original->starts_at_utc->equalTo($c->scheduled_start)
+                        || (isset($c->attendance_snapshot['clock_in']) && $c->attendance_snapshot['clock_in'] !== $s->clock_in_at_utc->timestamp)) {
+                        WorkflowGuard::reject('The original shift or Clock In changed. Reject this request and verify the attendance record.');
+                    }
                     $previous=$s->getAttributes();
                     // No synthetic GPS, photo, or raw Clock Out. Keep the approved correction separately.
                     $effective=intdiv($c->claimed_out->timestamp-$s->clock_in_at_utc->timestamp,60)-$c->unpaid_break_minutes;

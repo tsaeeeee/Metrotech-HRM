@@ -23,8 +23,8 @@ class AttendanceController extends Controller
     {
         $employee = $request->user()->employee()->first();
         $now = CarbonImmutable::now('UTC');
-        // Keep the shift for every open Clock In visible, even if it ended
-        // more than a day ago. Otherwise employees cannot find Clock Out.
+        $memberTeam = $employee?->currentMembership()->with('team')->first()?->team;
+        // Keep older shifts visible for checkout corrections even after a transfer.
         $openSessions = $employee
             ? AttendanceSession::query()->with(['punches', 'assignment.shiftTemplate', 'requests'])
                 ->where('employee_id', $employee->id)
@@ -58,14 +58,14 @@ class AttendanceController extends Controller
         $sessions = $recentSessions->concat($openSessions)->unique('id')->sortByDesc('id')->values();
         $sessionByShift = $sessions->keyBy('shift_assignment_id');
 
-        return view('attendance.index', compact('employee','shifts','sessions','sessionByShift','now'))
+        return view('attendance.index', compact('employee','shifts','sessions','sessionByShift','now','memberTeam'))
             ->with('title', 'My Attendance');
     }
 
     /**
      * Dedicated full-viewport punch screen, restricted to the signed-in Employee.
      */
-    public function capture(Request $request, ShiftAssignment $shiftAssignment): View
+    public function capture(Request $request, ShiftAssignment $shiftAssignment): View|RedirectResponse
     {
         $data = $request->validate(['type' => ['required', Rule::in(['in', 'out'])]]);
         $employee = $request->user()->employee()->firstOrFail();
@@ -74,24 +74,31 @@ class AttendanceController extends Controller
             && $shiftAssignment->status === ShiftAssignment::SCHEDULED, 403);
 
         $memberTeam = $employee->currentMembership()->with('team')->first()?->team;
-        abort_unless($memberTeam && $memberTeam->is_active
-            && (int) $memberTeam->id === (int) $shiftAssignment->team_id
-            && $memberTeam->policy_type === $shiftAssignment->policy_type, 403);
+        abort_unless($memberTeam?->is_active, 403);
 
-        $shiftAssignment->load(['shiftTemplate', 'worksite', 'team']);
         $session = AttendanceSession::query()
             ->where('shift_assignment_id', $shiftAssignment->id)->first();
         $now = CarbonImmutable::now('UTC');
 
+        // An old capture link can outlive a transfer or the eight-hour window.
+        // Only the owner of an open session may be sent to its correction form.
+        if ($data['type'] === 'out' && $session?->status === AttendanceSession::OPEN) {
+            abort_unless((int) $session->employee_id === (int) $employee->id, 403);
+            if ($shiftAssignment->requiresCheckoutRequest($memberTeam, $now)) {
+                return to_route('attendance.cases', ['checkout' => $session->id]);
+            }
+        }
+
+        abort_unless($shiftAssignment->matchesActiveTeam($memberTeam), 403);
         $canIn = $data['type'] === 'in'
             && !$session
             && $now->greaterThanOrEqualTo($shiftAssignment->starts_at_utc->subHour())
             && $now->lessThanOrEqualTo($shiftAssignment->ends_at_utc->addMinutes(120));
         $canOut = $data['type'] === 'out'
-            && $session?->status === AttendanceSession::OPEN
-            && $now->lte($shiftAssignment->clockOutDeadline());
+            && $session?->status === AttendanceSession::OPEN;
         abort_unless($canIn || $canOut, 403, 'No active punch window is available for this shift.');
 
+        $shiftAssignment->load(['shiftTemplate', 'worksite', 'team']);
         return view('attendance.capture', [
             'shift' => $shiftAssignment,
             'punchType' => $data['type'],

@@ -239,7 +239,7 @@ class AttendanceFlowTest extends TestCase
         ]);
         $this->get(route('attendance.index'))->assertOk()
             ->assertSeeText('Request Clock Out')->assertDontSee($url);
-        $this->get($url)->assertForbidden();
+        $this->get($url)->assertRedirect(route('attendance.cases', ['checkout' => AttendanceSession::query()->sole()->id]));
         $this->post(route('attendance.punch'), $this->payload($s['shift'], 'out'))
             ->assertSessionHasErrors('shift');
         $session = AttendanceSession::query()->sole();
@@ -248,6 +248,82 @@ class AttendanceFlowTest extends TestCase
         $this->assertDatabaseCount('attendance_punches', 1);
         $this->get(route('attendance.cases',['checkout'=>$session->id]))->assertOk()
             ->assertSee('data-reopen="true"',false)->assertSee('value="missing_out" selected',false);
+    }
+
+    public function test_transferred_ms_employee_can_resolve_old_punch_only_through_original_team_lead(): void
+    {
+        Storage::fake('local');
+        \Illuminate\Support\Facades\Mail::fake();
+        config(['company_policy.enabled' => true, 'workflow_mail.enabled' => true]);
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 09:00', 'Asia/Jakarta'));
+        $old = $this->scenario('ms');
+        $other = $this->scenario('mobile', 2);
+        $lead = User::factory()->create(['role' => 'team_lead', 'is_active' => true]);
+        $lead->leadTeams()->attach($old['team']);
+        $newLead = User::factory()->create(['role' => 'team_lead', 'is_active' => true]);
+        $newLead->leadTeams()->attach($other['team']);
+        $this->travelTo($old['start']);
+        $this->actingAs($old['user'])->post(route('attendance.punch'), $this->payload($old['shift'], 'in'))
+            ->assertSessionHasNoErrors();
+        $session = AttendanceSession::query()->sole();
+        $capture = route('attendance.capture', ['shiftAssignment' => $old['shift']->id, 'type' => 'out']);
+        $form = route('attendance.cases', ['checkout' => $session->id]);
+        $this->travelTo($old['end']);
+        $this->post(route('attendance.punch'), $this->payload($old['shift'], 'out', -6.24, 106.84513),
+            ['Accept' => 'application/json'])->assertJsonValidationErrors('latitude');
+
+        $old['employee']->currentMembership()->update(['ended_at' => now()]);
+        $old['employee']->memberships()->create(['team_id' => $other['team']->id, 'started_at' => now()]);
+        // Even before expiry a transfer cannot turn a worksite punch into a mobile punch.
+        $this->get(route('attendance.index'))->assertOk()->assertSee($form)->assertDontSee($capture);
+        $this->get($capture)->assertRedirect($form);
+        $this->post(route('attendance.punch'), $this->payload($old['shift'], 'out'),
+            ['Accept' => 'application/json'])->assertJsonValidationErrors('shift');
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-22 15:18', 'Asia/Jakarta'));
+        $this->actingAs($other['user'])->get($capture)->assertForbidden();
+        $this->get($form)->assertNotFound();
+        $this->actingAs($old['user'])->get($capture)->assertRedirect($form);
+        $this->get($form)->assertOk()->assertSee('data-reopen="true"', false)
+            ->assertSee('value="missing_out" selected', false)->assertSee('value="2026-12-17"', false)
+            ->assertSee('name="checkout_session_id" value="'.$session->id.'"', false);
+        $data = ['employee_id' => $old['employee']->id, 'kind' => 'missing_out',
+            'work_date' => '2026-12-17', 'reason' => 'Outside original worksite',
+            'claimed_out' => '2026-12-17T16:30', 'unpaid_break_minutes' => 30];
+        $this->post(route('attendance.cases.store'), $data + ['checkout_session_id' => $session->id + 1],
+            ['Accept' => 'application/json'])->assertJsonValidationErrors('workflow');
+        $this->post(route('attendance.cases.store'), $data + ['checkout_session_id' => $session->id])
+            ->assertRedirect()->assertSessionHasNoErrors();
+
+        $case = \App\Models\AttendanceCase::query()->sole();
+        $this->assertEquals($old['team']->id, $case->team_id);
+        $this->assertEquals($old['shift']->id, $case->shift_assignment_id);
+        $this->assertDatabaseHas('workflow_mail', ['source'=>'attendance','record_id'=>$case->id,'user_id'=>$lead->id,'audience'=>'approver']);
+        $this->assertDatabaseMissing('workflow_mail', ['source'=>'attendance','record_id'=>$case->id,'user_id'=>$newLead->id]);
+        $this->get(route('attendance.index'))->assertSeeText('Request pending')->assertDontSee($form);
+        $this->get($form)->assertOk()->assertDontSee('data-reopen="true"', false);
+        $this->post(route('attendance.cases.decide', $case), ['action'=>'approve'])->assertForbidden();
+        $this->actingAs($newLead)->post(route('attendance.cases.decide', $case), ['action'=>'approve'])->assertForbidden();
+        $this->assertSame('open', $session->fresh()->status);
+        $this->actingAs($lead)->post(route('attendance.cases.decide', $case), ['action'=>'approve'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $session->refresh();
+        $this->assertSame('corrected', $session->status);
+        $this->assertSame(480, (int) $session->effective_minutes);
+        $this->assertNull($session->clock_out_at_utc);
+        $this->assertSame(1, $session->punches()->count());
+        $this->assertSame('ms', $session->policy_type);
+        $this->assertEquals($old['team']->id, $session->team_id);
+
+        $next = ShiftAssignment::create([
+            'employee_id'=>$old['employee']->id, 'team_id'=>$other['team']->id,
+            'shift_template_id'=>$other['template']->id, 'work_date'=>'2026-12-22',
+            'timezone'=>'Asia/Jakarta', 'policy_type'=>'mobile', 'status'=>'scheduled',
+            'starts_at_utc'=>'2026-12-22 01:00:00', 'ends_at_utc'=>'2026-12-22 09:00:00',
+        ]);
+        $this->actingAs($old['user'])->post(route('attendance.punch'), $this->payload($next, 'in'))
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('attendance_sessions', ['shift_assignment_id'=>$next->id, 'status'=>'open']);
     }
 
     public function test_ms_rejects_outside_geofence_and_poor_accuracy_before_creating_session(): void

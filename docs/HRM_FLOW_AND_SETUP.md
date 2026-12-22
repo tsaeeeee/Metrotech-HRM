@@ -88,6 +88,8 @@ Berikut contoh untuk shift 16.00–00.00 WIB.
 
 Clock Out langsung tersedia sampai delapan jam setelah akhir shift. Bila ada sesi lama berstatus terbuka, selesaikan sesi tersebut sebelum Clock In berikutnya. Jika batas Clock Out sudah lewat, gunakan **Request Clock Out** untuk mengajukan **Missing Clock Out** dan tunggu persetujuan Team Lead. Pengajuan yang masih pending belum menutup sesi.
 
+Jika employee pindah dari MS ke Mobile saat masih ada sesi terbuka, pilih **Request Clock Out** pada sesi lama di **My Attendance**. Tautan Clock Out lama juga membuka permintaan ini. Isi jam pulang sebenarnya sesuai zona waktu shift awal dan menit istirahat tanpa upah. Tanggal roster tetap tanggal mulai shift, termasuk ketika jam pulang melewati tengah malam. Team Lead aktif pada tim shift awal yang memutuskan. Jika tidak ada Team Lead yang memenuhi syarat, hubungi HR. Setelah disetujui, status sesi menjadi `corrected` dan employee dapat Clock In untuk jadwal aktif berikutnya. Pindah tim tidak mengubah aturan lokasi atau bukti punch lama.
+
 ## 6. Jika ada masalah absensi
 
 Buka **Attendance requests → New request**. Pilih jenis yang sesuai, tanggal roster, alasan dan lampiran bila diperlukan.

@@ -47,7 +47,7 @@
                         $canIn = !$session && $now->greaterThanOrEqualTo($shift->starts_at_utc->subHour())
                             && $now->lessThanOrEqualTo($shift->ends_at_utc->addMinutes(120));
                         $open = $session && $session->status === 'open';
-                        $canOut = $open && $now->lte($shift->clockOutDeadline());
+                        $canOut = $open && !$shift->requiresCheckoutRequest($memberTeam, $now);
                         $eligible = $canIn || $canOut;
                         $starts = $shift->starts_at_utc->setTimezone($shift->timezone);
                         $ends = $shift->ends_at_utc->setTimezone($shift->timezone);
@@ -63,7 +63,7 @@
                             @if($session && $session->status !== 'open')
                                 <span class="status {{ $session->status === 'valid' ? 'status-ok' : '' }}">{{ str_replace('_', ' ', ucfirst($session->status)) }}</span>
                             @elseif($open && !$canOut)
-                                <a class="button button-outline" href="{{ route('attendance.cases',['checkout'=>$session->id]) }}">Request Clock Out</a>
+                                @include('attendance.checkout-request')
                             @elseif($eligible)
                                 <a class="button button-primary" href="{{ route('attendance.capture', ['shiftAssignment' => $shift->id, 'type' => $canOut ? 'out' : 'in']) }}">
                                     @include('partials.icon', ['name' => 'clock']) <span>{{ $canOut ? 'Clock Out' : 'Clock In' }}</span>
@@ -91,8 +91,8 @@
                         </div>
                         @if($session->status === \App\Models\AttendanceSession::OPEN
                             && $session->assignment?->status === \App\Models\ShiftAssignment::SCHEDULED)
-                            @if($now->gt($session->assignment->clockOutDeadline()))
-                                <a class="button button-outline" href="{{ route('attendance.cases',['checkout'=>$session->id]) }}">Request Clock Out</a>
+                            @if($session->assignment->requiresCheckoutRequest($memberTeam, $now))
+                                @include('attendance.checkout-request')
                             @else
                             <a class="button button-primary attendance-history-checkout"
                                href="{{ route('attendance.capture', ['shiftAssignment'=>$session->shift_assignment_id,'type'=>'out']) }}">Clock Out</a>

@@ -41,8 +41,10 @@ final class AttendanceRecorder
                 }
 
                 $team = $person->currentMembership()->with('team')->first()?->team;
-                if (!$team || !$team->is_active || (int) $team->id !== (int) $shift->team_id
-                    || $team->policy_type !== $shift->policy_type) {
+                if (!$shift->matchesActiveTeam($team)) {
+                    if ($type === AttendancePunch::OUT) {
+                        $this->reject('shift', 'Your team changed. Use Request Clock Out in My Attendance for the original shift.');
+                    }
                     $this->reject('shift', 'Ask HR to verify your current team assignment before attendance.');
                 }
 

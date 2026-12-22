@@ -26,6 +26,17 @@ class ShiftAssignment extends Model
         ];
     }
 
+    public function matchesActiveTeam(?Team $team): bool
+    {
+        return $team?->is_active && (int) $team->id === (int) $this->team_id
+            && $team->policy_type === $this->policy_type;
+    }
+
+    public function requiresCheckoutRequest(?Team $team, \Carbon\CarbonImmutable $now): bool
+    {
+        return !$this->matchesActiveTeam($team) || $now->gt($this->clockOutDeadline());
+    }
+
     public function clockOutDeadline(): \Carbon\CarbonImmutable
     {
         return $this->ends_at_utc->addHours(8);

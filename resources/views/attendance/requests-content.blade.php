@@ -1,10 +1,14 @@
-<div class="wf-attendance-top"><p class="wf-flow">Employee / HR request → Team Leader or Group Leader approval → Executive visibility</p>@if($people->isNotEmpty())<button class="button button-primary" type="button" data-open-dialog="attendance-request">New request</button>@endif</div>
+<div class="wf-attendance-top"><p class="wf-flow">{{ ($checkout ?? null) ? 'Missing Clock Out requires approval from the original shift’s Team Leader.' : 'Employee / HR request → Team Leader or Group Leader approval → Executive visibility' }}</p>@if($people->isNotEmpty())<button class="button button-primary" type="button" data-open-dialog="attendance-request">New request</button>@endif</div>
 @if($people->isEmpty() && !auth()->user()->hasRole('executive'))<div class="message" role="status">An active employee profile and active team assignment are required. Contact HR to complete your setup.</div>@endif
 @if($people->isNotEmpty())
 <dialog class="wf-dialog" id="attendance-request" aria-labelledby="attendance-request-title" data-reopen="{{ old('_form')==='attendance-request' || ($checkout ?? null) ? 'true' : 'false' }}">
 <div class="wf-dialog-head"><h2 id="attendance-request-title">Attendance request</h2><button class="button button-ghost" type="button" data-close-dialog aria-label="Close request">@include('partials.icon',['name'=>'close'])</button></div>
 <form method="POST" id="attendance-request-form" action="{{ route('attendance.cases.store') }}" enctype="multipart/form-data" class="wf-form">@csrf<input type="hidden" name="_form" value="attendance-request">
 @if(old('_form')==='attendance-request')@include('workflows.alerts')@endif
+@if($checkout ?? null)
+<input type="hidden" name="checkout_session_id" value="{{ $checkout->id }}">
+<p class="wf-rule">Clock In · {{ $checkout->clock_in_at_utc->timezone($checkout->timezone)->format('d M Y H:i T') }} · {{ $checkout->assignment?->team?->name }}</p>
+@endif
 <div class="form-grid">
 <label class="field field-full">Employee<select name="employee_id" required>@foreach($people as $p)<option data-self="{{ (auth()->user()->hasRole('hr_admin') || \App\Domain\Workflows\WorkflowAccess::selfService(auth()->user(),$p->id)) ? 'true' : 'false' }}" @selected(old('employee_id',$checkout->employee_id ?? null)==$p->id) value="{{ $p->id }}">{{ $p->full_name }} · {{ $p->employee_number }}</option>@endforeach</select></label>
 <label class="field field-full">Request type<select name="kind">@foreach(\App\Models\AttendanceCase::KINDS as $key=>$label)@continue(in_array($key,['schedule','leave_cancel']) || ($key==='late_in' && !config('company_policy.enabled')))<option value="{{ $key }}" @selected(old('kind',($checkout ?? null) ? 'missing_out' : 'correction')===$key)>{{ $label }}</option>@endforeach</select></label>
