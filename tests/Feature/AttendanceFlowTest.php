@@ -269,7 +269,7 @@ class AttendanceFlowTest extends TestCase
         $capture = route('attendance.capture', ['shiftAssignment' => $old['shift']->id, 'type' => 'out']);
         $form = route('attendance.cases', ['checkout' => $session->id]);
         $this->travelTo($old['end']);
-        $this->post(route('attendance.punch'), $this->payload($old['shift'], 'out', -6.24, 106.84513),
+        $this->post(route('attendance.punch'), $this->payload($old['shift'], 'out', -6.24, 106.84513) + ['unpaid_break_minutes' => 30],
             ['Accept' => 'application/json'])->assertJsonValidationErrors('latitude');
 
         $old['employee']->currentMembership()->update(['ended_at' => now()]);
@@ -277,7 +277,7 @@ class AttendanceFlowTest extends TestCase
         // Even before expiry a transfer cannot turn a worksite punch into a mobile punch.
         $this->get(route('attendance.index'))->assertOk()->assertSee($form)->assertDontSee($capture);
         $this->get($capture)->assertRedirect($form);
-        $this->post(route('attendance.punch'), $this->payload($old['shift'], 'out'),
+        $this->post(route('attendance.punch'), $this->payload($old['shift'], 'out') + ['unpaid_break_minutes' => 30],
             ['Accept' => 'application/json'])->assertJsonValidationErrors('shift');
 
         $this->travelTo(CarbonImmutable::parse('2026-12-22 15:18', 'Asia/Jakarta'));
