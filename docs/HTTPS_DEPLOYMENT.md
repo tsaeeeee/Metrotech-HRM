@@ -14,10 +14,12 @@
 
 ## Safe preflight (READ ONLY)
 
+Run these checks on the deployed version. For an application update from `main`, follow the [VM update guide](../README.md#updating-a-running-v1-development-vm) separately.
+
 \`\`\`bash
 cd /opt/metrotech-hrm-v1
-git fetch origin feature/hrm-v1-foundation
-git merge --ff-only origin/feature/hrm-v1-foundation
+git status --short
+git rev-parse HEAD
 bash deploy/https/preflight.sh
 \`\`\`
 

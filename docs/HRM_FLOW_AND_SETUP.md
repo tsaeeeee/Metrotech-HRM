@@ -20,7 +20,7 @@ Panduan ini menjelaskan implementasi HRM, bukan penetapan hak ketenagakerjaan ba
 
 ## 2. Approval langsung oleh leader tim (10 Desember 2026)
 
-Semua permintaan **cuti, pembatalan cuti approved, koreksi/penjelasan absensi, perubahan roster, kerja OFF/ONCALL dan Payroll** menggunakan satu keputusan final: **Employee atau HR/Admin → Team Leader ATAU Group Leader tim → hasil**.
+Untuk cuti, pembatalan cuti, koreksi jam, penjelasan absensi, perubahan roster, kerja OFF/ONCALL dan Payroll, satu keputusan Team Leader atau Group Leader tim sudah cukup. Khusus **Missing Clock Out**, hanya Team Lead aktif yang ditugaskan pada tim tersebut yang dapat mengambil keputusan.
 
 Tidak ada lagi tahap Review → Executive. Salah satu leader yang ditugaskan dapat approve/reject (Payroll: approve/return). Leader lain tidak perlu menyetujui ulang. Pemilik, pengaju dan pembuat Payroll tidak boleh menyetujui request sendiri. Jika leader mengajukan permintaan pribadi, siapkan leader lain. Group Leader tetap berupa penugasan akun di Team, bukan application role baru.
 
@@ -54,7 +54,7 @@ Tombol Delete tersedia untuk data organisasi yang belum dipakai. Division yang m
 |---|---|---|
 | Employee | Melihat jadwal, absen, request cuti/absensi, payslip sendiri | Tidak memutuskan request sendiri |
 | Team Lead | Menyetujui/menolak request dan Payroll tim yang ditugaskan | Tidak melihat Payroll tim lain; bukan hanya berdasarkan nama jabatan |
-| Group Leader | Alternatif approver final untuk tim yang dipilih | Satu tahap, bukan tahap lanjutan TL |
+| Group Leader | Alternatif approver final untuk tim yang dipilih, kecuali Missing Clock Out | Satu tahap, bukan tahap lanjutan TL |
 | HR/Admin | Setup, jadwal, allowance, request untuk employee, backup cuti, menyiapkan Payroll dan konfirmasi pembayaran/pengiriman | HR bukan approver otomatis; jika juga GL tetap tidak boleh approve pengajuan sendiri |
 | Executive | Monitoring seluruh pengajuan dan hasil, menerima notifikasi | View only; tidak approve/reject/return atau mengubah request |
 
@@ -72,6 +72,22 @@ Foto adalah evidence, **belum face recognition**. Mobile tetap memerlukan eviden
 
 Jadwal kosong, employee/tim tidak aktif, sesi sebelumnya masih terbuka, izin kamera ditolak, lokasi tidak memenuhi aturan, atau waktu punch di luar jendela dapat menolak tindakan. Baca pesan pada form; jangan mengulangi klik tanpa memeriksa penyebab.
 
+### Kapan Clock In dan Clock Out tersedia?
+
+Aplikasi menggunakan waktu server dan zona waktu pada jadwal. Clock In dibuka 60 menit sebelum shift dan ditutup 120 menit setelah shift berakhir. Jika halaman sudah terbuka sebelum waktu mulai absensi, muat ulang **My Attendance**.
+
+Berikut contoh untuk shift 16.00–00.00 WIB.
+
+| Waktu WIB | Hasil pemeriksaan waktu |
+|---|---|
+| 14.59.59 | Clock In belum tersedia. |
+| 15.00.00 | Clock In mulai tersedia. |
+| 16.15.00 | Belum perlu izin telat. |
+| Mulai 16.15.01 | Untuk shift MS dengan `HRM_COMPANY_POLICY_ENABLED=true`, ajukan **Late Clock In unlock**. Setelah disetujui, lakukan Clock In dengan foto dan lokasi baru. |
+| Lewat 02.00 hari berikutnya | Batas akhir Clock In sudah terlewati, termasuk untuk izin telat yang sudah disetujui. |
+
+Clock Out langsung tersedia sampai delapan jam setelah akhir shift. Bila ada sesi lama berstatus terbuka, selesaikan sesi tersebut sebelum Clock In berikutnya. Jika batas Clock Out sudah lewat, gunakan **Request Clock Out** untuk mengajukan **Missing Clock Out** dan tunggu persetujuan Team Lead. Pengajuan yang masih pending belum menutup sesi.
+
 ## 6. Jika ada masalah absensi
 
 Buka **Attendance requests → New request**. Pilih jenis yang sesuai, tanggal roster, alasan dan lampiran bila diperlukan.
@@ -85,7 +101,7 @@ Buka **Attendance requests → New request**. Pilih jenis yang sesuai, tanggal r
 | Late Clock In unlock | Mode aturan baru, shift aktif sudah melewati batas telat, belum Clock In | Setelah final approval, employee masih harus melakukan Clock In dengan foto/GPS baru dalam jendela waktu yang tersedia. Jam tidak dibalik ke masa lalu. |
 | Rest-day work / On-call | Bekerja pada hari OFF / ONCALL | Setelah approval, employee mencatat interval kerja aktual; TL memverifikasinya. Standby saja tidak menghasilkan jam kerja. |
 
-Alur: **Pending → TL atau GL approve → Approved**, atau Reject dengan alasan. HR dapat membuat attendance request atas nama employee; data punch asli tetap dipertahankan.
+Untuk **Missing Clock Out**, Team Lead yang ditugaskan mengambil keputusan. Untuk pengajuan lain, TL atau GL dapat menyetujui atau menolak dengan alasan. HR dapat mengajukan atas nama employee. Data punch asli tetap tersimpan.
 
 HR/TL dapat meminta rest-day work untuk anggota tim sesuai hak akses. Koreksi jam, penjelasan dan insiden dapat diajukan employee pemilik atau HR/Admin.
 

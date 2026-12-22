@@ -29,8 +29,9 @@ class AttendanceFlowTest extends TestCase
         parent::tearDown();
     }
 
-    private function scenario(string $policy = 'ms', int $suffix = 1): array
-    {
+    private function scenario(
+        string $policy = 'ms', int $suffix = 1, string $startTime = '08:00', string $endTime = '16:00'
+    ): array {
         $department = Department::query()->firstOrCreate(['code' => 'OPS'], ['name' => 'Ops']);
         $position = Position::query()->firstOrCreate(
             ['department_id' => $department->id, 'name' => 'Engineer']
@@ -58,8 +59,8 @@ class AttendanceFlowTest extends TestCase
         ]);
         $template = ShiftTemplate::query()->create([
             'code' => 'SHIFT'.$suffix, 'name' => 'Day Shift',
-            'start_time' => '08:00', 'end_time' => '16:00',
-            'duration_minutes' => 480, 'is_active' => true,
+            'start_time' => $startTime, 'end_time' => $endTime,
+            'duration_minutes' => ShiftClock::minutes($startTime, $endTime), 'is_active' => true,
         ]);
         $site = Worksite::query()->create([
             'code' => 'SITE'.$suffix, 'name' => 'Test Worksite '.$suffix,
@@ -70,7 +71,7 @@ class AttendanceFlowTest extends TestCase
 
         $day = CarbonImmutable::now('Asia/Jakarta')->addDays(3)->startOfDay();
         [$start, $end] = ShiftClock::window(
-            $day->format('Y-m-d'), '08:00', '16:00', 'Asia/Jakarta'
+            $day->format('Y-m-d'), $startTime, $endTime, 'Asia/Jakarta'
         );
         $start = CarbonImmutable::parse($start, 'UTC');
         $end = CarbonImmutable::parse($end, 'UTC');
@@ -98,6 +99,48 @@ class AttendanceFlowTest extends TestCase
             'position_time_ms' => CarbonImmutable::now('UTC')->getTimestampMs(),
             'selfie' => UploadedFile::fake()->image('camera.jpg', 420, 420),
         ];
+    }
+
+    public function test_shift_two_opens_at_1500_wib_for_the_list_capture_and_punch(): void
+    {
+        Storage::fake('local');
+        config(['company_policy.enabled' => true]);
+        $s = $this->scenario('ms', 1, '16:00', '00:00');
+        $this->actingAs($s['user']);
+        $capture = route('attendance.capture', ['shiftAssignment' => $s['shift']->id, 'type' => 'in']);
+        $opens = $s['start']->timezone('Asia/Jakarta')->setTime(15, 0)->utc();
+
+        $this->travelTo($opens->subSecond());
+        $this->get(route('attendance.index'))->assertOk()->assertDontSee($capture);
+        $this->get($capture)->assertForbidden();
+        $this->post(route('attendance.punch'), $this->payload($s['shift'], 'in'))
+            ->assertSessionHasErrors('shift');
+        $this->assertDatabaseCount('attendance_sessions', 0);
+        $this->assertDatabaseCount('attendance_punches', 0);
+
+        $this->travelTo($opens);
+        $this->get(route('attendance.index'))->assertOk()->assertSee($capture);
+        $this->get($capture)->assertOk();
+        $this->post(route('attendance.punch'), $this->payload($s['shift'], 'in'))
+            ->assertRedirect(route('attendance.index'))->assertSessionHasNoErrors();
+        $this->assertTrue(AttendanceSession::query()->sole()->clock_in_at_utc->equalTo($opens));
+        $this->assertDatabaseCount('attendance_punches', 1);
+    }
+
+    public function test_ms_shift_two_late_unlock_starts_after_161500_wib_with_company_policy(): void
+    {
+        Storage::fake('local');
+        config(['company_policy.enabled' => true]);
+        $onTime = $this->scenario('ms', 1, '16:00', '00:00');
+        $late = $this->scenario('ms', 2, '16:00', '00:00');
+        $this->travelTo($onTime['start']->addMinutes(15));
+        $this->actingAs($onTime['user'])->post(route('attendance.punch'), $this->payload($onTime['shift'], 'in'))
+            ->assertRedirect(route('attendance.index'))->assertSessionHasNoErrors();
+
+        $this->travelTo($late['start']->addMinutes(15)->addSecond());
+        $this->actingAs($late['user'])->post(route('attendance.punch'), $this->payload($late['shift'], 'in'))
+            ->assertSessionHasErrors(['shift' => 'More than 15 minutes late. Request a Clock In unlock in My Attendance.']);
+        $this->assertDatabaseMissing('attendance_sessions', ['shift_assignment_id' => $late['shift']->id]);
     }
 
     public function test_ms_in_out_writes_private_reencoded_photo_server_time_and_valid_hours(): void

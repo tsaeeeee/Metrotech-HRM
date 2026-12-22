@@ -7,7 +7,7 @@ Internal HR management platform for PT Metro Tech Global.
 ## Branch policy
 - `main`: canonical, independently authored Metrotech Laravel HRM v1. New development and updates target this branch.
 - `metrotech-dev`: historical Horilla implementation. Do not merge to or deploy as HRM v1.
-- Existing deployments may still use `feature/hrm-v1-foundation`; the deployment script also accepts `main`. Switch only after checking the local worktree and confirming a fast-forward update.
+- Existing deployments may still use `feature/hrm-v1-foundation`; the deployment script also accepts `main`. Pull future changes from `main`. The previous release branch `feature/hrm-leader-approvals-activation` remains available for existing deployment commands.
 
 The separate Attendly instance deployed on the dev VM is a reference POC only. No Attendly source or demo records are imported. Laravel framework/starter files are from the official `laravel/laravel` 13.x skeleton (MIT); Metrotech source is private and proprietary.
 
@@ -53,7 +53,7 @@ docker compose -f compose.v1.yml config --quiet
 docker compose -f compose.v1.yml build app
 docker compose -f compose.v1.yml run --rm --no-deps app php artisan migrate --force
 docker compose -f compose.v1.yml run --rm --no-deps app php artisan hrm:admin
-docker compose -f compose.v1.yml up -d --no-build app
+docker compose -f compose.v1.yml up -d --no-build app payroll-worker calendar-scheduler
 docker compose -f compose.v1.yml ps
 curl -I --max-time 10 http://127.0.0.1:18091/login
 ```
@@ -72,32 +72,32 @@ The Compose service is intentionally bound to `127.0.0.1:18091`; publish it thro
 - [Scheduling & roster flow](docs/SCHEDULING.md)
 
 ## Security and sensitive data
-Never commit real employee photos, GPS coordinates, salaries, backups or credentials. POC has not passed a security audit. Shift/night-shift logic, evidence retention and role-specific payroll access are planned but not delivered.
+Never commit real employee photos, GPS coordinates, salaries, backups or credentials. A security audit is still pending. Verify role permissions, the evidence retention policy, and backup recovery before production use.
 
 
 ## Updating a running v1 development VM
 
-Existing `/opt/metrotech-hrm-v1/.env` and SQLite file must be preserved. Fetch and fast-forward from `main` (no reset or force-push). If the local tracked `compose.v1.yml` was adjusted to a public port, leave it unchanged during this update. Do not reset database or recreate admin.
+Preserve `.env`, `APP_KEY`, the SQLite database, and private storage. Review the [setup guide](docs/HRM_FLOW_AND_SETUP.md) and the successful CI run for the exact commit before deploying. For the existing Compose v1 stack with a running app, use the following from a shell with Docker access during an agreed maintenance window.
 
 ```bash
-cd /opt/metrotech-hrm-v1
-git status --short
-git fetch origin main
-git merge --ff-only origin/main
-
-# Backup the SQLite database before migration; do not commit the backup.
-mkdir -p /opt/metrotech-hrm-v1-backups
-cp -a database/database.sqlite "/opt/metrotech-hrm-v1-backups/hrm-before-masterdata-$(date +%Y%m%d-%H%M%S).sqlite"
-
-docker compose -f compose.v1.yml build app
-docker compose -f compose.v1.yml run --rm --no-deps app php artisan migrate --force
-docker compose -f compose.v1.yml up -d --no-build app
-docker compose -f compose.v1.yml ps
-curl -I --max-time 15 http://127.0.0.1:18091/login
+(
+  set -euo pipefail
+  cd /opt/metrotech-hrm-v1
+  case "$(git branch --show-current)" in
+    main|feature/hrm-v1-foundation) ;;
+    *) echo "Check the deployment branch before updating." >&2; exit 1 ;;
+  esac
+  git status --short
+  git diff --quiet HEAD --
+  git fetch origin refs/heads/main
+  git merge --ff-only FETCH_HEAD
+  bash deploy/batch34.sh
+  docker compose -f compose.v1.yml ps
+  curl -fsS --max-time 15 -o /dev/null http://127.0.0.1:18091/up
+)
 ```
 
-This is development only: the current publicly accessible HTTP server has **no TLS**; password and session transport are exposed. Do not use real HR data or reuse work account passwords until HTTPS and production serving are configured.
-
+The script builds the image, pauses workers, places the app in maintenance, backs up SQLite under `storage/backups/`, runs migrations and a health check, then restarts the worker and scheduler. Keep a separate recovery copy of the database, secrets and evidence. If the script fails, check maintenance mode and service health before retrying. For HTTPS, confirm which proxy serves this VM before applying any [proxy setup](docs/HTTPS_DEPLOYMENT.md).
 
 ## Historical development notes
 
