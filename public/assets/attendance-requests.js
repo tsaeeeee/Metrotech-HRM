@@ -7,6 +7,7 @@
     const descriptions = {
         correction:'Correct actual times on a completed record. Original GPS, photos and punch timestamps are preserved. Approval changes the effective time only.',
         hours:'Explain insufficient hours. Approval records the accepted explanation and does not add working hours.',
+        missing_in:'After the Clock In window closes, enter both actual times and the unpaid break. For overnight shifts use the next date for checkout. The original shift’s Team Leader must approve this manual entry.',
         missing_out:'Use an open session with a recorded Clock In. Enter the actual checkout and unpaid break in the worksite time zone.',
         late_in:'Request an unlock for a current Shift assignment after the late threshold. You still need to Clock In with GPS and a photo after approval.',
         evidence:'Report a GPS or camera problem. This records an incident for review; it does not create a punch or invent worked hours.',

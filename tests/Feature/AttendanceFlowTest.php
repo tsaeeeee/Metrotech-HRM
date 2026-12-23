@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Domain\Scheduling\ShiftClock;
+use App\Models\AttendanceCase;
 use App\Models\AttendancePunch;
 use App\Models\AttendanceSession;
 use App\Models\Department;
@@ -324,6 +325,141 @@ class AttendanceFlowTest extends TestCase
         $this->actingAs($old['user'])->post(route('attendance.punch'), $this->payload($next, 'in'))
             ->assertRedirect()->assertSessionHasNoErrors();
         $this->assertDatabaseHas('attendance_sessions', ['shift_assignment_id'=>$next->id, 'status'=>'open']);
+    }
+
+    public function test_missing_in_for_overnight_shift_after_transfer_needs_original_lead_and_never_invents_evidence(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        config(['company_policy.enabled' => true, 'workflow_mail.enabled' => true]);
+        $this->travelTo(CarbonImmutable::parse('2026-12-19 09:00', 'Asia/Jakarta'));
+        $s = $this->scenario('ms', 1, '16:00', '01:00');
+        $mobile = $this->scenario('mobile', 2);
+        $lead = User::factory()->create(['role'=>'team_lead', 'is_active'=>true]);
+        $lead->leadTeams()->attach($s['team']);
+        $other = User::factory()->create(['role'=>'team_lead', 'is_active'=>true]);
+        $other->leadTeams()->attach($mobile['team']);
+        $s['team']->update(['group_leader_id'=>$other->id]);
+        $s['employee']->currentMembership()->update(['ended_at'=>now()]);
+        $s['employee']->memberships()->create(['team_id'=>$mobile['team']->id, 'started_at'=>now()]);
+        $capture = route('attendance.capture', ['shiftAssignment'=>$s['shift']->id, 'type'=>'in']);
+        $form = route('attendance.cases', ['checkin'=>$s['shift']->id]);
+        $submit = route('attendance.cases.store');
+        $data = ['kind'=>'missing_in', 'employee_id'=>$s['employee']->id, 'checkin_shift_id'=>$s['shift']->id,
+            'work_date'=>'2026-12-22', 'reason'=>'Capture unavailable after transfer',
+            'claimed_in'=>'2026-12-22T15:55', 'claimed_out'=>'2026-12-23T01:05', 'unpaid_break_minutes'=>60];
+
+        $this->travelTo($s['end']->addHours(2));
+        $this->actingAs($s['user'])->postJson($submit, $data)->assertJsonValidationErrors('workflow');
+        $this->travelTo(CarbonImmutable::parse('2026-12-23 08:00', 'Asia/Jakarta'));
+        $this->actingAs($mobile['user'])->get($form)->assertNotFound();
+        $this->get($capture)->assertForbidden();
+        $this->postJson($submit, $data)->assertJsonValidationErrors('workflow');
+        $this->actingAs($s['user'])->get(route('attendance.index'))->assertSee($form)->assertSeeText('Request Clock In');
+        $this->get($capture)->assertRedirect($form);
+        $this->get($form)->assertOk()->assertSee('data-reopen="true"', false)
+            ->assertSee('value="missing_in" selected', false)->assertSee('value="2026-12-22"', false);
+        $this->post($submit, $data)->assertRedirect()->assertSessionHasNoErrors();
+        $case = AttendanceCase::query()->sole();
+        $this->assertEquals($s['team']->id, $case->team_id);
+        $this->assertDatabaseCount('attendance_sessions', 0);
+        $this->assertDatabaseHas('workflow_mail', ['source'=>'attendance','record_id'=>$case->id,'user_id'=>$lead->id,'audience'=>'approver']);
+        $this->assertDatabaseMissing('workflow_mail', ['source'=>'attendance','record_id'=>$case->id,'user_id'=>$other->id]);
+        (new \App\Jobs\SendWorkflowDigest($lead->id,'approvals'))->handle(app(\App\Domain\Notifications\WorkflowMail::class));
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\WorkflowDigest::class, function ($mail) use ($lead) {
+            $mail->build();
+            return $mail->hasTo($lead->email) && $mail->hasFrom('noreply@metrotech.id');
+        });
+        $this->get(route('attendance.index'))->assertSeeText('Request pending')->assertDontSee($form);
+        $this->get($form)->assertDontSee('data-reopen="true"', false);
+        $this->postJson($submit, $data)->assertJsonValidationErrors('workflow');
+        $decide = route('attendance.cases.decide', $case);
+        $this->post($decide, ['action'=>'approve'])->assertForbidden();
+        $this->actingAs($other)->post($decide, ['action'=>'approve'])->assertForbidden();
+        $this->assertSame(0, app(\App\Domain\Workflows\PendingTasks::class)->summary($other)['counts']['attendance']);
+        $this->assertDatabaseCount('attendance_sessions', 0);
+        $this->actingAs($lead)->post($decide, ['action'=>'approve'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->post($decide, ['action'=>'approve'])->assertForbidden();
+        $session = AttendanceSession::query()->sole();
+        $this->assertTrue($session->isManualEntry());
+        $this->assertSame('2026-12-22', $session->work_date->toDateString());
+        $this->assertSame('ms', $session->policy_type);
+        $this->assertEquals($s['team']->id, $session->team_id);
+        $this->assertSame('2026-12-22 08:55', $session->clock_in_at_utc->utc()->format('Y-m-d H:i'));
+        $this->assertSame('2026-12-22 18:05', $session->clock_out_at_utc->utc()->format('Y-m-d H:i'));
+        $this->assertSame(490, (int) $session->effective_minutes);
+        $this->assertDatabaseCount('attendance_punches', 0);
+        $this->assertDatabaseHas('master_audit_logs', ['entity'=>'attendance_sessions','record_id'=>$session->id,'action'=>'manual_attendance_approved']);
+        $this->get(route('attendance.review'))->assertSeeText('Approved manual entry')->assertSeeText('No device punches');
+        $this->actingAs($s['user'])->get(route('attendance.index'))->assertSeeText('Approved manual entry')->assertDontSee($form);
+    }
+
+    public function test_missing_in_rechecks_dates_roster_and_session_before_approval(): void
+    {
+        config(['company_policy.enabled'=>false]);
+        $s = $this->scenario('mobile');
+        $this->travelTo($s['end']->addHours(2)->addSecond());
+        $submit = route('attendance.cases.store');
+        $date = $s['shift']->work_date->toDateString();
+        $data = ['kind'=>'missing_in', 'employee_id'=>$s['employee']->id, 'work_date'=>$date,
+            'reason'=>'Phone unavailable', 'claimed_in'=>$date.'T08:00', 'claimed_out'=>$date.'T16:00', 'unpaid_break_minutes'=>30];
+        $this->actingAs($s['user'])->postJson($submit, $data)->assertJsonValidationErrors('workflow');
+        $lead = User::factory()->create(['role'=>'team_lead', 'is_active'=>true]);
+        $lead->leadTeams()->attach($s['team']);
+        foreach ([
+            ['checkin_shift_id'=>$s['shift']->id+1], ['claimed_in'=>null], ['claimed_out'=>null],
+            ['unpaid_break_minutes'=>480], ['claimed_out'=>$date.'T19:00'], ['claimed_out'=>$date.'T07:55'],
+            ['claimed_in'=>$date.'T17:00', 'claimed_out'=>$date.'T17:30'],
+        ] as $invalid) {
+            $this->postJson($submit, $invalid + $data)->assertJsonValidationErrors('workflow');
+        }
+        $this->assertDatabaseCount('attendance_cases', 0);
+        $this->post($submit, $data)->assertSessionHasNoErrors();
+        $case = AttendanceCase::query()->sole();
+        $decide = route('attendance.cases.decide', $case);
+        $s['shift']->update(['ends_at_utc'=>$s['end']->addMinutes(30)]);
+        $this->actingAs($lead)->postJson($decide, ['action'=>'approve'])->assertJsonValidationErrors('workflow');
+        $this->assertDatabaseCount('attendance_sessions', 0);
+        $s['shift']->update(['ends_at_utc'=>$s['end']]);
+        AttendanceSession::create(['employee_id'=>$s['employee']->id, 'team_id'=>$s['team']->id,
+            'shift_assignment_id'=>$s['shift']->id, 'work_date'=>$date, 'policy_type'=>'mobile',
+            'timezone'=>'Asia/Jakarta', 'clock_in_at_utc'=>$s['start'], 'status'=>'open']);
+        $this->postJson($decide, ['action'=>'approve'])->assertJsonValidationErrors('workflow');
+        $this->post($decide, ['action'=>'reject', 'note'=>'Existing attendance found'])->assertSessionHasNoErrors();
+        $this->assertSame('rejected', $case->fresh()->status);
+        $this->assertSame('open', AttendanceSession::query()->sole()->status);
+    }
+
+    public function test_current_shift_transfer_guides_employee_to_hr_until_mobile_roster_is_saved(): void
+    {
+        Storage::fake('local');
+        config(['company_policy.enabled'=>true]);
+        $s = $this->scenario('ms', 1, '16:00', '01:00');
+        $mobile = $this->scenario('mobile', 2);
+        $lead = User::factory()->create(['role'=>'team_lead', 'is_active'=>true]);
+        $lead->leadTeams()->attach($mobile['team']);
+        $s['employee']->currentMembership()->update(['ended_at'=>now()]);
+        $s['employee']->memberships()->create(['team_id'=>$mobile['team']->id,'started_at'=>now()]);
+        $this->travelTo($s['start']->subHour());
+        $capture = route('attendance.capture', ['shiftAssignment'=>$s['shift']->id, 'type'=>'in']);
+        $this->actingAs($s['user'])->get(route('attendance.index'))->assertDontSee($capture)->assertSeeText('Ask HR to update shift');
+        $this->get($capture)->assertRedirect(route('attendance.index'))->assertSessionHasErrors('shift');
+        $this->post(route('attendance.punch'), $this->payload($s['shift'], 'in'))->assertSessionHasErrors('shift');
+        $hr = User::factory()->create(['role'=>'hr_admin','is_active'=>true]);
+        $this->actingAs($hr)->post(route('roster-planner.save'), [
+            'team'=>$mobile['team']->id, 'employee_id'=>$s['employee']->id,
+            'month'=>$s['shift']->work_date->format('Y-m'), 'work_date'=>$s['shift']->work_date->toDateString(),
+            'code'=>'SHIFT_'.$s['template']->id,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $case = AttendanceCase::where('kind','schedule')->sole();
+        $this->assertSame('ms', $s['shift']->fresh()->policy_type);
+        $this->actingAs($lead)->post(route('attendance.cases.decide', $case), ['action'=>'approve'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('mobile', $s['shift']->fresh()->policy_type);
+        $this->assertNull($s['shift']->fresh()->worksite_id);
+        $this->actingAs($s['user'])->get($capture)->assertOk();
+        $this->post(route('attendance.punch'), $this->payload($s['shift'], 'in', -6.24, 106.84513))
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('attendance_sessions', ['shift_assignment_id'=>$s['shift']->id, 'policy_type'=>'mobile', 'status'=>'open']);
     }
 
     public function test_ms_rejects_outside_geofence_and_poor_accuracy_before_creating_session(): void

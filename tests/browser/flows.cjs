@@ -83,6 +83,14 @@ const assert = require('node:assert/strict');
                 await request.locator('[name=unpaid_break_minutes]').fill('60');
             }
             assert.equal(await request.locator('[name=kind]').inputValue(),'correction','Employee and HR correction fields are available');
+            const kind = request.locator('[name=kind]');
+            await kind.selectOption({value:'missing_in'}, {force:true});
+            assert.equal(await kind.inputValue(), 'missing_in');
+            for (const field of ['claimed_in','claimed_out','unpaid_break_minutes']) {
+                const input = request.locator('[name='+field+']');
+                assert(await input.isVisible() && await input.evaluate(el=>el.required && !el.disabled), field+' required for Missing Clock In');
+            }
+            assert((await request.locator('#attendance-request-help').textContent()).includes('overnight'));
             await request.locator('[name=reason]').fill('Actual work confirmed by supervisor');
             await request.evaluate(form=>form.addEventListener('submit',e=>{e.preventDefault();form.dataset.submitted='true';},{once:true}));
             await request.getByRole('button',{name:'Submit request'}).click();

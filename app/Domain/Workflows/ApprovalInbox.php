@@ -18,8 +18,8 @@ final class ApprovalInbox
                 ->whereIn('team_id',WorkflowAccess::managedTeams($user)->select('teams.id'));
         }
         if (!$history && !$monitor) {
-            $cases->where(fn ($q) => $q->where('kind','!=','missing_out')
-                ->orWhereIn('team_id',WorkflowAccess::checkoutTeams($user)->select('teams.id')));
+            $cases->where(fn ($q) => $q->whereNotIn('kind', AttendanceCase::ORIGINAL_LEAD_ONLY)
+                ->orWhereIn('team_id',WorkflowAccess::originalLeadTeams($user)->select('teams.id')));
         }
         $leaves->selectRaw("id,employee_id,team_id,type AS detail,status,date_from AS starts,date_to AS ends,updated_at,'leave' AS kind,0 AS changes");
         $cases->selectRaw("id,employee_id,team_id,kind AS detail,status,work_date AS starts,work_date AS ends,updated_at,'attendance' AS kind,0 AS changes");

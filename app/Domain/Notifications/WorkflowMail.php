@@ -71,8 +71,8 @@ final class WorkflowMail
             $users=match($audience) {
                 'observer'=>User::where('role','executive'),
                 'hr'=>User::where('role','hr_admin'),
-                'approver'=>$source==='attendance' && $record->kind==='missing_out'
-                    ? WorkflowAccess::checkoutApprovers($record->team_id,$record->employee_id,$record->requested_by)
+                'approver'=>$source==='attendance' && in_array($record->kind, AttendanceCase::ORIGINAL_LEAD_ONLY, true)
+                    ? WorkflowAccess::originalLeadApprovers($record->team_id,$record->employee_id,$record->requested_by)
                     : WorkflowAccess::approvers($record->team_id ?? 0,$record->employee_id,$record->requested_by ?? $record->submitted_by),
                 default=>User::whereKey($source==='schedule' ? $record->user_id : Employee::whereKey($record->employee_id)->value('user_id')),
             };

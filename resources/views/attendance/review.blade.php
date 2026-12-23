@@ -19,7 +19,7 @@
                         <td>{{ $session->clock_in_at_utc->timezone($session->timezone)->format('H:i') }}</td>
                         <td>{{ $session->clock_out_at_utc?->timezone($session->timezone)->format('H:i') ?? ($session->requests->where('kind','missing_out')->where('status','approved')->first()?->claimed_out?->timezone($session->timezone)->format('d M H:i') ? $session->requests->where('kind','missing_out')->where('status','approved')->first()->claimed_out->timezone($session->timezone)->format('d M H:i').' (approved correction)' : 'Pending') }}</td>
                         <td><span class="status {{ $session->status === 'valid' ? 'status-ok' : '' }}">{{ str_replace('_',' ',ucfirst($session->status)) }}</span>
-                            <div class="row-secondary">Recorded: {{ $session->elapsed_minutes === null ? '—' : $session->elapsed_minutes.' min' }}</div>
+                            <div class="row-secondary">{{ $session->isManualEntry() ? 'Approved manual entry' : 'Recorded' }}: {{ $session->elapsed_minutes === null ? '—' : $session->elapsed_minutes.' min' }}</div>
                             @if($session->effective_minutes !== null)<div class="row-secondary">Effective: {{ $session->effective_minutes }} min</div>@endif
                             @foreach($session->requests->where('status','approved') as $approved)<a class="row-secondary" href="{{ route('attendance.cases',['case'=>$approved->id]) }}">{{ \App\Models\AttendanceCase::KINDS[$approved->kind] }} · approved</a>@endforeach</td>
                         <td>
@@ -41,7 +41,7 @@
                                     @include('partials.icon', ['name' => 'camera']) Evidence
                                 </button>
                             @else
-                                <span class="row-secondary">No evidence</span>
+                                <span class="row-secondary">{{ $session->isManualEntry() ? 'No device punches' : 'No evidence' }}</span>
                             @endif
                         </td>
                     </tr>

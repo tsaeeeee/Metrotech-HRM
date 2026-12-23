@@ -20,7 +20,7 @@ Panduan ini menjelaskan implementasi HRM, bukan penetapan hak ketenagakerjaan ba
 
 ## 2. Approval langsung oleh leader tim (10 Desember 2026)
 
-Untuk cuti, pembatalan cuti, koreksi jam, penjelasan absensi, perubahan roster, kerja OFF/ONCALL dan Payroll, satu keputusan Team Leader atau Group Leader tim sudah cukup. Khusus **Missing Clock Out**, hanya Team Lead aktif yang ditugaskan pada tim tersebut yang dapat mengambil keputusan.
+Untuk cuti, pembatalan cuti, koreksi jam, penjelasan absensi, perubahan roster, kerja OFF/ONCALL dan Payroll, satu keputusan Team Leader atau Group Leader tim sudah cukup. Khusus **Missing Clock In** dan **Missing Clock Out**, hanya Team Lead aktif yang ditugaskan pada tim tersebut yang dapat mengambil keputusan.
 
 Tidak ada lagi tahap Review → Executive. Salah satu leader yang ditugaskan dapat approve/reject (Payroll: approve/return). Leader lain tidak perlu menyetujui ulang. Pemilik, pengaju dan pembuat Payroll tidak boleh menyetujui request sendiri. Jika leader mengajukan permintaan pribadi, siapkan leader lain. Group Leader tetap berupa penugasan akun di Team, bukan application role baru.
 
@@ -54,7 +54,7 @@ Tombol Delete tersedia untuk data organisasi yang belum dipakai. Division yang m
 |---|---|---|
 | Employee | Melihat jadwal, absen, request cuti/absensi, payslip sendiri | Tidak memutuskan request sendiri |
 | Team Lead | Menyetujui/menolak request dan Payroll tim yang ditugaskan | Tidak melihat Payroll tim lain; bukan hanya berdasarkan nama jabatan |
-| Group Leader | Alternatif approver final untuk tim yang dipilih, kecuali Missing Clock Out | Satu tahap, bukan tahap lanjutan TL |
+| Group Leader | Alternatif approver final untuk tim yang dipilih, kecuali Missing Clock In dan Missing Clock Out | Satu tahap, bukan tahap lanjutan TL |
 | HR/Admin | Setup, jadwal, allowance, request untuk employee, backup cuti, menyiapkan Payroll dan konfirmasi pembayaran/pengiriman | HR bukan approver otomatis; jika juga GL tetap tidak boleh approve pengajuan sendiri |
 | Executive | Monitoring seluruh pengajuan dan hasil, menerima notifikasi | View only; tidak approve/reject/return atau mengubah request |
 
@@ -98,12 +98,13 @@ Buka **Attendance requests → New request**. Pilih jenis yang sesuai, tanggal r
 |---|---|---|
 | Attendance time correction | Record sudah memiliki Clock In dan Clock Out, tetapi jam aktual perlu dikoreksi | Effective minutes dan break disesuaikan. Waktu punch, foto dan GPS asli tetap tersimpan. |
 | Insufficient hours explanation | Status record `insufficient_hours`; employee perlu menjelaskan kekurangan jam | Penjelasan diterima dan dapat diaudit. Jam kerja tidak otomatis ditambah dan status short-hours tidak dipalsukan menjadi valid. |
+| Missing Clock In | Jendela Clock In sudah ditutup dan belum ada sesi untuk shift tersebut | Masukkan jam masuk, jam pulang, istirahat tanpa upah dan alasan. Persetujuan membuat sesi manual tertutup berstatus corrected tanpa punch perangkat, GPS atau foto. |
 | Missing Clock Out | Ada Clock In dan sesi masih terbuka | Waktu akhir yang dilaporkan dan break menghasilkan effective minutes; tidak dibuat foto/GPS/punch Clock Out palsu. |
 | GPS / camera incident | Bukti gagal diambil atau ada masalah perangkat | Insiden dan keputusan dicatat. Tidak otomatis membuat attendance atau jam kerja baru. |
 | Late Clock In unlock | Mode aturan baru, shift aktif sudah melewati batas telat, belum Clock In | Setelah final approval, employee masih harus melakukan Clock In dengan foto/GPS baru dalam jendela waktu yang tersedia. Jam tidak dibalik ke masa lalu. |
 | Rest-day work / On-call | Bekerja pada hari OFF / ONCALL | Setelah approval, employee mencatat interval kerja aktual; TL memverifikasinya. Standby saja tidak menghasilkan jam kerja. |
 
-Untuk **Missing Clock Out**, Team Lead yang ditugaskan mengambil keputusan. Untuk pengajuan lain, TL atau GL dapat menyetujui atau menolak dengan alasan. HR dapat mengajukan atas nama employee. Data punch asli tetap tersimpan.
+Untuk **Missing Clock In** dan **Missing Clock Out**, Team Lead aktif dari tim shift asal mengambil keputusan. Untuk pengajuan lain, TL atau GL dapat menyetujui atau menolak dengan alasan. HR dapat mengajukan atas nama employee. Data punch asli tetap tersimpan.
 
 HR/TL dapat meminta rest-day work untuk anggota tim sesuai hak akses. Koreksi jam, penjelasan dan insiden dapat diajukan employee pemilik atau HR/Admin.
 
@@ -113,7 +114,8 @@ HR/TL dapat meminta rest-day work untuk anggota tim sesuai hak akses. Koreksi ja
 - Request dengan jenis/tanggal yang sama tidak dapat diduplikasi selama masih Pending, Reviewed atau Approved.
 - Jika record absensi berubah setelah request dibuat, final approval koreksi ditolak agar tidak menimpa perubahan baru. Reject permintaan lama, periksa record, lalu ajukan koreksi yang sesuai.
 - Jika employee pindah tim atau jadwal dasar berubah, permintaan lama perlu ditangani terlebih dahulu; approver tidak boleh menerapkan data yang sudah tidak sesuai.
-- **Jika sama sekali tidak ada Clock In**, GPS/camera incident hanya mencatat insiden. Rilis ini belum menyediakan penciptaan record jam kerja manual tanpa punch. HR harus merekonsiliasinya; jangan menganggap approval insiden otomatis menambahkan jam.
+- Jika sama sekali tidak ada Clock In, pilih **My Attendance → Request Clock In** setelah jendela Clock In berakhir (dua jam setelah akhir shift). Alternatifnya pilih **My Tasks → Attendance Request → New request → Missing Clock In**. Gunakan tanggal mulai shift sebagai Roster date dan isi tanggal pulang yang sebenarnya, termasuk bila sudah berganti hari. Lampiran opsional. Pengajuan GPS/camera incident sendiri tidak menambahkan jam kerja.
+- Jika tim berubah saat shift hari ini atau berikutnya masih memakai tim sebelumnya, minta HR memilih ulang shift di Schedule pada tim aktif dan menyimpannya. Untuk Mobile kosongkan worksite. Selesaikan persetujuan jadwal bila diwajibkan dan pastikan tim di My Attendance sudah sesuai.
 - Kerja OFF/ONCALL biasa perlu approval sebelum mulai. Emergency harus dijelaskan, bukan dipakai untuk melewati aturan tanpa dasar.
 
 ## 7. Pengajuan cuti

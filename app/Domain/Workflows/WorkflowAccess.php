@@ -56,7 +56,7 @@ final class WorkflowAccess
         $query->where(fn ($q) => $q->where('employee_id', $user->employee?->id ?? 0)
             ->orWhereIn('team_id', self::managedTeams($user)->select('teams.id')));
     }
-    public static function checkoutTeams(User $user)
+    public static function originalLeadTeams(User $user)
     {
         return Team::where('is_active',true)->whereIn('id',$user->leadTeams()->select('teams.id'))
             ->when(!self::active($user) || $user->role !== 'team_lead', fn ($q) => $q->whereRaw('1 = 0'));
@@ -65,10 +65,10 @@ final class WorkflowAccess
     public static function decideAttendance(User $user, \App\Models\AttendanceCase $case): bool
     {
         return self::decide($user,$case->employee_id,$case->team_id,null,$case->requested_by)
-            && ($case->kind !== 'missing_out' || self::checkoutTeams($user)->whereKey($case->team_id)->exists());
+            && (!in_array($case->kind, \App\Models\AttendanceCase::ORIGINAL_LEAD_ONLY, true) || self::originalLeadTeams($user)->whereKey($case->team_id)->exists());
     }
 
-    public static function checkoutApprovers(int $teamId, int $employeeId, ?int $requestedBy = null)
+    public static function originalLeadApprovers(int $teamId, int $employeeId, ?int $requestedBy = null)
     {
         return self::approvers($teamId,$employeeId,$requestedBy)->where('role','team_lead')
             ->whereHas('leadTeams',fn ($q) => $q->where('teams.id',$teamId)->where('teams.is_active',true));

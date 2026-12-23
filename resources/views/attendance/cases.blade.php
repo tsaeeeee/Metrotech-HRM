@@ -7,5 +7,5 @@
 </header>
 @include('workflows.alerts')
 @include('attendance.requests-content')
-<script defer src="{{ asset('assets/attendance-requests.js') }}?v=2"></script>
+<script defer src="{{ asset('assets/attendance-requests.js') }}?v=3"></script>
 @endsection

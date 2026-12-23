@@ -50,7 +50,8 @@ final class RosterDay
                 if (AttendanceCase::where('employee_id',$employee->id)->whereDate('work_date',$day)->where('kind','schedule')->whereIn('status',['pending','reviewed'])->exists())
                     \App\Domain\Workflows\WorkflowGuard::reject('A roster change is already under review for this date.');
                 $oldCode=$assignment?->status==='scheduled' ? 'SHIFT_'.$assignment->shift_template_id : strtoupper($mark?->mark ?? 'CLEAR');
-                if ($oldCode===$data['code'] && (!str_starts_with($oldCode,'SHIFT_') || (int)$assignment->worksite_id===(int)$proposed['worksite_id'])) return;
+                if ($oldCode===$data['code'] && (!str_starts_with($oldCode,'SHIFT_') ||
+                    ($assignment->matchesActiveTeam($team) && (int)$assignment->worksite_id===(int)$proposed['worksite_id']))) return;
                 $c=AttendanceCase::create(['employee_id'=>$employee->id,'team_id'=>$team->id,'work_date'=>$day,'kind'=>'schedule','status'=>'pending',
                     'reason'=>'Roster: '.$oldCode.' → '.$data['code'].($proposed['worksite_id'] ? ' (worksite #'.$proposed['worksite_id'].')' : ''),
                     'requested_by'=>$actorId,'proposed_roster'=>$proposed,'roster_hash'=>$fingerprint]);

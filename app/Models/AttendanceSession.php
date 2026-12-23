@@ -40,6 +40,12 @@ class AttendanceSession extends Model
         return $this->hasMany(AttendanceCase::class,'shift_assignment_id','shift_assignment_id');
     }
 
+    public function isManualEntry(): bool
+    {
+        return $this->status === 'corrected'
+            && $this->requests->contains(fn (AttendanceCase $case) => $case->kind === 'missing_in' && $case->status === 'approved');
+    }
+
     public function pendingCheckout(): ?AttendanceCase
     {
         return $this->requests->first(fn (AttendanceCase $case) =>

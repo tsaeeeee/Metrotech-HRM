@@ -44,8 +44,9 @@
                 @forelse($shifts as $shift)
                     @php
                         $session = $sessionByShift[$shift->id] ?? null;
-                        $canIn = !$session && $now->greaterThanOrEqualTo($shift->starts_at_utc->subHour())
-                            && $now->lessThanOrEqualTo($shift->ends_at_utc->addMinutes(120));
+                        $missed = !$session && $now->gt($shift->clockInDeadline());
+                        $needsUpdate = !$session && !$missed && !$shift->matchesActiveTeam($memberTeam);
+                        $canIn = !$session && !$missed && !$needsUpdate && $now->gte($shift->starts_at_utc->subHour());
                         $open = $session && $session->status === 'open';
                         $canOut = $open && !$shift->requiresCheckoutRequest($memberTeam, $now);
                         $eligible = $canIn || $canOut;
@@ -64,6 +65,12 @@
                                 <span class="status {{ $session->status === 'valid' ? 'status-ok' : '' }}">{{ str_replace('_', ' ', ucfirst($session->status)) }}</span>
                             @elseif($open && !$canOut)
                                 @include('attendance.checkout-request')
+                            @elseif($missed && isset($pendingCheckins[$shift->id]))
+                                <a class="button button-outline" href="{{ route('attendance.cases', ['case' => $pendingCheckins[$shift->id]]) }}">Request pending</a>
+                            @elseif($missed)
+                                <a class="button button-outline" href="{{ route('attendance.cases', ['checkin' => $shift->id]) }}">Request Clock In</a>
+                            @elseif($needsUpdate)
+                                <span class="status">Team changed · Ask HR to update shift</span>
                             @elseif($eligible)
                                 <a class="button button-primary" href="{{ route('attendance.capture', ['shiftAssignment' => $shift->id, 'type' => $canOut ? 'out' : 'in']) }}">
                                     @include('partials.icon', ['name' => 'clock']) <span>{{ $canOut ? 'Clock Out' : 'Clock In' }}</span>
@@ -85,6 +92,7 @@
                     <div class="attendance-history-item">
                         <div>
                             <strong>{{ $session->work_date->format('d M Y') }} · {{ $session->assignment?->shiftTemplate?->code ?? 'Shift' }}</strong>
+                            @if($session->isManualEntry())<small>Approved manual entry · No device punches</small>@endif
                             @if($session->late_seconds > 0)<small>Late · {{ (int) ceil($session->late_seconds / 60) }} min</small>@endif
                             @if($session->effective_minutes !== null)<small>{{ $session->effective_minutes }} effective min · {{ $session->unpaid_break_minutes }} unpaid break min</small>@endif
                             <span>In {{ $session->clock_in_at_utc->timezone($session->timezone)->format('H:i') }}{{ $session->clock_out_at_utc ? ' · Out '.$session->clock_out_at_utc->timezone($session->timezone)->format('H:i') : ($session->status==='corrected' ? ' · Out '.($session->requests->where('kind','missing_out')->where('status','approved')->first()?->claimed_out?->timezone($session->timezone)->format('d M H:i') ?? 'corrected').' (approved correction)' : ' · Out pending') }}</span>

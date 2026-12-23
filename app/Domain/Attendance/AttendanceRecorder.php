@@ -51,7 +51,7 @@ final class AttendanceRecorder
                 $now = CarbonImmutable::now('UTC');
                 if (config('company_policy.enabled')) $attempt = ['punch_type'=>$type,'attempted_at_utc'=>$now->toIso8601String()];
                 $clockInEarliest = $shift->starts_at_utc->subMinutes(60);
-                $clockInLatest = $shift->ends_at_utc->addMinutes(120);
+                $clockInLatest = $shift->clockInDeadline();
 
                 // Time reported by geolocation callback, not the OS time from the user form.
                 $receivedAt = (int) $gps['position_time_ms'];

@@ -36,7 +36,7 @@
 @include('workflows.alerts')
 @if($tab === 'attendance')
     @include('attendance.requests-content')
-    <script defer src="{{ asset('assets/attendance-requests.js') }}?v=2"></script>
+    <script defer src="{{ asset('assets/attendance-requests.js') }}?v=3"></script>
 @else
 <section class="panel"><div class="table-scroll" tabindex="0" aria-label="Task requests">
 <table class="module-table management-table"><thead><tr><th>Employee</th><th>Task</th><th>Period</th><th>Status</th><th></th></tr></thead><tbody>

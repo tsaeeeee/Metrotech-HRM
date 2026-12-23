@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Attendance\AttendanceEvidence;
 use App\Domain\Attendance\AttendanceRecorder;
+use App\Models\AttendanceCase;
 use App\Models\AttendancePunch;
 use App\Models\AttendanceSession;
 use App\Models\ShiftAssignment;
@@ -58,7 +59,11 @@ class AttendanceController extends Controller
         $sessions = $recentSessions->concat($openSessions)->unique('id')->sortByDesc('id')->values();
         $sessionByShift = $sessions->keyBy('shift_assignment_id');
 
-        return view('attendance.index', compact('employee','shifts','sessions','sessionByShift','now','memberTeam'))
+        $pendingCheckins = $shifts->isEmpty() ? collect() : AttendanceCase::where('employee_id', $employee->id)
+            ->whereIn('shift_assignment_id', $shifts->pluck('id'))->where('kind', 'missing_in')
+            ->whereIn('status', ['pending','reviewed'])->pluck('id', 'shift_assignment_id');
+
+        return view('attendance.index', compact('employee','shifts','sessions','sessionByShift','now','memberTeam','pendingCheckins'))
             ->with('title', 'My Attendance');
     }
 
@@ -89,11 +94,21 @@ class AttendanceController extends Controller
             }
         }
 
+        if ($data['type'] === 'in' && !$session) {
+            if ($now->gt($shiftAssignment->clockInDeadline())) {
+                return to_route('attendance.cases', ['checkin' => $shiftAssignment->id]);
+            }
+            if (!$shiftAssignment->matchesActiveTeam($memberTeam)) {
+                return to_route('attendance.index')->withErrors([
+                    'shift' => 'Your shift does not match your current team. Ask HR to save this shift again for your current team.',
+                ]);
+            }
+        }
         abort_unless($shiftAssignment->matchesActiveTeam($memberTeam), 403);
         $canIn = $data['type'] === 'in'
             && !$session
             && $now->greaterThanOrEqualTo($shiftAssignment->starts_at_utc->subHour())
-            && $now->lessThanOrEqualTo($shiftAssignment->ends_at_utc->addMinutes(120));
+            && $now->lessThanOrEqualTo($shiftAssignment->clockInDeadline());
         $canOut = $data['type'] === 'out'
             && $session?->status === AttendanceSession::OPEN;
         abort_unless($canIn || $canOut, 403, 'No active punch window is available for this shift.');

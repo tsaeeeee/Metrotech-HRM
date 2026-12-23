@@ -37,6 +37,11 @@ class ShiftAssignment extends Model
         return !$this->matchesActiveTeam($team) || $now->gt($this->clockOutDeadline());
     }
 
+    public function clockInDeadline(): \Carbon\CarbonImmutable
+    {
+        return $this->ends_at_utc->addHours(2);
+    }
+
     public function clockOutDeadline(): \Carbon\CarbonImmutable
     {
         return $this->ends_at_utc->addHours(8);
