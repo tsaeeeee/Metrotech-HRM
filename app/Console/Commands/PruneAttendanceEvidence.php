@@ -14,6 +14,19 @@ class PruneAttendanceEvidence extends Command
 
     public function handle(AttendanceEvidence $evidence): int
     {
+        if (!$this->option('dry-run')) {
+            $lock = \Illuminate\Support\Facades\Cache::lock('attendance:prune-photos', 1800);
+            if (!$lock->get()) return self::SUCCESS;
+        }
+        try {
+            return $this->prune($evidence);
+        } finally {
+            if (isset($lock)) $lock->release();
+        }
+    }
+
+    private function prune(AttendanceEvidence $evidence): int
+    {
         $cutoff = now('UTC')->subDays(30);
         $count = 0;
 

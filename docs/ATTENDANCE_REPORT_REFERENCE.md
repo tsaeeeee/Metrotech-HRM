@@ -1,4 +1,8 @@
-# Attendance report & calendar reference alignment
+# Attendance reporting from 28 December 2026
+
+The chart counts sessions on local clock-in dates, including open sessions and approved manual entries. A second shift starting on the same local date adds a clock-in but does not add another attendance day. The roster, late unlock and request routing keep the original assignment date. For a Monday-to-Sunday reconciliation select the employee and any date in that week in Attendance Records. An empty schedule cell does not establish an absence or create an assignment.
+
+## Historical dashboard design
 
 Scope: the two existing HR/Executive insight panels only, based on the user's supplied school-dashboard reference (21 October 2026).
 

@@ -88,7 +88,7 @@
             </section>
             <section class="panel attendance-history" aria-labelledby="att-history-heading">
                 <div class="panel-heading attendance-panel-heading">
-                    <h2 id="att-history-heading">@include('partials.icon', ['name' => 'activity']) Recent attendance</h2><span class="attendance-panel-count">{{ $weeklyCount }} clock-ins this week</span>
+                    <h2 id="att-history-heading">@include('partials.icon', ['name' => 'activity']) Recent attendance</h2><span class="attendance-panel-count">{{ $weeklyDays }} days · {{ $weeklyCount }} clock-ins this week</span>
                 </div>
                 @forelse($sessions as $session)
                     <div class="attendance-history-item">

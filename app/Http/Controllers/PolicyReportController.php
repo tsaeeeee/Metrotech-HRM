@@ -13,7 +13,7 @@ class PolicyReportController extends Controller
         $month=$request->validate(['month'=>['nullable','date_format:Y-m']])['month'] ?? now('Asia/Jakarta')->format('Y-m');
         $start=$month.'-01'; $end=CarbonImmutable::parse($start)->endOfMonth()->toDateString();
         $sessions=AttendanceSession::clockedBetween($start, $end)
-            ->selectRaw('employee_id,COUNT(*) AS sessions,SUM(CASE WHEN late_seconds > 0 THEN 1 ELSE 0 END) AS late,
+            ->selectRaw('employee_id,COUNT(DISTINCT '.AttendanceSession::LOCAL_DAY.') AS present_days,COUNT(*) AS sessions,SUM(CASE WHEN late_seconds > 0 THEN 1 ELSE 0 END) AS late,
                 SUM(CASE WHEN effective_minutes IS NOT NULL THEN effective_minutes ELSE 0 END) AS effective,
                 SUM(CASE WHEN effective_minutes IS NULL THEN 1 ELSE 0 END) AS unmeasured')->toBase()->groupBy('employee_id')->get()->keyBy('employee_id');
         $leaves=LeaveRequest::where('status','approved')->whereDate('date_from','<=',$end)->whereDate('date_to','>=',$start)

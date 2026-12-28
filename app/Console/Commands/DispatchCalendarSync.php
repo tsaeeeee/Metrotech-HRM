@@ -20,6 +20,14 @@ class DispatchCalendarSync extends Command
         }
         do {
             if (!$this->laravel->isDownForMaintenance()) {
+                // Also work on hosts without a separate schedule:run cron.
+                // Existing cron jobs still use routes/console.php.
+                $local = now('Asia/Jakarta');
+                if ($local->hour >= 3 && Cache::add('attendance:maintenance:'.$local->toDateString(), true, 86400)) {
+                    \Illuminate\Support\Facades\DB::table('attendance_face_verifications')
+                        ->whereNull('attendance_punch_id')->where('created_at', '<', now()->subDays(30))->delete();
+                    if (config('attendance.prune_photos')) $this->call('hrm:prune-attendance-evidence');
+                }
                 $month=now('Asia/Jakarta')->format('Y-m');
                 CalendarConnection::whereNotNull('refresh_token')->whereHas('user',fn ($q)=>$q->where('is_active',true))
                     ->chunkById(100,function ($connections) use ($month) {

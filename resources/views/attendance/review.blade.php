@@ -9,8 +9,19 @@
     </select></label>
     <button class="button button-outline">Filter</button>
     <a href="{{ route('attendance.review') }}">Reset</a>
-    <strong>{{ $sessions->total() }} clock-ins</strong>
+    <strong>@if(isset($presentDays)){{ $presentDays }} days · @endif{{ $sessions->total() }} clock-ins</strong>
 </form>
+@if($weekSummary)
+<div class="table-scroll panel">
+    <table class="module-table" aria-label="Clock-ins and scheduled shifts">
+        <thead><tr><th>Week</th>@foreach($weekSummary as $d)<th>{{ $d[0] }}</th>@endforeach</tr></thead>
+        <tbody>
+            <tr><th>Clock-ins</th>@foreach($weekSummary as $d)<td>{{ $d[1] }}</td>@endforeach</tr>
+            <tr><th>Scheduled shift</th>@foreach($weekSummary as $d)<td>{{ $d[2] }}</td>@endforeach</tr>
+        </tbody>
+    </table>
+</div>
+@endif
 <details class="hrm-inline-help attendance-review-help">
     <summary>@include('partials.icon', ['name' => 'info']) Evidence & privacy</summary>
     <p>Only authorized punch locations and verification evidence are shown. There is no continuous location tracking.</p>

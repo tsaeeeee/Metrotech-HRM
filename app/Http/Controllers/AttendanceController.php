@@ -59,8 +59,10 @@ class AttendanceController extends Controller
             : collect();
         $sessions = $recentSessions->concat($openSessions)->unique('id')->sortByDesc('clock_in_at_utc')->values();
         $week = $now->timezone('Asia/Jakarta')->startOfWeek(CarbonImmutable::MONDAY);
-        $weeklyCount = $employee ? AttendanceSession::where('employee_id', $employee->id)
-            ->clockedBetween($week->toDateString(), $week->addDays(6)->toDateString())->count() : 0;
+        $weekly = AttendanceSession::where('employee_id', $employee?->id ?? 0)
+            ->clockedBetween($week->toDateString(), $week->addDays(6)->toDateString());
+        $weeklyCount = $weekly->count();
+        $weeklyDays = (clone $weekly)->dayCount();
         $sessionByShift = $sessions->keyBy('shift_assignment_id');
 
         $pendingRoster = $employee ? AttendanceCase::where('employee_id', $employee->id)
@@ -70,7 +72,7 @@ class AttendanceController extends Controller
             ->whereIn('shift_assignment_id', $shifts->pluck('id'))->where('kind', 'missing_in')
             ->whereIn('status', ['pending','reviewed'])->pluck('id', 'shift_assignment_id');
 
-        return view('attendance.index', compact('pendingRoster','weeklyCount','employee','shifts','sessions','sessionByShift','now','memberTeam','pendingCheckins'))
+        return view('attendance.index', compact('weeklyDays','pendingRoster','weeklyCount','employee','shifts','sessions','sessionByShift','now','memberTeam','pendingCheckins'))
             ->with('title', 'My Attendance');
     }
 
@@ -197,8 +199,26 @@ class AttendanceController extends Controller
             ->orderBy('full_name')->get(['id', 'full_name']);
         if (!empty($filter['employee_id'])) $query->where('employee_id', $filter['employee_id']);
 
+        $weekSummary = [];
+        if (isset($from) && !empty($filter['employee_id']) && $people->contains('id', (int) $filter['employee_id'])) {
+            $clockIns = (clone $query)->reorder()->withoutEagerLoads()->get()
+                ->countBy(fn ($s) => $s->attendanceDate()->toDateString());
+            $roster = ShiftAssignment::where('employee_id', $filter['employee_id'])->where('status', 'scheduled')
+                ->whereDate('work_date', '>=', $from->toDateString())->whereDate('work_date', '<=', $from->addDays(6)->toDateString())
+                ->when(isset($teamIds), fn ($q) => $q->whereIn('team_id', $teamIds ?? []))
+                ->when(config('company_policy.enabled') && $role === Roles::EXECUTIVE,
+                    fn ($q) => $q->whereIn('team_id', \App\Domain\Workflows\WorkflowAccess::groupTeams($user)->select('teams.id')))
+                ->with('shiftTemplate:id,code')->get()->keyBy(fn ($s) => $s->work_date->toDateString());
+            foreach (range(0,6) as $i) {
+                $day = $from->addDays($i);
+                $key = $day->toDateString();
+                $weekSummary[] = [$day->format('D d M'), $clockIns->get($key, 0), $roster->get($key)?->shiftTemplate?->code ?? '—'];
+            }
+        }
         return view('attendance.review', [
+            'weekSummary' => $weekSummary,
             'people' => $people,
+            'presentDays' => !empty($filter['employee_id']) ? (clone $query)->dayCount() : null,
             'title' => 'Attendance Records',
             'sessions' => $query->paginate(20)->withQueryString(),
         ]);

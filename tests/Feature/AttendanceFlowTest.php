@@ -864,10 +864,10 @@ class AttendanceFlowTest extends TestCase
                 $this->post(route('attendance.punch'), $this->payload($shift,'out'))->assertSessionHasNoErrors();
             }
         }
-        $this->get(route('attendance.index'))->assertSeeText('5 clock-ins this week');
+        $this->get(route('attendance.index'))->assertSeeText('5 days · 5 clock-ins this week');
         $hr = User::factory()->create(['role'=>'hr_admin','is_active'=>true]);
         $this->actingAs($hr)->get(route('attendance.review', ['employee_id'=>$s['employee']->id,'week'=>'2026-12-19']))
-            ->assertOk()->assertSeeText('5 clock-ins');
+            ->assertOk()->assertSeeText('5 days · 5 clock-ins')->assertSeeText('Sat 19 Dec')->assertSeeText('Scheduled shift');
         $today = CarbonImmutable::today('Asia/Jakarta');
         $stats = app(\App\Support\AttendanceDashboard::class)->forPeriod('custom',$today,$today,$today->subDays(4),$today);
         $this->assertSame(5, array_sum(array_column($stats['attendanceTrend'],'present')));

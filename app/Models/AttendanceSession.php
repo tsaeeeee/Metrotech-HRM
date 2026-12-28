@@ -41,6 +41,13 @@ class AttendanceSession extends Model
         return $query->whereRaw(self::LOCAL_DAY.' BETWEEN ? AND ?', [$from, $to]);
     }
 
+    public function scopeDayCount($query): int
+    {
+        // A double shift on one local date is two check-ins but one attendance day.
+        return $query->reorder()->selectRaw('COUNT(DISTINCT '.self::LOCAL_DAY.') AS days_present')
+            ->toBase()->value('days_present') ?? 0;
+    }
+
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);

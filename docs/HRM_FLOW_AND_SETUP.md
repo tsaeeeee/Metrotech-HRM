@@ -68,7 +68,7 @@ Tombol Delete tersedia untuk data organisasi yang belum dipakai. Division yang m
 4. Setelah bekerja, employee melakukan Clock Out dan mencatat unpaid break sesuai kolom yang tersedia.
 5. HR/TL melihat hasil pada Attendance Records. Tidak ada submit mingguan setelah langkah ini.
 
-Foto adalah evidence, **belum face recognition**. Mobile tetap memerlukan evidence lokasi/foto, tetapi tidak memakai radius worksite seperti Shift. Pada mode aturan perusahaan, batas keterlambatan dan lokasi mengikuti kebijakan yang tampil pada aplikasi.
+Selfie tetap menjadi bukti default. Pilot satu akun dijelaskan di [panduan pilot](FACE_PILOT.md). Mobile tetap memerlukan evidence lokasi/foto, tetapi tidak memakai radius worksite seperti Shift. Pada mode aturan perusahaan, batas keterlambatan dan lokasi mengikuti kebijakan yang tampil pada aplikasi.
 
 Jadwal kosong, employee/tim tidak aktif, sesi sebelumnya masih terbuka, izin kamera ditolak, lokasi tidak memenuhi aturan, atau waktu punch di luar jendela dapat menolak tindakan. Baca pesan pada form; jangan mengulangi klik tanpa memeriksa penyebab.
 
@@ -115,7 +115,7 @@ HR/TL dapat meminta rest-day work untuk anggota tim sesuai hak akses. Koreksi ja
 - Jika record absensi berubah setelah request dibuat, final approval koreksi ditolak agar tidak menimpa perubahan baru. Reject permintaan lama, periksa record, lalu ajukan koreksi yang sesuai.
 - Jika employee pindah tim atau jadwal dasar berubah, permintaan lama perlu ditangani terlebih dahulu; approver tidak boleh menerapkan data yang sudah tidak sesuai.
 - Jika sama sekali tidak ada Clock In, pilih **My Attendance → Request Clock In** setelah jendela Clock In berakhir (dua jam setelah akhir shift). Alternatifnya pilih **My Tasks → Attendance Request → New request → Missing Clock In**. Gunakan tanggal mulai shift sebagai Roster date dan isi tanggal pulang yang sebenarnya, termasuk bila sudah berganti hari. Lampiran opsional. Pengajuan GPS/camera incident sendiri tidak menambahkan jam kerja.
-- Jika tim berubah saat shift hari ini atau berikutnya masih memakai tim sebelumnya, minta HR memilih ulang shift di Schedule pada tim aktif dan menyimpannya. Untuk Mobile kosongkan worksite. Selesaikan persetujuan jadwal bila diwajibkan dan pastikan tim di My Attendance sudah sesuai.
+- Perubahan tim dari Edit Employee menyelaraskan shift yang memenuhi syarat. Untuk perpindahan lama pilih Sync team pada Schedule. Periksa approval. Jika jam, zona waktu atau worksite tujuan perlu ditentukan, HR memilih ulang shift secara manual. Untuk Mobile kosongkan worksite. Selesaikan persetujuan jadwal bila diwajibkan dan pastikan tim di My Attendance sudah sesuai.
 - Kerja OFF/ONCALL biasa perlu approval sebelum mulai. Emergency harus dijelaskan, bukan dipakai untuk melewati aturan tanpa dasar.
 
 ## 7. Pengajuan cuti

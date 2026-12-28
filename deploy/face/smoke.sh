@@ -7,3 +7,12 @@ url="http://$(docker port "$id" 8090/tcp | head -1)"
 curl -fsS --retry 10 --retry-connrefused "$url/health"
 code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'X-Poses: CLCRCLC' -F 'frame0=@/dev/null' "$url/verify")
 test "$code" = 422
+# Same multipart layout as Laravel, with a synthetic blank image in place of a person.
+tmp=$(mktemp)
+python3 -c 'import sys; sys.stdout.buffer.write(b"P6\n240 240\n255\n"+bytes([128])*240*240*3)' >"$tmp"
+parts=()
+for i in {0..6}; do parts+=(-F "frame$i=@$tmp"); done
+code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'X-Poses: CRCLCRC' "${parts[@]}" "$url/verify")
+rm -f "$tmp"
+test "$code" = 422
+echo "Invalid and faceless submissions rejected"

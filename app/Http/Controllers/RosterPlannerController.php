@@ -58,9 +58,13 @@ class RosterPlannerController extends Controller
             ->whereDate('work_date', '>=', $start->toDateString())->whereDate('work_date', '<=', $end->toDateString())
             ->get();
 
+        $employeeMap = $employees->keyBy('id');
+        $recorded = AttendanceSession::whereIn('shift_assignment_id', $assignments->pluck('id'))
+            ->pluck('shift_assignment_id')->flip();
         $mismatches = $assignments->where('status', 'scheduled')
-            ->filter(fn ($s) => $s->ends_at_utc->addHours(2)->isFuture()
-                && !$s->matchesActiveTeam($employees->firstWhere('id', $s->employee_id)?->currentMembership?->team))
+            ->filter(fn ($s) => !isset($recorded[$s->id]) && $s->clockInDeadline()->isFuture()
+                && $s->work_date->toDateString() >= now('Asia/Jakarta')->toDateString()
+                && !$s->matchesActiveTeam($employeeMap->get($s->employee_id)?->currentMembership?->team))
             ->pluck('employee_id')->flip();
         $calendar = [];
         $totals = [];
