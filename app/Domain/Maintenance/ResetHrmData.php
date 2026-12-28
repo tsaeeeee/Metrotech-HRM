@@ -14,7 +14,7 @@ final class ResetHrmData
         'workflow_mail', 'jobs', 'job_batches', 'failed_jobs',
         'attendance_activities','attendance_cases','payroll_events', 'payroll_entries', 'workflow_events', 'timesheet_corrections',
         'weekly_timesheets', 'leave_backups', 'leave_requests', 'leave_allowances', 'leave_case_allowances',
-        'attendance_punches', 'attendance_sessions', 'roster_day_marks', 'shift_assignments',
+        'attendance_face_verifications', 'employee_face_profiles', 'attendance_punches', 'attendance_sessions', 'roster_day_marks', 'shift_assignments',
         'team_memberships', 'team_lead_assignments', 'employee_access_invitations',
         'dashboard_notes', 'master_audit_logs', 'employees', 'teams', 'shift_templates',
         'worksites', 'positions', 'departments', 'divisions', 'sessions', 'password_reset_tokens',

@@ -9,6 +9,22 @@
     <a href="{{ route('employees.index') }}" class="back-link">@include('partials.icon', ['name' => 'arrow-left']) Employees</a>
     <h1>{{ $title }}</h1>
 </header>
+@if($editing && auth()->user()->hasRole('hr_admin'))
+    @php $pilot = DB::table('employee_face_profiles')->where('employee_id', $employee->id)->first(['enrolled_at','authorized_until']); @endphp
+    @if($pilot || config('attendance.face_pilot'))
+        <form method="post" class="panel form-panel" action="{{ route('face.manage', $employee) }}">
+            @csrf
+            <strong>Face verification pilot</strong>
+            @if($pilot)
+                <p>{{ $pilot->enrolled_at ? 'Registered' : 'Registration window ends '.$pilot->authorized_until.' UTC' }}</p>
+                <button class="button button-outline" name="action" value="revoke" onclick="return confirm('Delete this face template and restore photo attendance?')">End pilot</button>
+            @else
+                <p>Check identity in person and confirm voluntary participation. Photo attendance remains available until registration.</p>
+                <button class="button button-outline" name="action" value="authorize">Authorize for 15 minutes</button>
+            @endif
+        </form>
+    @endif
+@endif
 <section class="panel form-panel employee-profile">
     @if($errors->any())
         <div class="message error" role="alert"><strong>Please check the form.</strong>

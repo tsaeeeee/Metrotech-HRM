@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Attendance\AttendanceEvidence;
+use App\Domain\Attendance\FacePilot;
 use App\Domain\Attendance\AttendanceRecorder;
 use App\Models\AttendanceCase;
 use App\Models\AttendancePunch;
@@ -123,6 +124,7 @@ class AttendanceController extends Controller
         return view('attendance.capture', [
             'shift' => $shiftAssignment,
             'punchType' => $data['type'],
+            'faceMode' => FacePilot::active($employee),
             'employee' => $employee,
             'title' => $data['type'] === 'in' ? 'Clock In' : 'Clock Out',
         ]);
@@ -130,6 +132,8 @@ class AttendanceController extends Controller
 
     public function punch(Request $request, AttendanceRecorder $recorder, AttendanceEvidence $evidence): RedirectResponse|JsonResponse
     {
+        $person = $request->user()->employee()->firstOrFail();
+        $face = FacePilot::active($person);
         $data = $request->validate([
             'shift_assignment_id' => ['required', 'integer', Rule::exists('shift_assignments', 'id')],
             'type' => ['required', Rule::in(['in', 'out'])],
@@ -138,16 +142,18 @@ class AttendanceController extends Controller
             'accuracy_m' => ['required', 'numeric', 'min:0.01', 'max:10000'],
             'position_time_ms' => ['required', 'integer', 'min:1'],
             'unpaid_break_minutes' => [config('company_policy.enabled') && $request->input('type') === 'out' ? 'required' : 'nullable','integer','between:0,1440'],
-            'selfie' => ['required', 'file', 'mimes:jpeg,jpg,png', 'max:2048'],
+            'frames' => $face ? ['required','array'] : ['prohibited'],
+            'selfie' => $face ? ['prohibited'] : ['required', 'file', 'mimes:jpeg,jpg,png', 'max:2048'],
         ]);
-        $employee = $request->user()->employee()->firstOrFail();
+        $employee = $person;
         $shift = ShiftAssignment::query()->findOrFail($data['shift_assignment_id']);
 
         // Identity and shift ownership checked BEFORE reading/storing any uploaded image.
         abort_unless((int) $shift->employee_id === (int) $employee->id, 403);
 
+        $proof = $face ? app(FacePilot::class)->verify($request, $employee, $data['type'], $shift) : null;
         $session = $recorder->record(
-            $employee, $shift, $data['type'], $data, $data['selfie'], $evidence
+            $employee, $shift, $data['type'], $data, $data['selfie'] ?? null, $evidence, $proof
         );
 
         $message = $data['type'] === 'in'
@@ -212,7 +218,7 @@ class AttendanceController extends Controller
         abort_unless($allowed, 403);
 
         $path = $punch->evidence_private_path;
-        abort_if($path === 'expired' || !str_starts_with($path, 'attendance/')
+        abort_if(!$path || $path === 'expired' || !str_starts_with($path, 'attendance/')
             || !Storage::disk('local')->exists($path), 404);
 
         $response = response()->file(Storage::disk('local')->path($path), [

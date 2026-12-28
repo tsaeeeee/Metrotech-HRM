@@ -20,3 +20,4 @@ exports
 *.pdf
 *.log
 docs
+storage/face-vendor

@@ -780,4 +780,63 @@ class AttendanceFlowTest extends TestCase
         $this->assertSame('cancelled',$s['shift']->fresh()->status);
         $this->assertDatabaseHas('roster_day_marks',['employee_id'=>$s['employee']->id,'mark'=>'oncall']);
     }
+
+    public function test_single_person_face_pilot_requires_real_server_proof_and_preserves_legacy_photos(): void
+    {
+        Storage::fake('local');
+        config(['attendance.face_pilot'=>true, 'attendance.face_key'=>base64_encode(random_bytes(32))]);
+        $s = $this->scenario();
+        $other = $this->scenario('mobile', 2);
+        $hr = User::factory()->create(['role'=>'hr_admin','is_active'=>true]);
+        $this->travelTo($s['start']);
+        $url = route('face.manage', $s['employee']);
+        $this->actingAs($s['user'])->post($url, ['action'=>'authorize'])->assertForbidden();
+        $this->actingAs($hr)->post($url, ['action'=>'authorize'])->assertSessionHasNoErrors();
+        $this->post(route('face.manage', $other['employee']), ['action'=>'authorize'])->assertSessionHasErrors('face');
+        $this->actingAs($other['user'])->postJson(route('face.challenge'), ['purpose'=>'enroll'])->assertForbidden();
+        $this->post(route('attendance.punch'), $this->payload($other['shift'], 'in'))->assertSessionHasNoErrors();
+        $this->assertSame('photo', AttendancePunch::sole()->evidence_type);
+
+        $vector = array_fill(0,128,0.0);
+        $vector[0] = 1;
+        $result = ['model'=>'sface-2021dec-yunet-2023mar-v1','vectors'=>array_fill(0,7,$vector)];
+        $wrong = $result;
+        $wrong['vectors'][4][0] = -1;
+        \Illuminate\Support\Facades\Http::fake(['http://face:8090/*'=>\Illuminate\Support\Facades\Http::sequence()
+            ->push($result)->push($wrong)->push($result)->push($result)->push($result)]);
+        $this->actingAs($s['user'])->get(route('my.profile'))->assertOk()->assertSeeText('Register face');
+        $challenge = fn ($type) => $this->postJson(route('face.challenge'),['purpose'=>$type,
+            'shift_assignment_id'=>$type === 'enroll' ? null : $s['shift']->id])->assertOk()->json('id');
+        $frames = fn () => array_map(fn () => UploadedFile::fake()->image('f.jpg',320,320),range(1,7));
+        $this->postJson(route('face.enroll'), ['challenge'=>$challenge('enroll'), 'acknowledge'=>1, 'frames'=>$frames()])->assertOk();
+        $ciphertext = \Illuminate\Support\Facades\DB::table('employee_face_profiles')->value('embedding_encrypted');
+        $this->assertNotEmpty($ciphertext);
+        $this->assertNotSame(pack('g*', ...$vector),$ciphertext);
+        $this->postJson(route('face.challenge'), ['purpose'=>'enroll'])->assertForbidden();
+        $this->get(route('attendance.capture', ['shiftAssignment'=>$s['shift'],'type'=>'in']))->assertOk()->assertSee('data-face-url');
+        $punch = route('attendance.punch');
+        $payload = $this->payload($s['shift'],'in');
+        $this->postJson($punch,$payload)->assertUnprocessable();
+        unset($payload['selfie']);
+        $payload['similarity_score']=1;
+        $payload['liveness_passed']=true;
+        $this->postJson($punch,$payload)->assertUnprocessable();
+        $id = $challenge('in');
+        $this->postJson($punch,$payload+['challenge'=>$id,'frames'=>$frames()])->assertUnprocessable()->assertJsonValidationErrors('face');
+        $this->postJson($punch,$payload+['challenge'=>$id,'frames'=>$frames()])->assertUnprocessable();
+        $this->postJson($punch,['latitude'=>0]+$payload+['challenge'=>$challenge('in'),'frames'=>$frames()])
+            ->assertUnprocessable()->assertJsonValidationErrors('latitude');
+        $this->assertDatabaseMissing('attendance_sessions',['employee_id'=>$s['employee']->id]);
+        $this->postJson($punch,$payload+['challenge'=>$challenge('in'),'frames'=>$frames()])->assertOk();
+        $this->travelTo($s['end']);
+        $out = $this->payload($s['shift'],'out');
+        unset($out['selfie']);
+        $this->postJson($punch,$out+['challenge'=>$challenge('out'),'frames'=>$frames()])->assertOk();
+        $this->assertSame(2,AttendancePunch::where('evidence_type','face_verification')->whereNull('evidence_private_path')->count());
+        $this->assertCount(1, Storage::disk('local')->allFiles('attendance'));
+        $this->assertSame(2,\Illuminate\Support\Facades\DB::table('attendance_face_verifications')->where('result','recorded')->count());
+        $this->actingAs($hr)->get(route('attendance.review'))->assertOk()->assertDontSee($ciphertext);
+        $this->post($url,['action'=>'revoke'])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('employee_face_profiles',0);
+    }
 }

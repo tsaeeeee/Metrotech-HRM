@@ -17,6 +17,23 @@
         <div><dt>Policy</dt><dd>{{ $employee->currentMembership?->team?->policyLabel() ?? '—' }}</dd></div>
         <div><dt>Status</dt><dd><span class="status {{ $employee->is_active ? 'status-ok' : '' }}">{{ $employee->is_active ? 'Active' : 'Inactive' }}</span></dd></div>
     </dl>
+    @if($profile = \App\Domain\Attendance\FacePilot::profile($employee))
+        <section class="panel form-panel">
+            <h2>Face verification pilot</h2>
+            @if($profile->enrolled_at)
+                <p>Registered · Ask HR to remove the template and return to photo attendance at any time.</p>
+            @elseif($profile->authorized_until > now()->toDateTimeString())
+                <p>Optional pilot for attendance only. We store one encrypted template until HR ends the pilot. Camera frames are discarded. Verification results, device category and punch GPS are recorded. Ask HR for deletion or keep using photo attendance.</p>
+                <label><input id="face-accept" type="checkbox"> I choose to participate.</label>
+                <video hidden playsinline muted autoplay id="face-preview" style="display:block;width:min(100%,320px);transform:scaleX(-1)"></video>
+                <p id="face-help" role="status"></p>
+                <button id="face-register" type="button" class="button button-primary" data-token="{{ csrf_token() }}" data-challenge="{{ route('face.challenge') }}" data-enroll="{{ route('face.enroll') }}">Register face</button>
+                <script type="module" src="{{ asset('assets/face-pilot.js') }}"></script>
+            @else
+                <p>Registration expired. Ask HR to reopen it.</p>
+            @endif
+        </section>
+    @endif
     <div class="profile-footer"><a class="button button-outline" href="{{ route('my.schedule') }}">View My Schedule @include('partials.icon', ['name' => 'arrow-right'])</a></div>
 </section>
 @endif

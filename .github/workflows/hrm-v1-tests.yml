@@ -138,3 +138,16 @@ jobs:
             caddy validate --config /etc/caddy/Caddyfile
 
 
+
+  face-pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check face capture and local MediaPipe assets
+        run: |
+          node --input-type=module --check <public/assets/face-pilot.js
+          bash -n deploy/face/pilot.sh
+          bash deploy/face/assets.sh "$RUNNER_TEMP/vendor"
+      - name: Build, load models and check rejection of invalid frames
+        run: bash deploy/face/smoke.sh

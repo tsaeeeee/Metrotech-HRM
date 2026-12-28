@@ -2,6 +2,8 @@ name: metrotech-hrm-v1
 
 services:
   app:
+    networks: [default, biometric]
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m,mode=1777"]
     build:
       context: .
       dockerfile: Dockerfile.v1
@@ -20,7 +22,8 @@ services:
       QUEUE_CONNECTION: database
     ports:
       - "127.0.0.1:18091:8000"
-    volumes: &hrm-volumes
+    volumes:
+      - ./storage/face-vendor:/app/public/assets/face-vendor:ro
       - ./database/database.sqlite:/app/database/database.sqlite
       - ./storage:/app/storage
     mem_limit: 384m
@@ -38,7 +41,9 @@ services:
     restart: unless-stopped
     env_file: *hrm-env-file
     environment: *hrm-environment
-    volumes: *hrm-volumes
+    volumes: &hrm-volumes
+      - ./database/database.sqlite:/app/database/database.sqlite
+      - ./storage:/app/storage
     command: ["php", "artisan", "queue:work", "payroll", "--queue=payroll,notifications", "--sleep=3", "--rest=1", "--tries=1", "--timeout=90", "--memory=128", "--max-time=3600"]
     stop_grace_period: 120s
     mem_limit: 256m
@@ -62,3 +67,22 @@ services:
     depends_on:
       app:
         condition: service_healthy
+
+  face:
+    profiles: ["face"]
+    build: ./deploy/face
+    image: metrotech-hrm-face:pilot
+    restart: unless-stopped
+    networks: [biometric]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    cpus: 1.0
+    pids_limit: 64
+    ulimits:
+      core: 0
+
+networks:
+  biometric:
+    internal: true

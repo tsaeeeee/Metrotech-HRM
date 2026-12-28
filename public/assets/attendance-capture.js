@@ -376,8 +376,8 @@ async function punch() {
         gpsResult = validLocation(finalPosition);
         if (!gpsResult.valid) throw new Error(gpsResult.reason+'. Move or refresh GPS before retrying.');
         if (!cameraReady) throw new Error('Front camera is unavailable. Retry camera.');
-        const selfie = await captureImage();
-        if (selfie.size < 100 || selfie.size > 2097152)
+        const selfie = cfg.faceUrl ? null : await captureImage();
+        if (selfie && (selfie.size < 100 || selfie.size > 2097152))
             throw new Error('Camera image exceeds 2 MB. Try again.');
 
         const form = new FormData();
@@ -392,10 +392,17 @@ async function punch() {
             if (!unpaidBreak.reportValidity()) return;
             form.append('unpaid_break_minutes', unpaidBreak.value);
         }
-        form.append('selfie',selfie,'live-camera-selfie.jpg');
+        if (cfg.faceUrl) {
+            const {faceSequence} = await import('./face-pilot.js');
+            await faceSequence(video, form, cfg.faceUrl, cfg.type, cfg.shiftId,
+                document.querySelector('meta[name="csrf-token"]').content,
+                message => { submitLabel.textContent = message; });
+        } else {
+            form.append('selfie',selfie,'live-camera-selfie.jpg');
+        }
 
         submitLabel.textContent='Saving…';
-        // No browser geolocation polling or camera/video bytes are sent except this photo.
+        // Only the selected evidence method is submitted, never a background recording.
         const response = await fetch(cfg.punchUrl,{
             method:'POST',credentials:'same-origin',
             headers:{

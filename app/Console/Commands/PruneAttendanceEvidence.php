@@ -19,7 +19,7 @@ class PruneAttendanceEvidence extends Command
 
         AttendancePunch::query()
             ->where('recorded_at_utc', '<', $cutoff)
-            ->where('evidence_private_path', '!=', 'expired')
+            ->where('evidence_type', 'photo')->where('evidence_private_path', 'like', 'attendance/%')
             ->orderBy('id')->chunkById(100, function ($punches) use ($evidence, &$count): void {
                 foreach ($punches as $punch) {
                     if (!$this->option('dry-run')) {

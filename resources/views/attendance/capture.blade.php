@@ -18,6 +18,7 @@
 <body class="capture-body">
 <main class="capture-screen"
     id="capture-screen"
+    @if($faceMode) data-face-url="{{ route('face.challenge') }}" @endif
     data-punch-url="{{ route('attendance.punch') }}"
     data-return-url="{{ route('attendance.index') }}"
     data-shift-id="{{ $shift->id }}"
@@ -93,7 +94,7 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 7v5h-5M4 17v-5h5M5 9a8 8 0 0 1 14-2l1 5M4 12l1 5a8 8 0 0 0 14-2"/></svg>
                 </button>
             </div>
-            <p>Selfie + GPS captured when you tap.</p>
+            <p>{{ $faceMode ? 'Face check + GPS. No photo retained.' : 'Selfie + GPS captured when you tap.' }}</p>
         </details>
     </section>
 
@@ -118,7 +119,7 @@
         </form>
     </nav>
 </main>
-<script type="module" src="{{ asset('assets/attendance-capture.js') }}?v=6"></script>
+<script type="module" src="{{ asset('assets/attendance-capture.js') }}?v=7"></script>
 </body>
 </html>
 

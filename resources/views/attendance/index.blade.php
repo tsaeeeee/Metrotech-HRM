@@ -30,7 +30,7 @@
                 <strong>{{ $employee->full_name }}</strong>
                 <span>{{ $employee->employee_number }} <span aria-hidden="true">·</span> {{ now('Asia/Jakarta')->format('D, d M Y') }}</span>
             </div>
-            <span class="attendance-identity-mode" title="GPS and a camera selfie are required when submitting attendance">
+            <span class="attendance-identity-mode" title="Camera and GPS required">
                 @include('partials.icon', ['name' => 'shield']) <span>Verified punch</span>
             </span>
         </section>
@@ -118,7 +118,7 @@
         </div>
         <details class="hrm-inline-help attendance-privacy-help">
             <summary>@include('partials.icon', ['name' => 'info']) Attendance & privacy</summary>
-            <p>Camera selfie and GPS are requested only inside the capture screen. The server validates your shift and location; there is no continuous tracking. Photo evidence is private and subject to the 30-day retention policy.</p>
+            <p>Camera and GPS are used during attendance. For enrolled pilot users, face checks replace photos and frames are discarded. The server validates your shift and location; there is no continuous tracking. Photo evidence is private and subject to the 30-day retention policy.</p>
         </details>
     @endif
 </div>

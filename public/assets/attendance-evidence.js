@@ -24,7 +24,7 @@ async function showPunch(type) {
     document.getElementById('evidence-time').textContent = point.type + ' · ' + point.time;
     document.getElementById('attendance-review-points').textContent =
         point.latitude.toFixed(6) + ', ' + point.longitude.toFixed(6) + ' · ±' + point.accuracy_m + ' m';
-    photoStatus.textContent = point.photo ? 'Loading photo…' : 'Photo expired';
+    photoStatus.textContent = point.verified ? 'Face verified · No photo stored' : (point.photo ? 'Loading photo…' : 'Photo expired');
     if (point.photo) {
         photo.alt = (type === 'IN' ? 'Clock In' : 'Clock Out') + ' selfie';
         photo.onload = () => {

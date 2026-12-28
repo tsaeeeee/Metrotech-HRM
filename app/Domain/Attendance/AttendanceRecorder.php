@@ -20,17 +20,23 @@ final class AttendanceRecorder
      * One punch of each type per shift, protected by DB unique constraints.
      */
     public function record(Employee $employee, ShiftAssignment $candidate, string $type, array $gps,
-        UploadedFile $selfie, AttendanceEvidence $evidence): AttendanceSession
+        ?UploadedFile $selfie, AttendanceEvidence $evidence, ?string $proof = null): AttendanceSession
     {
         // Private photo created first; failure or DB rollback cleans it up.
-        $path = null;
+        $path = $sha = null;
 
         $attempt = null;
         try {
-            [$path, $sha] = $evidence->store($selfie);
+            if ($proof === null) {
+                if (!$selfie) $this->reject('selfie', 'Camera evidence is required.');
+                [$path, $sha] = $evidence->store($selfie);
+            }
 
-            return DB::transaction(function () use ($employee, $candidate, $type, $gps, $path, $sha, &$attempt): AttendanceSession {
+            return DB::transaction(function () use ($employee, $candidate, $type, $gps, $path, $sha, $proof, &$attempt): AttendanceSession {
                 $person = Employee::query()->lockForUpdate()->findOrFail($employee->id);
+                if ($employee->user_id !== $person->user_id || FacePilot::active($person) !== ($proof !== null)) {
+                    $this->reject('face', 'Your attendance method changed. Refresh My Attendance.');
+                }
                 $shift = ShiftAssignment::query()->with('worksite')
                     ->lockForUpdate()->findOrFail($candidate->id);
                 \App\Domain\Workflows\WorkflowGuard::schedule($person->id, $shift->work_date->toDateString());
@@ -115,7 +121,8 @@ final class AttendanceRecorder
                     $this->reject('type', 'Invalid punch type.');
                 }
 
-                $session->punches()->create([
+                $punch = $session->punches()->create([
+                    'evidence_type' => $proof ? 'face_verification' : 'photo',
                     'punch_type' => $type, 'recorded_at_utc' => $now,
                     'latitude' => $gps['latitude'], 'longitude' => $gps['longitude'],
                     'accuracy_m' => (int) ceil((float) $gps['accuracy_m']),
@@ -125,6 +132,8 @@ final class AttendanceRecorder
                     'evidence_sha256' => $sha,
                     'flags' => ['client_location_age_ms' => max(0, $ageMs)],
                 ]);
+
+                if ($proof) FacePilot::link($proof, $person, $shift->id, $type, $punch->id);
 
                 if ($type === AttendancePunch::OUT) {
                     $duration = AttendanceRules::elapsedMinutes($session->clock_in_at_utc, $now);

@@ -13,7 +13,7 @@
 </form>
 <details class="hrm-inline-help attendance-review-help">
     <summary>@include('partials.icon', ['name' => 'info']) Evidence & privacy</summary>
-    <p>Only authorized punch locations and selfie evidence are shown. There is no continuous location tracking.</p>
+    <p>Only authorized punch locations and verification evidence are shown. There is no continuous location tracking.</p>
 </details>
 <div class="panel">
     <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table">
@@ -40,7 +40,8 @@
                                         'longitude' => (float) $punch->longitude,
                                         'accuracy_m' => $punch->accuracy_m,
                                         'time' => $punch->recorded_at_utc->timezone($session->timezone)->format('d M Y H:i'),
-                                        'photo' => $punch->evidence_private_path === 'expired' ? null : route('attendance.evidence', $punch),
+                                        'verified' => $punch->evidence_type === 'face_verification',
+                                        'photo' => !$punch->evidence_private_path || $punch->evidence_private_path === 'expired' ? null : route('attendance.evidence', $punch),
                                     ])->values()->all();
                             @endphp
                             @if($evidence)
@@ -96,5 +97,5 @@
     </div>
 </dialog>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.15.0/dist/maplibre-gl.css">
-<script type="module" src="{{ asset('assets/attendance-evidence.js') }}?v=3"></script>
+<script type="module" src="{{ asset('assets/attendance-evidence.js') }}?v=4"></script>
 @endsection
