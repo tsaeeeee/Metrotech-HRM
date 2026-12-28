@@ -842,6 +842,64 @@ class AttendanceFlowTest extends TestCase
         $this->assertDatabaseCount('employee_face_profiles',0);
     }
 
+    public function test_face_trial_is_single_account_only_and_cannot_create_attendance(): void
+    {
+        $s = $this->scenario();
+        $other = $this->scenario('mobile', 2);
+        $hr = User::factory()->create(['role'=>'hr_admin', 'is_active'=>true]);
+        $this->travelTo($s['start']);
+        config(['attendance.face_pilot'=>true, 'attendance.face_key'=>base64_encode(random_bytes(32)),
+            'attendance.face_threshold'=>0.48, 'attendance.face_trial_account'=>null]);
+        $manage = route('face.manage', $s['employee']);
+        $this->actingAs($hr)->post($manage, ['action'=>'authorize'])->assertSessionHasNoErrors();
+        $this->actingAs($s['user'])->withCredentials()->withCookie(config('session.cookie'), \Illuminate\Support\Str::random(40));
+        $vector = array_fill(0, 128, 0.0);
+        $vector[0] = 1.0;
+        $ok = ['model'=>'sface-2021dec-yunet-2023mar-v1', 'vectors'=>array_fill(0, 7, $vector)];
+        $wrong = $ok;
+        // Six perfect frames must not compensate for one below the configured threshold.
+        $wrong['vectors'][3][0] = 0.47;
+        $wrong['vectors'][3][1] = sqrt(1 - 0.47 ** 2);
+        \Illuminate\Support\Facades\Http::fake(['http://face:8090/*'=>\Illuminate\Support\Facades\Http::sequence()
+            ->push($ok)->push($wrong)->push($ok)]);
+        $issue = fn ($purpose) => $this->postJson(route('face.challenge'), compact('purpose'));
+        $frames = fn () => array_map(fn () => UploadedFile::fake()->image('f.jpg',320,320), range(1,7));
+        $this->postJson(route('face.enroll'), ['challenge'=>$issue('enroll')->assertOk()->json('id'),
+            'acknowledge'=>1, 'frames'=>$frames()])->assertOk();
+        $issue('trial')->assertForbidden();
+        $this->get(route('attendance.index'))->assertDontSeeText('Test Clock In');
+        config(['attendance.face_trial_account'=>$s['employee']->id.':'.$s['user']->id]);
+        $this->get(route('attendance.index'))->assertOk()->assertSeeText('Test Clock In');
+        $this->postJson(route('face.challenge'), ['purpose'=>'trial','shift_assignment_id'=>$s['shift']->id])->assertUnprocessable();
+        $trial = route('face.trial');
+        $id = $issue('trial')->assertOk()->json('id');
+        $this->postJson($trial, ['challenge'=>$id,'frames'=>$frames(),'similarity_score'=>1])->assertUnprocessable();
+        $this->assertDatabaseHas('attendance_face_verifications', ['id'=>$id,'result'=>'mismatch']);
+        $id = $issue('trial')->assertOk()->json('id');
+        $payload = $this->payload($s['shift'], 'in');
+        unset($payload['selfie']);
+        $this->postJson(route('attendance.punch'), $payload+['challenge'=>$id,'frames'=>$frames()])->assertUnprocessable();
+        $this->postJson($trial, ['challenge'=>$id,'frames'=>$frames()])->assertExactJson(['trial_passed'=>true]);
+        $this->postJson($trial, ['challenge'=>$id,'frames'=>$frames()])->assertUnprocessable();
+        $this->assertDatabaseHas('attendance_face_verifications', ['id'=>$id,'purpose'=>'trial',
+            'result'=>'trial_passed','shift_assignment_id'=>null,'attendance_punch_id'=>null]);
+        $this->assertDatabaseCount('attendance_punches', 0);
+        $this->assertDatabaseCount('attendance_sessions', 0);
+        $this->actingAs($other['user'])->get(route('attendance.index'))->assertDontSeeText('Test Clock In');
+        $issue('trial')->assertForbidden();
+        $this->postJson($trial, [])->assertForbidden();
+        $profile = \Illuminate\Support\Facades\DB::table('employee_face_profiles')->sole();
+        $reset = ['action'=>'reset','profile_id'=>$profile->id];
+        $this->actingAs($s['user'])->post($manage, $reset)->assertForbidden();
+        $this->actingAs($hr)->post(route('face.manage',$other['employee']), $reset)->assertForbidden();
+        $this->post($manage, $reset)->assertSessionHasNoErrors();
+        $this->assertDatabaseMissing('employee_face_profiles', ['id'=>$profile->id]);
+        $this->assertDatabaseHas('employee_face_profiles', ['employee_id'=>$s['employee']->id,
+            'embedding_encrypted'=>null,'enrolled_at'=>null,'authorized_by'=>$hr->id]);
+        $this->post($manage, $reset)->assertStatus(409);
+        $this->actingAs($s['user'])->postJson($trial, [])->assertForbidden();
+    }
+
     public function test_weekly_count_includes_five_early_punches_before_the_last_checkout(): void
     {
         Storage::fake('local');

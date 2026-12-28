@@ -10,13 +10,18 @@
     <h1>{{ $title }}</h1>
 </header>
 @if($editing && auth()->user()->hasRole('hr_admin'))
-    @php $pilot = DB::table('employee_face_profiles')->where('employee_id', $employee->id)->first(['enrolled_at','authorized_until']); @endphp
+    @php $pilot = DB::table('employee_face_profiles')->where('employee_id', $employee->id)->first(['id','enrolled_at','authorized_until']); @endphp
     @if($pilot || config('attendance.face_pilot'))
         <form method="post" class="panel form-panel" action="{{ route('face.manage', $employee) }}">
             @csrf
             <strong>Face verification pilot</strong>
             @if($pilot)
                 <p>{{ $pilot->enrolled_at ? 'Registered' : 'Registration window ends '.$pilot->authorized_until.' UTC' }}</p>
+                @if(\App\Domain\Attendance\FacePilot::trialAccount($employee))
+                    <input type="hidden" name="profile_id" value="{{ $pilot->id }}">
+                    <p>Confirm identity and consent before replacing the test participant’s template.</p>
+                    <button class="button button-outline" name="action" value="reset" onclick="return confirm('Delete this face template and open registration for 15 minutes?')">Reset and authorize</button>
+                @endif
                 <button class="button button-outline" name="action" value="revoke" onclick="return confirm('Delete this face template and restore photo attendance?')">End pilot</button>
             @else
                 <p>Check identity in person and confirm voluntary participation. Photo attendance remains available until registration.</p>

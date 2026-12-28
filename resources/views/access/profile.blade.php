@@ -29,7 +29,7 @@
                 <p id="face-help" role="status"></p>
                 <button id="face-register" type="button" class="button button-primary" data-token="{{ csrf_token() }}" data-challenge="{{ route('face.challenge') }}" data-enroll="{{ route('face.enroll') }}">Register face</button>
                 <link rel="stylesheet" href="{{ asset('assets/face-guide.css') }}?v=2">
-                <script type="module" src="{{ asset('assets/face-pilot.js') }}?v=3"></script>
+                <script type="module" src="{{ asset('assets/face-pilot.js') }}?v=4"></script>
             @else
                 <p>Registration expired. Ask HR to reopen it.</p>
             @endif

@@ -35,6 +35,18 @@
             </span>
         </section>
 
+        @if(\App\Domain\Attendance\FacePilot::trialAccount($employee) && \App\Domain\Attendance\FacePilot::active($employee))
+            <section class="panel form-panel" aria-label="Face check test">
+                <strong>Face verification · Test only</strong>
+                <p>No shift or GPS required. HRM logs the test time, device category and verification result. This does not record attendance.</p>
+                <video hidden playsinline muted autoplay id="face-preview" style="max-width:100%;width:280px;transform:scaleX(-1)"></video>
+                <button type="button" id="face-trial" class="button button-outline" data-token="{{ csrf_token() }}"
+                    data-challenge="{{ route('face.challenge') }}" data-trial="{{ route('face.trial') }}">Test Clock In</button>
+                <p id="face-help" role="status"></p>
+                <link rel="stylesheet" href="{{ asset('assets/face-guide.css') }}?v=2">
+                <script type="module" src="{{ asset('assets/face-pilot.js') }}?v=4"></script>
+            </section>
+        @endif
         <div class="attendance-workspace">
             <section class="panel attendance-shifts" aria-labelledby="att-shift-heading">
                 <div class="panel-heading attendance-panel-heading">

@@ -102,6 +102,8 @@ Route::middleware(['auth', 'active.account'])->group(function (): void {
         ->middleware(['role:employee,team_lead','throttle:8,1,face-challenge-'])->name('face.challenge');
     Route::post('/my/face/enroll', [FacePilotController::class, 'enroll'])
         ->middleware(['role:employee,team_lead','throttle:5,1,face-enroll-'])->name('face.enroll');
+    Route::post('/my/face/trial', [FacePilotController::class, 'trial'])
+        ->middleware(['role:employee,team_lead','throttle:5,1,face-trial-'])->name('face.trial');
     Route::post('/management/employees/{employee}/face', [FacePilotController::class, 'manage'])
         ->middleware(['role:hr_admin','throttle:10,1,face-manage-'])->name('face.manage');
     Route::get('/my/attendance', [AttendanceController::class, 'index'])

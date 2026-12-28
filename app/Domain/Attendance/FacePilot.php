@@ -28,6 +28,13 @@ final class FacePilot
         return self::profile($person)?->enrolled_at !== null;
     }
 
+    public static function trialAccount(?Employee $person): bool
+    {
+        return app()->environment('local', 'testing') && config('attendance.face_pilot')
+            && $person?->is_active && $person->user_id
+            && config('attendance.face_trial_account') === ($person->id.':'.$person->user_id);
+    }
+
     private function cipher(): Encrypter
     {
         $key = base64_decode((string) config('attendance.face_key'), true);
@@ -41,6 +48,8 @@ final class FacePilot
         abort_unless($profile && $person->user_id === $request->user()->id, 403);
         if ($purpose === 'enroll') {
             abort_if($profile->enrolled_at || $profile->authorized_until <= now()->toDateTimeString(), 403);
+        } elseif ($purpose === 'trial') {
+            abort_unless(self::trialAccount($person) && $profile->enrolled_at && !$shift, 403);
         } else {
             abort_unless($profile->enrolled_at && $shift && $shift->employee_id === $person->id, 403);
             $this->checkWindow($person, $shift, $purpose);
@@ -82,6 +91,9 @@ final class FacePilot
         ]);
         $profile = self::profile($person);
         abort_unless($profile && $person->user_id === $request->user()->id, 403);
+        if ($purpose === 'trial') {
+            abort_unless(self::trialAccount($person) && $profile->enrolled_at && !$shift, 403);
+        }
         if ($shift) $this->checkWindow($person, $shift, $purpose);
         $id = $data['challenge'];
         $claimed = DB::table(self::LOG)->where('id', $id)->where('profile_id', $profile->id)
@@ -134,6 +146,12 @@ final class FacePilot
                     if (!$saved || $attempt->expires_at <= now()->toDateTimeString()) $this->fail('Enrollment expired. Contact HR.');
                     $log->update(['result'=>'enrolled']);
                 });
+            } elseif ($purpose === 'trial') {
+                if ($attempt->expires_at <= now()->toDateTimeString() || self::profile($person)?->id !== $profile->id) {
+                    $log->update(['result'=>'expired']);
+                    $this->fail('Test expired. Start a new test.');
+                }
+                $log->update(['result'=>'trial_passed']);
             } else {
                 $log->update(['result'=>'verified']);
             }
