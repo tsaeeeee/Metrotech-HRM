@@ -20,10 +20,79 @@ async function landmarks() {
     });
 }
 
+// Roll is positive to the user's right in the mirrored preview. The detector
+// and verifier both see the original camera pixels, never the mirrored view.
+export function faceRoll(points, width, height) {
+    return -Math.atan2((points[263].y-points[33].y)*height,
+        (points[263].x-points[33].x)*width)*180/Math.PI;
+}
+
+const targets = {
+    L: {min:-35, max:-16, title:'Left ear toward left shoulder'},
+    C: {min:-7, max:7, title:'Face forward, head upright'},
+    R: {min:16, max:35, title:'Right ear toward right shoulder'},
+};
+
+export function poseGuide(pose, roll, eye) {
+    const target = targets[pose];
+    const aligned = roll > target.min && roll < target.max;
+    if (!aligned) {
+        if (pose === 'C') return {hint:'Bring your head back to the center.'};
+        const directed = pose === 'R' ? roll : -roll;
+        if (directed <= -7) return {hint:'Other side. Keep looking forward.'};
+        if (directed >= 35) return {hint:'A little less tilt. Keep looking forward.'};
+        return {hint:'Keep your nose facing the camera. Tilt a little more.'};
+    }
+    if (!(eye > 0.15)) return {hint:'Open your eyes and look at the lens.'};
+    return {ok:true, hint:'Hold still…'};
+}
+
+function openGuide(canvas) {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'face-guide';
+    dialog.setAttribute('aria-labelledby','face-guide-title');
+    dialog.innerHTML = `
+        <div class="fg-bar"><strong>Face check</strong><span class="fg-step"></span><time></time></div>
+        <div class="fg-camera"></div>
+        <div class="fg-meter" aria-hidden="true"><i></i><b hidden></b></div>
+        <div class="fg-labels" aria-hidden="true"><span>Left</span><span>Upright</span><span>Right</span></div>
+        <div role="status"><h2 id="face-guide-title"></h2><p></p></div>
+        <div class="fg-bar"><span>Phone upright · Aim for green</span><button type="button">Cancel</button></div>`;
+    const find = selector => dialog.querySelector(selector);
+    find('.fg-camera').append(canvas);
+    const title=find('h2'), hint=find('p'), step=find('.fg-step'), timer=find('time');
+    const band=find('i'), dot=find('b');
+    const write = (el, value) => { if (el.textContent !== value) el.textContent=value; };
+    let cancelled = false;
+    dialog.addEventListener('cancel', event=>{event.preventDefault(); cancelled=true;});
+    find('button').onclick=()=>{cancelled=true;};
+    document.body.append(dialog);
+    if (dialog.showModal) dialog.showModal();
+    else dialog.setAttribute('open','');
+    return {
+        get cancelled() { return cancelled; },
+        render(index, total, seconds, pose, message, roll, ok=false) {
+            const target=targets[pose] || targets.C;
+            write(step, pose ? 'Step '+(index+1)+' / '+total : 'Start');
+            write(timer, seconds+'s');
+            write(title, pose ? target.title : 'Blink once slowly');
+            write(hint, message);
+            // Map -45…45 degrees to the gauge. Never draw on the JPEG.
+            band.style.left=(45+target.min)/90*100+'%';
+            band.style.width=(target.max-target.min)/90*100+'%';
+            dot.hidden=!Number.isFinite(roll);
+            if (!dot.hidden) dot.style.left=(45+Math.max(-45,Math.min(45,roll)))/90*100+'%';
+            dialog.classList.toggle('fg-ok',ok);
+        },
+        close() { dialog.remove(); }
+    };
+}
+
 export async function faceSequence(video, form, url, purpose, shift, token, say) {
     say('Preparing face check…');
     const model = await landmarks().catch(()=>{throw new Error('Face check unavailable. Contact HR for photo attendance.');});
     const canvas = document.createElement('canvas');
+    let guide;
     try {
         const body = new FormData();
         body.set('purpose',purpose);
@@ -31,39 +100,66 @@ export async function faceSequence(video, form, url, purpose, shift, token, say)
         const {poses,id} = await post(url,body,token);
         form.set('challenge',id);
         const ctx = canvas.getContext('2d',{willReadFrequently:true});
-        const scale = Math.min(1,640/Math.max(video.videoWidth,video.videoHeight));
-        canvas.width = Math.round(video.videoWidth*scale);
-        canvas.height = Math.round(video.videoHeight*scale);
         const until = performance.now()+52000;
-        let index=0, stable=0, blink=false, eyesOpen=false;
+        let index=0, stable=0, blink=false, eyesOpen=false, stalledAt=null, lastTime;
+        guide = openGuide(canvas);
+        const check = () => {
+            if (guide.cancelled) throw new Error('Face check cancelled.');
+            if (document.hidden) throw new Error('Face check stopped. Keep this tab open and retry.');
+            if (!video.srcObject || video.srcObject.active === false)
+                throw new Error('Camera disconnected. Reopen the camera and retry.');
+            if (performance.now() >= until) {
+                const action = blink ? targets[poses[index]].title : 'Blink once slowly';
+                throw new Error('Time ran out. Retry and follow the new directions. Last step: '+action+'.');
+            }
+        };
         while (index < poses.length) {
             await sleep(100);
-            if (performance.now()>until || document.hidden || !video.srcObject || video.readyState<2)
-                throw new Error('Face check interrupted. Look at the camera and retry.');
-            ctx.drawImage(video,0,0,canvas.width,canvas.height);
-            const faces = model.detectForVideo(canvas,performance.now()).faceLandmarks;
+            check();
+            const now=performance.now();
+            const pose=blink ? poses[index] : null;
+            const render=(hint,roll,ok)=>guide.render(index,poses.length,Math.ceil((until-now)/1000),pose,hint,roll,ok);
+            // A momentary camera stall on mobile must not count as a second stable frame.
+            if (video.readyState<2 || !video.videoWidth || !video.videoHeight || video.currentTime===lastTime) {
+                stable=0;
+                stalledAt ??= now;
+                if (now-stalledAt>2000) throw new Error('Camera stopped. Check your camera and retry.');
+                if (now-stalledAt>300) render('Waiting for the camera…');
+                continue;
+            }
+            stalledAt=null;
+            lastTime=video.currentTime;
+            const scale=Math.min(1,640/Math.max(video.videoWidth,video.videoHeight));
+            const width=Math.round(video.videoWidth*scale), height=Math.round(video.videoHeight*scale);
+            if (canvas.width!==width || canvas.height!==height) {
+                canvas.width=width;
+                canvas.height=height;
+                stable=0;
+            }
+            ctx.drawImage(video,0,0,width,height);
+            const faces = model.detectForVideo(canvas,now).faceLandmarks;
             if (faces.length!==1) {
                 stable=0;
-                say(faces.length?'Only one face please':'Center your face');
+                render(faces.length?'Only one face please.':'Center your face in the camera.');
                 continue;
             }
             const p=faces[0];
-            const distance=(a,b)=>Math.hypot((p[a].x-p[b].x)*canvas.width,(p[a].y-p[b].y)*canvas.height);
-            const angle=Math.atan2((p[263].y-p[33].y)*canvas.height,(p[263].x-p[33].x)*canvas.width)*180/Math.PI;
-            if (distance(33,263)<54) {stable=0; say('Move a little closer'); continue;}
+            const distance=(a,b)=>Math.hypot((p[a].x-p[b].x)*width,(p[a].y-p[b].y)*height);
+            if (distance(33,263)<54) {stable=0; render('Move a little closer.'); continue;}
+            const roll=faceRoll(p,width,height);
             const eye=(distance(159,145)/distance(33,133)+distance(386,374)/distance(362,263))/2;
             if (!blink) {
-                say('Blink once slowly');
+                render('Look at the lens, then close and reopen your eyes.',roll);
                 if (eye>0.2) eyesOpen=true;
                 if (eyesOpen && eye<0.14) blink=true;
                 continue;
             }
-            const pose=poses[index];
-            const ok=pose==='C' ? Math.abs(angle)<7 : Math.abs(angle)<35 && (pose==='L'?angle>16:angle< -16);
-            say((index+1)+'/7 · '+({C:'Face forward',L:'Tilt head left',R:'Tilt head right'})[pose]);
-            stable=ok && eye>0.15 ? stable+1 : 0;
+            const {ok,hint}=poseGuide(pose,roll,eye);
+            render(hint,roll,ok);
+            stable=ok ? stable+1 : 0;
             if (stable<2) continue;
             const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.84));
+            check();
             if (!blob || blob.size>290*1024) throw new Error('Camera frame too large. Retry.');
             form.append('frames[]',blob,'frame.jpg');
             ++index;
@@ -71,6 +167,7 @@ export async function faceSequence(video, form, url, purpose, shift, token, say)
         }
         say('Verifying…');
     } finally {
+        guide?.close();
         canvas.width=canvas.height=0;
         model.close();
     }

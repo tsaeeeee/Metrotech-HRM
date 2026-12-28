@@ -398,7 +398,7 @@ async function punch() {
             form.append('unpaid_break_minutes', unpaidBreak.value);
         }
         if (cfg.faceUrl) {
-            const {faceSequence} = await import('./face-pilot.js');
+            const {faceSequence} = await import('./face-pilot.js?v=2');
             await faceSequence(video, form, cfg.faceUrl, cfg.type, cfg.shiftId,
                 document.querySelector('meta[name="csrf-token"]').content,
                 message => { submitLabel.textContent = message; });

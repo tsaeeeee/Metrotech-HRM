@@ -1,0 +1,86 @@
+dialog.face-guide {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    margin: auto;
+    width: min(370px, calc(100vw - 24px));
+    max-width: none;
+    max-height: calc(100vh - 36px);
+    max-height: calc(100dvh - 36px);
+    overflow: auto;
+    box-sizing: border-box;
+    padding: 16px;
+    border: 0;
+    border-radius: 18px;
+    background: #fff;
+    color: #102f52;
+    font: 500 14px/1.4 system-ui, sans-serif;
+    text-align: center;
+    box-shadow: 0 16px 60px #001b3740;
+}
+.face-guide::backdrop { background: rgba(4,24,46,.78); }
+.face-guide .fg-bar, .face-guide .fg-labels {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 13px;
+    color: #526882;
+}
+.face-guide .fg-bar strong { color: #0c3866; font-size: 15px; }
+.face-guide time { font-variant-numeric: tabular-nums; min-width: 3ch; }
+.face-guide .fg-camera {
+    margin: 12px 0 20px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #071e32;
+    height: min(42vh, 360px);
+    height: min(42dvh, 360px);
+}
+.face-guide canvas { display: block; width: 100%; height: 100%; object-fit: contain; transform: scaleX(-1); }
+.face-guide .fg-meter {
+    margin: 0 9px 8px;
+    position: relative;
+    height: 10px;
+    border-radius: 6px;
+    background: #e2eaf3;
+}
+.face-guide .fg-meter i, .face-guide .fg-meter b {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    border-radius: 6px;
+    background: #119364;
+}
+.face-guide .fg-meter b {
+    width: 18px;
+    height: 18px;
+    box-sizing: border-box;
+    background: #073866;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px #073866;
+    top: 50%;
+    transform: translate(-50%,-50%);
+}
+.face-guide .fg-labels span { flex: 1; }
+.face-guide .fg-labels span:first-child { text-align: left; }
+.face-guide .fg-labels span:last-child { text-align: right; }
+.face-guide h2 { margin: 14px 0 4px; font: 700 19px/1.25 system-ui, sans-serif; color: #0c3866; }
+.face-guide.fg-ok h2 { color: #06754e; }
+.face-guide p { margin: 0 0 10px; min-height: 2.8em; color: #334e6a; font: 500 14px/1.4 system-ui, sans-serif; }
+.face-guide button {
+    font: 600 14px system-ui, sans-serif;
+    border: 0;
+    background: #edf4fb;
+    border-radius: 9px;
+    padding: 0 14px;
+    min-height: 44px;
+    color: #0c3866;
+    cursor: pointer;
+}
+@media (max-height: 550px) {
+    .face-guide .fg-camera { height: 30vh; margin: 6px 0 12px; }
+    dialog.face-guide { padding: 10px; }
+    .face-guide h2 { margin-top: 6px; }
+}

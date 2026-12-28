@@ -28,7 +28,8 @@
                 <video hidden playsinline muted autoplay id="face-preview" style="display:block;width:min(100%,320px);transform:scaleX(-1)"></video>
                 <p id="face-help" role="status"></p>
                 <button id="face-register" type="button" class="button button-primary" data-token="{{ csrf_token() }}" data-challenge="{{ route('face.challenge') }}" data-enroll="{{ route('face.enroll') }}">Register face</button>
-                <script type="module" src="{{ asset('assets/face-pilot.js') }}"></script>
+                <link rel="stylesheet" href="{{ asset('assets/face-guide.css') }}?v=1">
+                <script type="module" src="{{ asset('assets/face-pilot.js') }}?v=2"></script>
             @else
                 <p>Registration expired. Ask HR to reopen it.</p>
             @endif
