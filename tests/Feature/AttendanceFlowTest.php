@@ -805,6 +805,8 @@ class AttendanceFlowTest extends TestCase
         \Illuminate\Support\Facades\Http::fake(['http://face:8090/*'=>\Illuminate\Support\Facades\Http::sequence()
             ->push($result)->push($wrong)->push($result)->push($result)->push($result)]);
         $this->actingAs($s['user'])->get(route('my.profile'))->assertOk()->assertSeeText('Register face');
+        // Laravel's JSON test client does not carry a session cookie by default.
+        $this->withCredentials()->withCookie(config('session.cookie'), \Illuminate\Support\Str::random(40));
         $challenge = fn ($type) => $this->postJson(route('face.challenge'),['purpose'=>$type,
             'shift_assignment_id'=>$type === 'enroll' ? null : $s['shift']->id])->assertOk()->json('id');
         $frames = fn () => array_map(fn () => UploadedFile::fake()->image('f.jpg',320,320),range(1,7));

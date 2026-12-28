@@ -13,7 +13,7 @@
     <link rel="icon" type="image/svg+xml" href="{{ asset('assets/metrotech-favicon.svg') }}">
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
     <link rel="stylesheet" href="{{ asset('assets/attendance-capture.css') }}?v=4">
-    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.15.0/dist/maplibre-gl.css">
+    @unless($faceMode)<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.15.0/dist/maplibre-gl.css">@endunless
 </head>
 <body class="capture-body">
 <main class="capture-screen"
@@ -34,7 +34,7 @@
     <div class="capture-map" id="capture-map" aria-label="Live GPS map with the worksite geofence"></div>
     <div class="capture-map-fallback" id="capture-map-fallback" hidden>
         <span aria-hidden="true">⌖</span>
-        <strong>Map temporarily unavailable</strong>
+        <strong>{{ $faceMode ? 'Private face check' : 'Map temporarily unavailable' }}</strong>
         <small>GPS validation is still available.</small>
     </div>
     <div class="capture-map-tint" aria-hidden="true"></div>

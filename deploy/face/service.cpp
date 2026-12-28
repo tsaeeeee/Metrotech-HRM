@@ -90,7 +90,9 @@ int main(int argc, char**) {
             std::ostringstream json;
             json << "{\"model\":\"sface-2021dec-yunet-2023mar-v1\",\"vectors\":[";
             for (size_t i = 0; i < poses.size(); ++i) {
-                const auto& file = req.files.at("frame"+std::to_string(i));
+                const auto part = req.files.find("frame"+std::to_string(i));
+                require(part != req.files.end());
+                const auto& file = part->second;
                 Mat vec = pipeline.extract(file.content, poses[i]);
                 json << (i ? ",[" : "[");
                 for (int j = 0; j < 128; ++j) json << (j ? "," : "") << vec.ptr<float>()[j];

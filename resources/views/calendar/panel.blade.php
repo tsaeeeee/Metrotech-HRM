@@ -35,7 +35,7 @@
                    data-calendar-nav="day" data-calendar-day="{{ $date }}" href="{{ route($calendarRoute,array_merge($calendarFilters,['month'=>$month->format('Y-m'),'day'=>$date])) }}"
                    aria-label="{{ $month->addDays($day-1)->format('d F Y') }}{{ $holiday ? ': '.$holidays->get($date)->pluck('name')->join(', ') : '' }}{{ $hasBirthday ? ', birthday' : '' }}{{ $hasNote ? ', personal notes' : '' }}{{ $hasEvent ? ', Google events' : '' }}" @if($date===$selectedDate) aria-current="date" @endif>
                     <span>{{ $day }}</span><span class="ops-date-dots" aria-hidden="true">
-                        @if($counts['scheduled'])<i class="scheduled"></i>@endif
+                        @if($counts['scheduled'] || ($counts['present'] ?? 0))<i class="scheduled"></i>@endif
                         @if($counts['issues'])<i class="issue"></i>@endif
                         @if($hasNote)<i class="note"></i>@endif
                         @if($hasEvent)<i class="google"></i>@endif
@@ -47,8 +47,8 @@
         </div>
         <div class="ops-calendar-detail">
             <div class="calendar-inline"><strong>{{ $dayStart->format('D, d M Y') }}</strong><button class="button button-outline" type="button" data-open-dialog="new-calendar-note">Add Note</button></div>
-            @if(isset($calendarDaily[$selectedDate]) && (!$compactDashboardCalendar || $calendarDaily[$selectedDate]['scheduled'] || $calendarDaily[$selectedDate]['completed'] || $calendarDaily[$selectedDate]['issues']))
-                <p class="row-secondary">{{ $calendarDaily[$selectedDate]['scheduled'] }} shifts · {{ $calendarDaily[$selectedDate]['completed'] }} completed @if($calendarDaily[$selectedDate]['issues']) · {{ $calendarDaily[$selectedDate]['issues'] }} issues @endif</p>
+            @if(isset($calendarDaily[$selectedDate]) && (!$compactDashboardCalendar || $calendarDaily[$selectedDate]['scheduled'] || ($calendarDaily[$selectedDate]['present'] ?? 0) || $calendarDaily[$selectedDate]['completed'] || $calendarDaily[$selectedDate]['issues']))
+                <p class="row-secondary">{{ $calendarDaily[$selectedDate]['present'] ?? 0 }} clock-ins · {{ $calendarDaily[$selectedDate]['scheduled'] }} shifts · {{ $calendarDaily[$selectedDate]['completed'] }} completed @if($calendarDaily[$selectedDate]['issues']) · {{ $calendarDaily[$selectedDate]['issues'] }} issues @endif</p>
             @endif
             @if($dayBirthdays)
                 <div class="calendar-agenda birthday-agenda">

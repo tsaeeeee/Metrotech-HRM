@@ -226,7 +226,7 @@ async function startCamera() {
         cameraReady = false;
         cameraCover.querySelector('span').textContent = 'Camera access required';
         cameraRetry.hidden = false;
-        showError('Allow front camera access in your browser. The camera only captures a still photo when you submit.');
+        showError('Allow front camera access in your browser. The camera is only used during the attendance check.');
     } finally {
         restarting = false;
         refreshReadiness();
@@ -266,6 +266,11 @@ function repaintMap() {
     if (!fitted) fitMap();
 }
 async function startMap() {
+    if (cfg.faceUrl) {
+        // Do not load third-party scripts on pages processing biometric frames.
+        mapFallback.hidden=false;
+        return;
+    }
     if (mapStarting || map) return;
     mapStarting = true;
     try {

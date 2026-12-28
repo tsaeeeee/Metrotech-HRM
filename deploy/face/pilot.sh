@@ -7,6 +7,7 @@ dc=(docker compose -f compose.v1.yml --profile face)
 case "${1:-}" in
 on)
     bash deploy/face/assets.sh storage/face-vendor
+    chmod 600 .env
     "${dc[@]}" build face
     "${dc[@]}" up -d --no-deps face
     "${dc[@]}" exec -T face ./verify --test
