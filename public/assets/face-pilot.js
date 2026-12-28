@@ -20,11 +20,33 @@ async function landmarks() {
     });
 }
 
+// Only load the model in parallel with camera permission or GPS. Do not read
+// frames or start the challenge clock until all prerequisites have passed.
+export async function prepareFace() {
+    let model = await landmarks();
+    const close = () => {
+        model?.close();
+        model=null;
+    };
+    return {
+        run: (...args) => faceSequence(model, ...args).finally(close),
+        close
+    };
+}
+
 // Roll is positive to the user's right in the mirrored preview. The detector
 // and verifier both see the original camera pixels, never the mirrored view.
 export function faceRoll(points, width, height) {
     return -Math.atan2((points[263].y-points[33].y)*height,
         (points[263].x-points[33].x)*width)*180/Math.PI;
+}
+
+// Project the nose onto the eye line so tilting a frontal face does not
+// resemble turning sideways. This heuristic changes coaching only.
+function turned(p, width, height) {
+    const dx=(p[263].x-p[33].x)*width, dy=(p[263].y-p[33].y)*height;
+    const nx=(p[1].x-p[33].x)*width, ny=(p[1].y-p[33].y)*height;
+    return Math.abs((nx*dx+ny*dy)/(dx*dx+dy*dy)-.5) > .28;
 }
 
 const targets = {
@@ -53,15 +75,24 @@ function openGuide(canvas) {
     dialog.setAttribute('aria-labelledby','face-guide-title');
     dialog.innerHTML = `
         <div class="fg-bar"><strong>Face check</strong><span class="fg-step"></span><time></time></div>
-        <div class="fg-camera"></div>
+        <div class="fg-camera">
+            <svg class="fg-example" aria-hidden="true" viewBox="0 0 76 76" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+                <path d="M9 69 Q12 59 25 58 M51 58 Q64 59 67 69"/>
+                <g>
+                    <rect x="19" y="9" width="38" height="46" rx="19"/>
+                    <path d="M30 28 v3 M46 28 v3 M32 40 Q38 45 44 40"/>
+                    <path stroke="#32e5aa" d="M13 30 H22 M54 30 H63"/>
+                </g>
+            </svg>
+        </div>
         <div class="fg-meter" aria-hidden="true"><i></i><b hidden></b></div>
         <div class="fg-labels" aria-hidden="true"><span>Left</span><span>Upright</span><span>Right</span></div>
         <div role="status"><h2 id="face-guide-title"></h2><p></p></div>
-        <div class="fg-bar"><span>Phone upright · Aim for green</span><button type="button">Cancel</button></div>`;
+        <div class="fg-bar"><span>Phone upright · Copy the face</span><button type="button">Cancel</button></div>`;
     const find = selector => dialog.querySelector(selector);
     find('.fg-camera').append(canvas);
     const title=find('h2'), hint=find('p'), step=find('.fg-step'), timer=find('time');
-    const band=find('i'), dot=find('b');
+    const band=find('i'), dot=find('b'), example=find('.fg-example g');
     const write = (el, value) => { if (el.textContent !== value) el.textContent=value; };
     let cancelled = false;
     dialog.addEventListener('cancel', event=>{event.preventDefault(); cancelled=true;});
@@ -73,10 +104,11 @@ function openGuide(canvas) {
         get cancelled() { return cancelled; },
         render(index, total, seconds, pose, message, roll, ok=false) {
             const target=targets[pose] || targets.C;
-            write(step, pose ? 'Step '+(index+1)+' / '+total : 'Start');
+            write(step, index ? 'Tilt '+Math.ceil(index/2)+' / '+Math.floor(total/2) : 'Start');
             write(timer, seconds+'s');
             write(title, pose ? target.title : 'Blink once slowly');
             write(hint, message);
+            example.style.transform='rotate('+((target.min+target.max)/2)+'deg)';
             // Map -45…45 degrees to the gauge. Never draw on the JPEG.
             band.style.left=(45+target.min)/90*100+'%';
             band.style.width=(target.max-target.min)/90*100+'%';
@@ -88,9 +120,8 @@ function openGuide(canvas) {
     };
 }
 
-export async function faceSequence(video, form, url, purpose, shift, token, say) {
-    say('Preparing face check…');
-    const model = await landmarks().catch(()=>{throw new Error('Face check unavailable. Contact HR for photo attendance.');});
+async function faceSequence(model, video, form, url, purpose, shift, token, say) {
+    if (document.hidden || !video.srcObject?.active) throw new Error('Reopen the camera and retry.');
     const canvas = document.createElement('canvas');
     let guide;
     try {
@@ -113,10 +144,14 @@ export async function faceSequence(video, form, url, purpose, shift, token, say)
                 throw new Error('Time ran out. Retry and follow the new directions. Last step: '+action+'.');
             }
         };
+        let nextSample=0;
         while (index < poses.length) {
-            await sleep(100);
+            // Count processing time toward the interval, leaving the UI time
+            // to paint on slower phones instead of sleeping 100ms after inference.
+            await sleep(Math.max(16,Math.ceil(nextSample-performance.now())));
             check();
             const now=performance.now();
+            nextSample=now+100;
             const pose=blink ? poses[index] : null;
             const render=(hint,roll,ok)=>guide.render(index,poses.length,Math.ceil((until-now)/1000),pose,hint,roll,ok);
             // A momentary camera stall on mobile must not count as a second stable frame.
@@ -145,17 +180,19 @@ export async function faceSequence(video, form, url, purpose, shift, token, say)
             }
             const p=faces[0];
             const distance=(a,b)=>Math.hypot((p[a].x-p[b].x)*width,(p[a].y-p[b].y)*height);
-            if (distance(33,263)<54) {stable=0; render('Move a little closer.'); continue;}
+            const sideways=turned(p,width,height);
+            const forward='Look straight at the camera. Keep both eyes in view.';
+            if (distance(33,263)<54) {stable=0; render(sideways ? forward : 'Move a little closer.'); continue;}
             const roll=faceRoll(p,width,height);
             const eye=(distance(159,145)/distance(33,133)+distance(386,374)/distance(362,263))/2;
             if (!blink) {
-                render('Look at the lens, then close and reopen your eyes.',roll);
+                render(sideways ? forward : 'Look at the lens, then close and reopen your eyes.',roll);
                 if (eye>0.2) eyesOpen=true;
                 if (eyesOpen && eye<0.14) blink=true;
                 continue;
             }
             const {ok,hint}=poseGuide(pose,roll,eye);
-            render(hint,roll,ok);
+            render(!ok && sideways ? forward : hint,roll,ok);
             stable=ok ? stable+1 : 0;
             if (stable<2) continue;
             const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.84));
@@ -164,12 +201,15 @@ export async function faceSequence(video, form, url, purpose, shift, token, say)
             form.append('frames[]',blob,'frame.jpg');
             ++index;
             stable=0;
+            if (index<poses.length) {
+                guide.render(index,poses.length,Math.ceil((until-performance.now())/1000),
+                    poses[index],poses[index]==='C' ? 'Straighten your head.' : 'Keep looking forward and copy the tilt.',roll);
+            }
         }
         say('Verifying…');
     } finally {
         guide?.close();
         canvas.width=canvas.height=0;
-        model.close();
     }
 }
 
@@ -179,18 +219,23 @@ if (register) register.addEventListener('click',async()=>{
     const say=text=>{document.getElementById('face-help').textContent=text;};
     if (!document.getElementById('face-accept').checked) return say('Choose whether to participate first.');
     register.disabled=true;
+    const prepared=prepareFace().catch(()=>null);
     try {
         const form=new FormData();
         form.set('acknowledge','1');
         video.hidden=false;
         video.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640}},audio:false});
         await video.play();
-        await faceSequence(video,form,register.dataset.challenge,'enroll',null,register.dataset.token,say);
+        say('Preparing face check…');
+        const face=await prepared;
+        if (!face) throw new Error('Face check unavailable. Contact HR for photo attendance.');
+        await face.run(video,form,register.dataset.challenge,'enroll',null,register.dataset.token,say);
         await post(register.dataset.enroll,form,register.dataset.token);
         location.reload();
     } catch (err) {
         say(err.message || 'Camera unavailable. Use photo attendance or contact HR.');
     } finally {
+        prepared.then(face=>face?.close());
         video.srcObject?.getTracks().forEach(track=>track.stop());
         video.srcObject=null;
         video.hidden=true;

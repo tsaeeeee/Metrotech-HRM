@@ -30,6 +30,7 @@ dialog.face-guide {
 .face-guide .fg-bar strong { color: #0c3866; font-size: 15px; }
 .face-guide time { font-variant-numeric: tabular-nums; min-width: 3ch; }
 .face-guide .fg-camera {
+    position: relative;
     margin: 12px 0 20px;
     border-radius: 12px;
     overflow: hidden;
@@ -38,6 +39,23 @@ dialog.face-guide {
     height: min(42dvh, 360px);
 }
 .face-guide canvas { display: block; width: 100%; height: 100%; object-fit: contain; transform: scaleX(-1); }
+.face-guide .fg-example {
+    position: absolute;
+    z-index: 1;
+    top: 6px;
+    right: 6px;
+    width: min(22%, 76px);
+    padding: 3px;
+    background: #05233eed;
+    border: 1px solid #ffffff70;
+    border-radius: 16px;
+    color: white;
+    pointer-events: none;
+}
+.face-guide .fg-example g { transform-origin: 38px 36px; }
+@media (prefers-reduced-motion: no-preference) {
+    .face-guide .fg-example g { transition: transform .22s ease-out; }
+}
 .face-guide .fg-meter {
     margin: 0 9px 8px;
     position: relative;

@@ -13,7 +13,7 @@
     <link rel="icon" type="image/svg+xml" href="{{ asset('assets/metrotech-favicon.svg') }}">
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
     <link rel="stylesheet" href="{{ asset('assets/attendance-capture.css') }}?v=4">
-    @if($faceMode)<link rel="stylesheet" href="{{ asset('assets/face-guide.css') }}?v=1">@endif
+    @if($faceMode)<link rel="stylesheet" href="{{ asset('assets/face-guide.css') }}?v=2">@endif
     @unless($faceMode)<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.15.0/dist/maplibre-gl.css">@endunless
 </head>
 <body class="capture-body">
@@ -120,7 +120,7 @@
         </form>
     </nav>
 </main>
-<script type="module" src="{{ asset('assets/attendance-capture.js') }}?v=8"></script>
+<script type="module" src="{{ asset('assets/attendance-capture.js') }}?v=9"></script>
 </body>
 </html>
 

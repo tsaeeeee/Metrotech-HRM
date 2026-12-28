@@ -371,9 +371,11 @@ async function punch() {
     submitLabel.textContent='Checking…';
     submit.disabled=true;
     showError('');
+    const prepared = cfg.faceUrl
+        ? import('./face-pilot.js?v=3').then(module=>module.prepareFace()).catch(()=>null)
+        : null;
     try {
-        // One deliberate user action, one fresh GPS fix and one camera frame.
-        // The snap is taken AFTER the new GPS fix to keep evidence temporally close.
+        // The fresh fix must pass before any selfie or face challenge.
         const finalPosition = await newFix();
         latest = finalPosition;
         refreshReadiness();
@@ -397,9 +399,12 @@ async function punch() {
             if (!unpaidBreak.reportValidity()) return;
             form.append('unpaid_break_minutes', unpaidBreak.value);
         }
-        if (cfg.faceUrl) {
-            const {faceSequence} = await import('./face-pilot.js?v=2');
-            await faceSequence(video, form, cfg.faceUrl, cfg.type, cfg.shiftId,
+        if (prepared) {
+            submitLabel.textContent='Preparing face check…';
+            const face=await prepared;
+            if (!face) throw new Error('Face check unavailable. Retry or contact HR.');
+            if (document.hidden || !cameraReady) throw new Error('Reopen the camera and retry.');
+            await face.run(video, form, cfg.faceUrl, cfg.type, cfg.shiftId,
                 document.querySelector('meta[name="csrf-token"]').content,
                 message => { submitLabel.textContent = message; });
         } else {
@@ -445,6 +450,7 @@ async function punch() {
             : error?.message || 'Unable to confirm attendance. Check My Attendance before retrying.';
         showError(message);
     } finally {
+        prepared?.then(face=>face?.close());
         if (!completed) submitting=false;
         refreshReadiness();
     }
