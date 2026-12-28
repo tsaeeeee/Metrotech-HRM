@@ -5,7 +5,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /face
 COPY service.cpp .
 RUN g++ -std=c++17 -O2 -Wall -I/usr/include/opencv4 service.cpp -o verify \
-    -lopencv_objdetect -lopencv_imgcodecs -lopencv_imgproc -lopencv_core $(pkg-config --cflags --libs cpp-httplib) -pthread
+    -lopencv_objdetect -lopencv_imgcodecs -lopencv_imgproc -lopencv_core $(pkg-config --cflags --libs cpp-httplib) -lssl -lcrypto -pthread
 ARG ZOO=https://media.githubusercontent.com/media/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models
 RUN curl -fsSL --retry 3 "$ZOO/face_detection_yunet/face_detection_yunet_2023mar.onnx" -o detector.onnx && \
     curl -fsSL --retry 3 "$ZOO/face_recognition_sface/face_recognition_sface_2021dec.onnx" -o recognizer.onnx && \

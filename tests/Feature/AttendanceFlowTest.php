@@ -841,4 +841,35 @@ class AttendanceFlowTest extends TestCase
         $this->post($url,['action'=>'revoke'])->assertSessionHasNoErrors();
         $this->assertDatabaseCount('employee_face_profiles',0);
     }
+
+    public function test_weekly_count_includes_five_early_punches_before_the_last_checkout(): void
+    {
+        Storage::fake('local');
+        $this->travelTo(CarbonImmutable::parse('2026-12-12 10:00', 'Asia/Jakarta'));
+        $s = $this->scenario('mobile', 1, '00:00', '08:00');
+        $this->actingAs($s['user']);
+        foreach (range(0,4) as $offset) {
+            $shift = $s['shift'];
+            if ($offset) {
+                $shift = $shift->replicate();
+                $shift->work_date = $s['shift']->work_date->copy()->addDays($offset);
+                $shift->starts_at_utc = $s['start']->addDays($offset);
+                $shift->ends_at_utc = $s['end']->addDays($offset);
+                $shift->save();
+            }
+            $this->travelTo($shift->starts_at_utc->subMinutes(35));
+            $this->post(route('attendance.punch'), $this->payload($shift,'in'))->assertSessionHasNoErrors();
+            if ($offset < 4) {
+                $this->travelTo($shift->ends_at_utc);
+                $this->post(route('attendance.punch'), $this->payload($shift,'out'))->assertSessionHasNoErrors();
+            }
+        }
+        $this->get(route('attendance.index'))->assertSeeText('5 clock-ins this week');
+        $hr = User::factory()->create(['role'=>'hr_admin','is_active'=>true]);
+        $this->actingAs($hr)->get(route('attendance.review', ['employee_id'=>$s['employee']->id,'week'=>'2026-12-19']))
+            ->assertOk()->assertSeeText('5 clock-ins');
+        $today = CarbonImmutable::today('Asia/Jakarta');
+        $stats = app(\App\Support\AttendanceDashboard::class)->forPeriod('custom',$today,$today,$today->subDays(4),$today);
+        $this->assertSame(5, array_sum(array_column($stats['attendanceTrend'],'present')));
+    }
 }

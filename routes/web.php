@@ -99,11 +99,11 @@ Route::middleware(['auth', 'active.account'])->group(function (): void {
         ->middleware('role:team_lead')->name('team.schedule');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/my/face/challenge', [FacePilotController::class, 'challenge'])
-        ->middleware(['role:employee,team_lead','throttle:8,1'])->name('face.challenge');
+        ->middleware(['role:employee,team_lead','throttle:8,1,face-challenge-'])->name('face.challenge');
     Route::post('/my/face/enroll', [FacePilotController::class, 'enroll'])
-        ->middleware(['role:employee,team_lead','throttle:5,1'])->name('face.enroll');
+        ->middleware(['role:employee,team_lead','throttle:5,1,face-enroll-'])->name('face.enroll');
     Route::post('/management/employees/{employee}/face', [FacePilotController::class, 'manage'])
-        ->middleware(['role:hr_admin','throttle:10,1'])->name('face.manage');
+        ->middleware(['role:hr_admin','throttle:10,1,face-manage-'])->name('face.manage');
     Route::get('/my/attendance', [AttendanceController::class, 'index'])
         ->middleware('role:employee,team_lead')->name('attendance.index');
     Route::get('/my/attendance/capture/{shiftAssignment}', [AttendanceController::class, 'capture'])
