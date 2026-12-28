@@ -22,15 +22,17 @@ hrm_health || fail 'Check the existing pilot and face service'
 account=$(hrm_docker exec "$app" printenv HRM_FACE_TRIAL_ACCOUNT) || fail 'Trial account missing in the running container'
 [[ $account =~ ^[1-9][0-9]*:[1-9][0-9]*$ ]] || fail 'Malformed HRM_FACE_TRIAL_ACCOUNT'
 verify_trial() {
-    local current
+    local current result
     current=$(hrm_docker exec "$app" printenv HRM_FACE_TRIAL_ACCOUNT) || return 1
     [[ $current == "$account" ]] || return 1
-    git show "$rev:deploy/face/check-trial.php" |
+    result=$(git show "$rev:deploy/face/check-trial.php" |
         hrm_docker exec -i -w /app "$app" php -d display_errors=stderr |
-        grep -Fx HRM_TRIAL_VERIFIED >/dev/null
+        grep -Ex 'HRM_TRIAL_VERIFIED (EMPTY|PENDING|EXPIRED|ENROLLED)') || return 1
+    [[ $result != *$'\n'* ]] || return 1
+    pilot_state=${result#HRM_TRIAL_VERIFIED }
 }
 verify_trial || fail 'Pilot preflight failed. No containers replaced.'
-echo 'Single trial account verified'
+echo "Trial account verified. Face profile = $pilot_state"
 
 previous=$(hrm_docker inspect -f '{{.Image}}' "$app")
 backup="$app:before-trial-$(date +%Y%m%d%H%M%S)"
@@ -84,7 +86,13 @@ if switch_hrm_app "$candidate" "$face_candidate" &&
     curl -fsS --max-time 10 'http://127.0.0.1:18091/assets/face-pilot.js?v=5' |
       cmp - "$work/src/public/assets/face-pilot.js"
 then
-    echo "HRM FACE TRIAL OK - ${rev:0:12}. Profile unchanged. Use Test Clock In."
+    echo "HRM UPDATE OK - ${rev:0:12}. Face profile = $pilot_state"
+    case "$pilot_state" in
+        EMPTY) echo 'Photo attendance active. No enrollment or authorization created.' ;;
+        PENDING) echo 'Photo attendance active. Registration is still open in My Profile.' ;;
+        EXPIRED) echo 'Photo attendance active. Registration window expired.' ;;
+        ENROLLED) echo 'Face verification active. Use Test Clock In.' ;;
+    esac
 else
     echo 'Health check failed. Rolling back the application and face service.'
     switch_hrm_app "$backup" "$face_backup" || fail "Rollback failed. Inspect $backup"

@@ -21,27 +21,16 @@ try {
         || config('attendance.face_trial_account') !== $account) {
         stopTrial('trial configuration missing or stale');
     }
-    $phase = 'profile query';
-    $profiles = Illuminate\Support\Facades\DB::table('employee_face_profiles')
-        ->limit(2)->get(['employee_id', 'user_id', 'enrolled_at']);
-    if ($profiles->count() !== 1) {
-        stopTrial('expected one pilot profile');
-    }
-    $profile = $profiles->first();
-    if (!$profile->enrolled_at) {
-        stopTrial('enrollment incomplete');
-    }
-    if ($account !== $profile->employee_id.':'.$profile->user_id) {
-        stopTrial('configured account differs from enrolled profile');
-    }
+    // End pilot deletes the profile. Verify the configured pair independently of enrollment.
+    [$employeeId, $userId] = explode(':', $account);
     $phase = 'employee query';
-    $person = App\Models\Employee::find($profile->employee_id);
+    $person = App\Models\Employee::find($employeeId);
     if (!$person?->is_active || !App\Domain\Attendance\FacePilot::trialAccount($person)) {
         stopTrial('inactive or unlinked employee');
     }
     $phase = 'user query';
     $user = $person->user;
-    if (!$user?->is_active || (string) $user->id !== (string) $profile->user_id
+    if (!$user?->is_active || (string) $user->id !== $userId
         || !$person->work_email || $user->email !== $person->work_email
         || !in_array($user->role, ['employee', 'team_lead'], true)) {
         stopTrial('user status, link, email or role mismatch');
@@ -49,7 +38,23 @@ try {
     if (!$app['router']->has('face.trial')) {
         stopTrial('trial route missing');
     }
-    echo "\nHRM_TRIAL_VERIFIED\n";
+    $phase = 'profile query';
+    $profiles = Illuminate\Support\Facades\DB::table('employee_face_profiles')
+        ->limit(2)->get(['employee_id', 'user_id', 'enrolled_at', 'authorized_until']);
+    if ($profiles->count() > 1) {
+        stopTrial('multiple pilot profiles');
+    }
+    $profile = $profiles->first();
+    if ($profile && ($employeeId !== (string) $profile->employee_id || $userId !== (string) $profile->user_id)) {
+        stopTrial('profile belongs to a different account');
+    }
+    $state = match (true) {
+        !$profile => 'EMPTY',
+        $profile->enrolled_at !== null => 'ENROLLED',
+        $profile->authorized_until > now()->toDateTimeString() => 'PENDING',
+        default => 'EXPIRED',
+    };
+    echo "\nHRM_TRIAL_VERIFIED $state\n";
 } catch (Throwable $error) {
     stopTrial($phase.' / '.get_class($error));
 }
