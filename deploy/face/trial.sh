@@ -18,26 +18,18 @@ hrm_health() {
           @file_get_contents("http://face:8090/health")==="ok" ? 0 : 1);'
 }
 hrm_health || fail 'Check the existing pilot and face service'
-# Require a unique, active employee and a matching account, never just a display name.
-account=$(hrm_docker exec -i "$app" php <<'PHP'
-<?php
-require '/app/vendor/autoload.php';
-$app = require '/app/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-if (!$app->environment('local')) exit(1);
-$profile = Illuminate\Support\Facades\DB::table('employee_face_profiles')->sole();
-$person = App\Models\Employee::findOrFail($profile->employee_id);
-if (!$person->is_active || !App\Domain\Attendance\FacePilot::trialAccount($person)
-    || !$profile->enrolled_at || $profile->user_id !== $person->user_id) exit(1);
-$email = $person->work_email;
-$user = $person->user;
-if (!$user?->is_active || $user->email !== $email || !in_array($user->role,['employee','team_lead'],true)) exit(1);
-if (Illuminate\Support\Facades\DB::table('employee_face_profiles')
-    ->where(fn ($q) => $q->where('employee_id','!=',$person->id)->orWhere('user_id','!=',$user->id))->exists()) exit(1);
-echo $person->id.':'.$user->id;
-PHP
-) || fail 'Account mismatch or a different employee has the pilot'
-[[ $account =~ ^[1-9][0-9]*:[1-9][0-9]*$ ]] || fail 'Invalid pilot account'
+# Keep the configured pair separate from PHP output and never print it.
+account=$(hrm_docker exec "$app" printenv HRM_FACE_TRIAL_ACCOUNT) || fail 'Trial account missing in the running container'
+[[ $account =~ ^[1-9][0-9]*:[1-9][0-9]*$ ]] || fail 'Malformed HRM_FACE_TRIAL_ACCOUNT'
+verify_trial() {
+    local current
+    current=$(hrm_docker exec "$app" printenv HRM_FACE_TRIAL_ACCOUNT) || return 1
+    [[ $current == "$account" ]] || return 1
+    git show "$rev:deploy/face/check-trial.php" |
+        hrm_docker exec -i -w /app "$app" php -d display_errors=stderr |
+        grep -Fx HRM_TRIAL_VERIFIED >/dev/null
+}
+verify_trial || fail 'Pilot preflight failed. No containers replaced.'
 echo 'Single trial account verified'
 
 previous=$(hrm_docker inspect -f '{{.Image}}' "$app")
@@ -80,6 +72,7 @@ hrm_docker run --rm --network none -e APP_ENV=testing -e CACHE_STORE=array -e SE
 '
 [[ $(hrm_docker inspect -f '{{.Image}}' "$app") == "$previous" ]] || fail 'Live image changed'
 [[ $(hrm_docker compose -f compose.v1.yml --profile face ps -q face) == "$face_id" ]] || fail 'Face container changed'
+verify_trial || fail 'Pilot changed during build. No containers replaced.'
 switch_hrm_app() {
     printf 'services:\n  app:\n    image: %s\n    environment:\n      HRM_FACE_TRIAL_ACCOUNT: "%s"\n  face:\n    image: %s\n' "$1" "$account" "$2" |
         hrm_docker compose -f compose.v1.yml -f - --profile face up -d --no-build --no-deps \
@@ -87,12 +80,7 @@ switch_hrm_app() {
     hrm_docker exec "$app" php artisan view:clear && hrm_health
 }
 if switch_hrm_app "$candidate" "$face_candidate" &&
-    hrm_docker exec "$app" php -r '
-      require "vendor/autoload.php";
-      $app = require "bootstrap/app.php";
-      $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-      $person = App\Models\Employee::findOrFail(explode(":",getenv("HRM_FACE_TRIAL_ACCOUNT"))[0]);
-      exit(App\Domain\Attendance\FacePilot::trialAccount($person) && $app["router"]->has("face.trial") ? 0 : 1);' &&
+    verify_trial &&
     curl -fsS --max-time 10 'http://127.0.0.1:18091/assets/face-pilot.js?v=5' |
       cmp - "$work/src/public/assets/face-pilot.js"
 then

@@ -39,6 +39,11 @@ jobs:
           cp .env.example .env
           php artisan key:generate --no-interaction
 
+      - name: Verify single-account trial preflight
+        run: |
+          bash -n deploy/face/trial.sh
+          bash tests/face-trial-preflight.sh
+
       - name: Validate frontend JavaScript syntax
         run: |
           node --check public/assets/attendance-capture.js
