@@ -21,6 +21,14 @@ use Illuminate\View\View;
 
 class RosterPlannerController extends Controller
 {
+    public function sync(Request $request, Employee $employee, \App\Domain\Scheduling\RosterChanges $changes): RedirectResponse
+    {
+        $request->validate(['team' => ['required', 'integer']]);
+        $result = DB::transaction(fn () => $changes->sync(Employee::lockForUpdate()->findOrFail($employee->id),
+            $request->integer('team'), $request->user()->id));
+        return back()->with('success', $result);
+    }
+
     public function index(Request $request): View
     {
         $filters = $request->validate([
@@ -50,6 +58,10 @@ class RosterPlannerController extends Controller
             ->whereDate('work_date', '>=', $start->toDateString())->whereDate('work_date', '<=', $end->toDateString())
             ->get();
 
+        $mismatches = $assignments->where('status', 'scheduled')
+            ->filter(fn ($s) => $s->ends_at_utc->addHours(2)->isFuture()
+                && !$s->matchesActiveTeam($employees->firstWhere('id', $s->employee_id)?->currentMembership?->team))
+            ->pluck('employee_id')->flip();
         $calendar = [];
         $totals = [];
         $coverage = [];
@@ -90,7 +102,7 @@ class RosterPlannerController extends Controller
             'month' => $month, 'days' => range(1, $start->daysInMonth),
             'teams' => $teams, 'teamId' => $teamId,
             'currentTeam' => $teams->firstWhere('id', $teamId),
-            'employees' => $employees, 'calendar' => $calendar,
+            'employees' => $employees, 'calendar' => $calendar, 'mismatches' => $mismatches,
             'totals' => $totals, 'coverage' => $coverage,
             'templates' => ShiftTemplate::query()->where('is_active', true)->orderBy('start_time')->get(),
             'worksites' => Worksite::query()->where('is_active', true)->orderBy('name')->get(),

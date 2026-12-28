@@ -79,7 +79,7 @@ class EmployeeController extends Controller
         $teamId = $data['team_id'] ?? null;
         unset($data['team_id']);
 
-        DB::transaction(function () use ($employee, $data, $teamId): void {
+        $result = DB::transaction(function () use ($employee, $data, $teamId): string {
             $locked = Employee::query()->lockForUpdate()->findOrFail($employee->id);
             $prospective = (clone $locked)->fill(array_intersect_key($data, [
                 'employment_started_on' => true, 'joining_year' => true,
@@ -110,10 +110,15 @@ class EmployeeController extends Controller
             $locked->update($data);
             if (!$login && !$locked->activation_deferred) app(\App\Domain\Access\ActivationInvitations::class)->provision($locked);
             MasterAudit::record($locked, 'updated', $before);
+            $previous = $locked->currentMembership()->value('team_id');
             $this->setTeam($locked, $teamId);
+            if ($previous && $teamId && $previous != $teamId && $locked->is_active) {
+                return app(\App\Domain\Scheduling\RosterChanges::class)->sync($locked, (int) $teamId, auth()->id(), $previous);
+            }
+            return '';
         });
 
-        return redirect()->route('employees.index')->with('success', 'Employee profile updated.');
+        return redirect()->route('employees.index')->with('success', trim('Employee profile updated. '.$result));
     }
 
     private function formView(Employee $employee, string $title): View

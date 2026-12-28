@@ -1,8 +1,8 @@
 @extends('layouts.app')
 @section('content')
 <header class="page-header"><h1>Monthly operations report</h1></header>
-<form method="GET"><label>Roster month <input type="month" name="month" required value="{{ $month }}"></label> <button class="button button-outline">View</button></form>
-<section class="panel"><div class="table-scroll"><table class="module-table"><thead><tr><th>Employee</th><th>Sessions / late</th><th>Effective hours</th><th>Approved leave</th><th>Operational requests</th><th>Verified extra work</th></tr></thead><tbody>
+<form method="GET"><label>Report month <input type="month" name="month" required value="{{ $month }}"></label> <button class="button button-outline">View</button></form>
+<section class="panel"><div class="table-scroll"><table class="module-table"><thead><tr><th>Employee</th><th>Clock-ins / late</th><th>Effective hours</th><th>Approved leave</th><th>Operational requests</th><th>Verified extra work</th></tr></thead><tbody>
 @forelse($people as $p)
 @php
 $s=$sessions->get($p->id); $ls=$leaves->get($p->id,collect()); $cs=$cases->get($p->id,collect());
@@ -16,5 +16,5 @@ $annual=$ls->where('type','annual'); $days=$annual->flatMap(fn ($l)=>$l->annual_
 <td>{{ number_format($extra->where('kind','rest_work')->sum(fn ($c)=>$c->activities->whereNotNull('verified_by')->sum('minutes'))/60,2) }} h rest · {{ number_format($extra->where('kind','oncall')->sum(fn ($c)=>$c->activities->whereNotNull('verified_by')->sum('minutes'))/60,2) }} h on-call</td></tr>
 @empty<tr><td colspan="6">No records this month.</td></tr>@endforelse
 </tbody></table></div></section>{{ $people->links() }}
-<p>Hours follow the roster date. Standby contributes no actual work hours. Unmeasured sessions have no recorded effective-hour total.</p>
+<p>Attendance and hours follow the local clock-in date. Leave and requests follow the roster date. Standby contributes no actual work hours. Unmeasured sessions have no recorded effective-hour total.</p>
 @endsection

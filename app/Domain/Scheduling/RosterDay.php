@@ -38,6 +38,9 @@ final class RosterDay
         $mark = RosterDayMark::query()->lockForUpdate()
             ->where('employee_id', $employee->id)->whereDate('work_date', $day)->first();
 
+        if (str_starts_with($data['code'], 'SHIFT_') && !ShiftTemplate::whereKey((int) substr($data['code'], 6))->where('is_active', true)->exists()) {
+            \App\Domain\Workflows\WorkflowGuard::reject('Refresh Schedule and select an active shift.');
+        }
         if (config('company_policy.enabled') && ($assignment || $mark || $approval)) {
             $old = ['assignment'=>$assignment?->only(['id','status','team_id','shift_template_id','worksite_id','starts_at_utc','ends_at_utc']),
                 'mark'=>$mark?->only(['id','mark'])];
@@ -53,7 +56,7 @@ final class RosterDay
                 if ($oldCode===$data['code'] && (!str_starts_with($oldCode,'SHIFT_') ||
                     ($assignment->matchesActiveTeam($team) && (int)$assignment->worksite_id===(int)$proposed['worksite_id']))) return;
                 $c=AttendanceCase::create(['employee_id'=>$employee->id,'team_id'=>$team->id,'work_date'=>$day,'kind'=>'schedule','status'=>'pending',
-                    'reason'=>'Roster: '.$oldCode.' → '.$data['code'].($proposed['worksite_id'] ? ' (worksite #'.$proposed['worksite_id'].')' : ''),
+                    'reason'=>'Roster: '.$oldCode.($assignment && $assignment->team_id !== $team->id ? ' (team #'.$assignment->team_id.' to #'.$team->id.')' : '').' → '.$data['code'].($proposed['worksite_id'] ? ' (worksite #'.$proposed['worksite_id'].')' : ''),
                     'requested_by'=>$actorId,'proposed_roster'=>$proposed,'roster_hash'=>$fingerprint]);
                 MasterAudit::record($c,'schedule_change_requested');
                 return;

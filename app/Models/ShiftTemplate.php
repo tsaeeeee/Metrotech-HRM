@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ShiftTemplate extends Model
 {
+    use \Illuminate\Database\Eloquent\SoftDeletes;
+
     protected $fillable = ['code', 'name', 'start_time', 'end_time', 'duration_minutes', 'is_active'];
 
     protected function casts(): array

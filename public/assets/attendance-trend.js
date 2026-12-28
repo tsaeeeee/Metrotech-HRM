@@ -33,7 +33,7 @@ document.querySelectorAll('[data-attendance-trend]').forEach(root => {
         selected?.classList.remove('active');
         selected = point;
         point.classList.add('active');
-        tooltip.querySelector('strong').textContent = point.dataset.value + ' completed';
+        tooltip.querySelector('strong').textContent = point.dataset.value + ' clock-ins';
         tooltip.querySelector('span').textContent = point.dataset.label + ' · ' + point.dataset.scheduled + ' scheduled';
         tooltip.hidden = false;
         const position = svg.createSVGPoint();

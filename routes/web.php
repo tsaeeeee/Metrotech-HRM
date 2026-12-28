@@ -165,6 +165,8 @@ Route::middleware(['auth', 'active.account'])->group(function (): void {
         Route::get('/scheduling/shift-templates/create', [ShiftTemplateController::class, 'create'])->name('shift-templates.create');
         Route::post('/scheduling/shift-templates', [ShiftTemplateController::class, 'store'])->name('shift-templates.store');
         Route::get('/scheduling/shift-templates/{shiftTemplate}/edit', [ShiftTemplateController::class, 'edit'])->name('shift-templates.edit');
+        Route::delete('/scheduling/shift-templates/{shiftTemplate}', [ShiftTemplateController::class, 'destroy'])->name('shift-templates.destroy');
+        Route::post('/scheduling/planner/sync/{employee}', [RosterPlannerController::class, 'sync'])->name('roster-planner.sync');
         Route::patch('/scheduling/shift-templates/{shiftTemplate}', [ShiftTemplateController::class, 'update'])->name('shift-templates.update');
 
         Route::post('/scheduling/planner/cells', [RosterPlannerController::class, 'saveCells'])

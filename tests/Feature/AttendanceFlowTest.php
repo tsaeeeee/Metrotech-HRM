@@ -711,5 +711,73 @@ class AttendanceFlowTest extends TestCase
         $this->assertFileDoesNotExist(public_path('service-worker.js'));
     }
 
-}
 
+    public function test_early_overnight_presence_is_visible_before_checkout_on_local_clock_in_date(): void
+    {
+        Storage::fake('local');
+        $this->travelTo(CarbonImmutable::parse('2026-12-12 12:00', 'Asia/Jakarta'));
+        $s = $this->scenario('ms', 1, '00:00', '08:00');
+        $this->travelTo($s['start']->subMinutes(30));
+        $this->actingAs($s['user'])->post(route('attendance.punch'), $this->payload($s['shift'], 'in'))->assertSessionHasNoErrors();
+        $this->get(route('attendance.index'))->assertOk()->assertSeeText('1 clock-ins this week')->assertSeeText('14 Dec 2026');
+        $day = CarbonImmutable::today('Asia/Jakarta');
+        $stats = app(\App\Support\AttendanceDashboard::class);
+        $this->assertSame(1, $stats->forPeriod('today', $day, $day)['attendanceTrend'][0]['present']);
+        $this->travelTo($s['end']);
+        $this->post(route('attendance.punch'), $this->payload($s['shift'], 'out'))->assertSessionHasNoErrors();
+        $this->assertSame('2026-12-15', AttendanceSession::sole()->work_date->toDateString());
+        $series = collect($stats->forPeriod('month', $day->addDay(), $day)['attendanceTrend'])->keyBy('date');
+        $this->assertSame(1, $series['2026-12-14']['present']);
+        $this->assertSame(0, $series['2026-12-15']['present']);
+        $hr = User::factory()->create(['role'=>'hr_admin','is_active'=>true]);
+        $this->actingAs($hr)->get(route('attendance.review', ['week'=>'2026-12-14']))->assertOk()->assertSeeText('14 Dec 2026');
+    }
+
+    public function test_hr_transfer_syncs_mobile_without_touching_an_open_session(): void
+    {
+        Storage::fake('local');
+        $s = $this->scenario('ms', 1, '16:00', '01:00');
+        $mobile = $this->scenario('mobile', 2);
+        $next = $s['shift']->replicate();
+        $next->work_date = $s['shift']->work_date->copy()->addDay();
+        $next->starts_at_utc = $s['start']->addDay();
+        $next->ends_at_utc = $s['end']->addDay();
+        $next->save();
+        $this->travelTo($s['start']);
+        $this->actingAs($s['user'])->post(route('attendance.punch'), $this->payload($s['shift'], 'in'))->assertSessionHasNoErrors();
+        $hr = User::factory()->create(['role'=>'hr_admin','is_active'=>true]);
+        $this->actingAs($hr)->patch(route('employees.update', $s['employee']), [
+            ...$s['employee']->only('employee_number','full_name','position_id','work_email'),
+            'team_id'=>$mobile['team']->id, 'is_active'=>1,
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('ms', $s['shift']->fresh()->policy_type);
+        $this->assertSame('mobile', $next->fresh()->policy_type);
+        $this->assertNull($next->fresh()->worksite_id);
+        $this->assertTrue($next->fresh()->starts_at_utc->eq($s['start']->addDay()));
+        $this->delete(route('shift-templates.destroy', $s['template']))->assertSessionHasNoErrors();
+        $this->assertSame('scheduled', $s['shift']->fresh()->status);
+        $this->assertSame('SHIFT1', $s['shift']->fresh()->shiftTemplate->code);
+        $this->assertSame('cancelled', $next->fresh()->status);
+        $this->assertDatabaseHas('roster_day_marks',['employee_id'=>$s['employee']->id,'mark'=>'oncall']);
+        $this->assertSoftDeleted($s['template']);
+        $this->actingAs($s['user'])->get(route('my.schedule',['week'=>$next->work_date->toDateString()]))->assertOk()->assertSeeText('ONCALL');
+    }
+
+    public function test_delete_requires_hr_and_preserves_lead_approval_for_oncall(): void
+    {
+        config(['company_policy.enabled'=>true]);
+        $s = $this->scenario();
+        $url = route('shift-templates.destroy', $s['template']);
+        $this->actingAs($s['user'])->delete($url)->assertForbidden();
+        $hr = User::factory()->create(['role'=>'hr_admin','is_active'=>true]);
+        $lead = User::factory()->create(['role'=>'team_lead','is_active'=>true]);
+        $lead->leadTeams()->attach($s['team']);
+        $this->actingAs($hr)->delete($url)->assertSessionHasNoErrors();
+        $this->assertSame('scheduled',$s['shift']->fresh()->status);
+        $case = AttendanceCase::where('kind','schedule')->sole();
+        $this->assertSame('ONCALL', $case->proposed_roster['code']);
+        $this->actingAs($lead)->post(route('attendance.cases.decide', $case), ['action'=>'approve'])->assertSessionHasNoErrors();
+        $this->assertSame('cancelled',$s['shift']->fresh()->status);
+        $this->assertDatabaseHas('roster_day_marks',['employee_id'=>$s['employee']->id,'mark'=>'oncall']);
+    }
+}

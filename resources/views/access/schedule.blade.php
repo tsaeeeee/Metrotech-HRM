@@ -25,7 +25,14 @@
         <table class="module-table management-table roster-table">
             <thead><tr><th>Work Date</th>@if($type === 'team')<th>Employee</th>@endif<th>Team</th><th>Shift</th><th>Time</th><th>Worksite</th><th>Status</th></tr></thead>
             <tbody>
-                @forelse($shifts as $shift)
+                @foreach($standby as $day)
+                    <tr><td>{{ $day->work_date->format('D, d M Y') }}</td>
+                        @if($type === 'team')<td>{{ $day->employee->full_name }}</td>@endif
+                        <td>{{ $day->employee->currentMembership?->team?->name }}</td>
+                        <td>ONCALL</td><td>—</td><td>—</td><td>Standby</td>
+                    </tr>
+                @endforeach
+                @forelse($shifts->reject(fn ($s) => $s->status === 'cancelled' && $standby->contains(fn ($m) => $m->employee_id === $s->employee_id && $m->work_date->isSameDay($s->work_date))) as $shift)
                     <tr>
                         <td>{{ $shift->work_date->format('D, d M Y') }}</td>
                         @if($type === 'team')<td><strong>{{ $shift->employee?->full_name ?? '—' }}</strong></td>@endif
@@ -38,7 +45,7 @@
                         <td><span class="status {{ $shift->status === 'scheduled' ? 'status-ok' : '' }}">{{ ucfirst($shift->status) }}</span></td>
                     </tr>
                 @empty
-                    <tr><td colspan="{{ $type === 'team' ? 7 : 6 }}" class="table-empty">No shifts scheduled for this week.</td></tr>
+                    @if($standby->isEmpty())<tr><td colspan="{{ $type === 'team' ? 7 : 6 }}" class="table-empty">No shifts scheduled for this week.</td></tr>@endif
                 @endforelse
             </tbody>
         </table>

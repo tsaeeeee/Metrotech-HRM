@@ -69,6 +69,8 @@
                                 <a class="button button-outline" href="{{ route('attendance.cases', ['case' => $pendingCheckins[$shift->id]]) }}">Request pending</a>
                             @elseif($missed)
                                 <a class="button button-outline" href="{{ route('attendance.cases', ['checkin' => $shift->id]) }}">Request Clock In</a>
+                            @elseif($needsUpdate && isset($pendingRoster[$shift->work_date->toDateString()]))
+                                <span class="status">Schedule pending approval</span>
                             @elseif($needsUpdate)
                                 <span class="status">Team changed · Ask HR to update shift</span>
                             @elseif($eligible)
@@ -86,12 +88,12 @@
             </section>
             <section class="panel attendance-history" aria-labelledby="att-history-heading">
                 <div class="panel-heading attendance-panel-heading">
-                    <h2 id="att-history-heading">@include('partials.icon', ['name' => 'activity']) Recent attendance</h2>
+                    <h2 id="att-history-heading">@include('partials.icon', ['name' => 'activity']) Recent attendance</h2><span class="attendance-panel-count">{{ $weeklyCount }} clock-ins this week</span>
                 </div>
                 @forelse($sessions as $session)
                     <div class="attendance-history-item">
                         <div>
-                            <strong>{{ $session->work_date->format('d M Y') }} · {{ $session->assignment?->shiftTemplate?->code ?? 'Shift' }}</strong>
+                            <strong>{{ $session->attendanceDate()->format('d M Y') }}@if($session->attendanceDate()->toDateString() !== $session->work_date->toDateString()) <small>(Roster {{ $session->work_date->format('d M') }})</small>@endif · {{ $session->assignment?->shiftTemplate?->code ?? 'Shift' }}</strong>
                             @if($session->isManualEntry())<small>Approved manual entry · No device punches</small>@endif
                             @if($session->late_seconds > 0)<small>Late · {{ (int) ceil($session->late_seconds / 60) }} min</small>@endif
                             @if($session->effective_minutes !== null)<small>{{ $session->effective_minutes }} effective min · {{ $session->unpaid_break_minutes }} unpaid break min</small>@endif

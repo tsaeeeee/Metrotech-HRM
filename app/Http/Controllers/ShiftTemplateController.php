@@ -23,6 +23,12 @@ class ShiftTemplateController extends Controller
         ]);
     }
 
+    public function destroy(Request $request, ShiftTemplate $shiftTemplate, \App\Domain\Scheduling\RosterChanges $changes): RedirectResponse
+    {
+        $message = DB::transaction(fn () => $changes->retire($shiftTemplate, $request->user()->id));
+        return redirect()->route('shift-templates.index')->with('success', $message);
+    }
+
     public function create(): View
     {
         return view('scheduling.templates.form', [

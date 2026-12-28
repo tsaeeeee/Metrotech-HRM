@@ -59,7 +59,7 @@ class ShiftAssignment extends Model
 
     public function shiftTemplate(): BelongsTo
     {
-        return $this->belongsTo(ShiftTemplate::class);
+        return $this->belongsTo(ShiftTemplate::class)->withTrashed();
     }
 
     public function worksite(): BelongsTo

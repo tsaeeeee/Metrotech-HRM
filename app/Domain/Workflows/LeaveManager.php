@@ -98,6 +98,15 @@ final class LeaveManager
                     foreach ($leave->schedule_backup ?? [] as $saved) {
                         $shift = ShiftAssignment::query()->lockForUpdate()->findOrFail($saved['id']);
                         if ($shift->status !== 'cancelled' || $shift->starts_at_utc->lessThanOrEqualTo(now())) WorkflowGuard::reject('A saved shift has changed or already started. The leave cannot be cancelled automatically.');
+                        if ($shift->shiftTemplate?->trashed()) {
+                            $mark = \App\Models\RosterDayMark::firstOrCreate(
+                                ['employee_id' => $employee->id, 'work_date' => $shift->work_date],
+                                ['mark' => 'oncall', 'updated_by' => $actor->id]
+                            );
+                            if ($mark->mark !== 'oncall') WorkflowGuard::reject('The standby roster changed.');
+                            if ($mark->wasRecentlyCreated) MasterAudit::record($mark, 'created');
+                            continue;
+                        }
                         $overlap = ShiftAssignment::query()->where('employee_id', $employee->id)->where('status', 'scheduled')
                             ->where('starts_at_utc', '<', $shift->ends_at_utc)->where('ends_at_utc', '>', $shift->starts_at_utc)->exists();
                         if ($overlap) WorkflowGuard::reject('Restoring the original roster would overlap another shift.');

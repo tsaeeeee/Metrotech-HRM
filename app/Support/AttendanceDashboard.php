@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\AttendanceSession;
 use App\Models\DashboardNote;
 use App\Models\Team;
 use Carbon\CarbonImmutable;
@@ -32,6 +33,7 @@ final class AttendanceDashboard
         for ($day = $from; $day->lte($to); $day = $day->addDay()) {
             $trend[$day->toDateString()] = [
                 'date' => $day->toDateString(), 'label' => $day->format('d M'),
+                'present' => $day->gt($today) ? null : 0,
                 'completed' => $day->gt($today) ? null : 0,
                 'scheduled' => 0, 'open' => 0, 'review' => 0, 'missing' => 0, 'awaiting' => 0,
             ];
@@ -62,6 +64,12 @@ final class AttendanceDashboard
             if ($key!=='completed' || $trend[$date]['completed']!==null) $trend[$date][$key]+=$count;
         }
 
+        // Count once per session, including open shifts. Preserve separate
+        // schedule/completion metrics on the planned roster date.
+        foreach ($this->presence($from, $to) as $date => $count) {
+            $trend[$date]['present'] = $count;
+        }
+
         $totals = array_fill_keys(['completed','open','review','missing','awaiting'], 0);
         foreach ($rows as $row) {
             foreach ($totals as $key => $_) {
@@ -80,6 +88,13 @@ final class AttendanceDashboard
                 ->get()->mapWithKeys(fn ($note) => [$note->note_date->toDateString() => $note->content])->all(),
         ];
     }
+    private function presence(CarbonImmutable $from, CarbonImmutable $to)
+    {
+        return AttendanceSession::clockedBetween($from->toDateString(), $to->toDateString())
+            ->selectRaw(AttendanceSession::LOCAL_DAY.' AS local_day, count(*) AS total')
+            ->groupBy('local_day')->toBase()->pluck('total', 'local_day');
+    }
+
     public function calendarMonth(CarbonImmutable $month): array
     {
         $now = CarbonImmutable::now('UTC');
@@ -96,6 +111,10 @@ final class AttendanceDashboard
                 SUM(CASE WHEN at.status IN ('insufficient_hours','needs_review') OR (at.status IS NULL AND sa.ends_at_utc < ?) THEN 1 ELSE 0 END) AS issues",[$now->format('Y-m-d H:i:s')])
             ->groupBy('day')->get();
         foreach ($monthShifts as $group) $daily[$group->day]=['scheduled'=>(int)$group->scheduled,'completed'=>(int)$group->completed,'issues'=>(int)$group->issues];
+
+        foreach ($this->presence($month->startOfMonth(), $month->endOfMonth()) as $date => $count) {
+            $daily[$date]['present'] = $count;
+        }
 
         return $daily;
     }

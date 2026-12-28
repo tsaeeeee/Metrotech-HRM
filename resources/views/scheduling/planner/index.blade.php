@@ -85,6 +85,13 @@
                     <tr>
                         <th class="planner-person-col planner-person" scope="row">
                             <strong>{{ $employee->full_name }}</strong>
+                            @if($canManage && isset($mismatches[$employee->id]))
+                                <form method="post" action="{{ route('roster-planner.sync', $employee) }}" onsubmit="return confirm('Sync all eligible current and future shifts to the active team?')">
+                                    @csrf
+                                    <input type="hidden" name="team" value="{{ $employee->currentMembership->team_id }}">
+                                    <button class="text-link" type="submit">Sync team</button>
+                                </form>
+                            @endif
                             <span>{{ $employee->employee_number }} · {{ $employee->currentMembership?->team?->name }}</span>
                         </th>
                         @foreach($days as $day)

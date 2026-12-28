@@ -2,6 +2,15 @@
 
 @section('content')
 <div class="page-header"><h1>Attendance Records</h1></div>
+<form class="roster-top" method="get">
+    <label>Week containing <input type="date" name="week" value="{{ request('week') }}"></label>
+    <label>Employee <select name="employee_id"><option value="">All employees</option>
+        @foreach($people as $person)<option value="{{ $person->id }}" @selected(request('employee_id') == $person->id)>{{ $person->full_name }}</option>@endforeach
+    </select></label>
+    <button class="button button-outline">Filter</button>
+    <a href="{{ route('attendance.review') }}">Reset</a>
+    <strong>{{ $sessions->total() }} clock-ins</strong>
+</form>
 <details class="hrm-inline-help attendance-review-help">
     <summary>@include('partials.icon', ['name' => 'info']) Evidence & privacy</summary>
     <p>Only authorized punch locations and selfie evidence are shown. There is no continuous location tracking.</p>
@@ -9,11 +18,11 @@
 <div class="panel">
     <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table">
         <table class="module-table management-table">
-            <thead><tr><th>Work Date</th><th>Employee</th><th>Shift / Team</th><th>Clock In</th><th>Clock Out</th><th>Status</th><th>Evidence</th></tr></thead>
+            <thead><tr><th>Clock-in date</th><th>Employee</th><th>Shift / Team</th><th>Clock In</th><th>Clock Out</th><th>Status</th><th>Evidence</th></tr></thead>
             <tbody>
                 @forelse($sessions as $session)
                     <tr>
-                        <td>{{ $session->work_date->format('d M Y') }}</td>
+                        <td>{{ $session->attendanceDate()->format('d M Y') }}@if($session->attendanceDate()->toDateString() !== $session->work_date->toDateString()) <small>(Roster {{ $session->work_date->format('d M') }})</small>@endif</td>
                         <td><strong>{{ $session->employee?->full_name ?? '—' }}</strong><div class="row-secondary">{{ $session->employee?->employee_number }}</div></td>
                         <td>{{ $session->assignment?->shiftTemplate?->code ?? '—' }}<div class="row-secondary">{{ strtoupper($session->policy_type) }}</div></td>
                         <td>{{ $session->clock_in_at_utc->timezone($session->timezone)->format('H:i') }}</td>

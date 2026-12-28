@@ -54,16 +54,22 @@ class AttendanceController extends Controller
         $recentSessions = $employee
             ? AttendanceSession::query()->with(['punches', 'assignment.shiftTemplate', 'requests'])
                 ->where('employee_id', $employee->id)
-                ->latest('id')->limit(12)->get()
+                ->latest('clock_in_at_utc')->limit(12)->get()
             : collect();
-        $sessions = $recentSessions->concat($openSessions)->unique('id')->sortByDesc('id')->values();
+        $sessions = $recentSessions->concat($openSessions)->unique('id')->sortByDesc('clock_in_at_utc')->values();
+        $week = $now->timezone('Asia/Jakarta')->startOfWeek(CarbonImmutable::MONDAY);
+        $weeklyCount = $employee ? AttendanceSession::where('employee_id', $employee->id)
+            ->clockedBetween($week->toDateString(), $week->addDays(6)->toDateString())->count() : 0;
         $sessionByShift = $sessions->keyBy('shift_assignment_id');
 
+        $pendingRoster = $employee ? AttendanceCase::where('employee_id', $employee->id)
+            ->where('kind', 'schedule')->whereIn('status', ['pending','reviewed'])
+            ->get(['work_date'])->keyBy(fn ($case) => $case->work_date->toDateString()) : collect();
         $pendingCheckins = $shifts->isEmpty() ? collect() : AttendanceCase::where('employee_id', $employee->id)
             ->whereIn('shift_assignment_id', $shifts->pluck('id'))->where('kind', 'missing_in')
             ->whereIn('status', ['pending','reviewed'])->pluck('id', 'shift_assignment_id');
 
-        return view('attendance.index', compact('employee','shifts','sessions','sessionByShift','now','memberTeam','pendingCheckins'))
+        return view('attendance.index', compact('pendingRoster','weeklyCount','employee','shifts','sessions','sessionByShift','now','memberTeam','pendingCheckins'))
             ->with('title', 'My Attendance');
     }
 
@@ -168,7 +174,7 @@ class AttendanceController extends Controller
 
         $query = AttendanceSession::query()
             ->with(['employee:id,employee_number,full_name', 'assignment.shiftTemplate', 'punches', 'requests'])
-            ->latest('id');
+            ->latest('clock_in_at_utc');
 
         if ($role === Roles::TEAM_LEAD) {
             $teamIds = $user->leadTeams()->where('is_active', true)->pluck('teams.id')->all();
@@ -176,9 +182,19 @@ class AttendanceController extends Controller
         }
 
         if (config('company_policy.enabled') && $role === Roles::EXECUTIVE) $query->whereIn('team_id',\App\Domain\Workflows\WorkflowAccess::groupTeams($user)->select('teams.id'));
+        $filter = $request->validate(['week' => ['nullable', 'date_format:Y-m-d'], 'employee_id' => ['nullable', 'integer']]);
+        if (!empty($filter['week'])) {
+            $from = CarbonImmutable::parse($filter['week'], 'Asia/Jakarta')->startOfWeek(CarbonImmutable::MONDAY);
+            $query->clockedBetween($from->toDateString(), $from->addDays(6)->toDateString());
+        }
+        $people = \App\Models\Employee::whereIn('id', (clone $query)->reorder()->select('employee_id'))
+            ->orderBy('full_name')->get(['id', 'full_name']);
+        if (!empty($filter['employee_id'])) $query->where('employee_id', $filter['employee_id']);
+
         return view('attendance.review', [
+            'people' => $people,
             'title' => 'Attendance Records',
-            'sessions' => $query->paginate(20),
+            'sessions' => $query->paginate(20)->withQueryString(),
         ]);
     }
 

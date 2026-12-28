@@ -25,6 +25,22 @@ class AttendanceSession extends Model
         ];
     }
 
+    // ShiftClock supports these three fixed-offset Indonesian zones. The
+    // assignment's work_date remains the immutable roster / approval key.
+    public const LOCAL_DAY = "date(clock_in_at_utc, CASE timezone
+        WHEN 'Asia/Makassar' THEN '+8 hours' WHEN 'Asia/Jayapura' THEN '+9 hours'
+        ELSE '+7 hours' END)";
+
+    public function attendanceDate(): \Carbon\CarbonImmutable
+    {
+        return $this->clock_in_at_utc->timezone($this->timezone);
+    }
+
+    public function scopeClockedBetween($query, string $from, string $to)
+    {
+        return $query->whereRaw(self::LOCAL_DAY.' BETWEEN ? AND ?', [$from, $to]);
+    }
+
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);

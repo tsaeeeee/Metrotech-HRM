@@ -29,7 +29,7 @@ final class ScheduleManager
                 $this->reject('employee_id', 'Assign the employee to an active MS or Mobile Team first.');
             }
 
-            $template = ShiftTemplate::query()->findOrFail($data['shift_template_id']);
+            $template = ShiftTemplate::query()->lockForUpdate()->findOrFail($data['shift_template_id']);
             if (!$template->is_active) {
                 $this->reject('shift_template_id', 'Select an active shift template.');
             }
