@@ -1,15 +1,28 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="page-header"><h1>Attendance Records</h1></div>
-<form class="roster-top" method="get">
-    <label>Week containing <input type="date" name="week" value="{{ request('week') }}"></label>
-    <label>Employee <select name="employee_id"><option value="">All employees</option>
-        @foreach($people as $person)<option value="{{ $person->id }}" @selected(request('employee_id') == $person->id)>{{ $person->full_name }}</option>@endforeach
-    </select></label>
-    <button class="button button-outline">Filter</button>
-    <a href="{{ route('attendance.review') }}">Reset</a>
-    <strong>@if(isset($presentDays)){{ $presentDays }} days · @endif{{ $sessions->total() }} clock-ins</strong>
+<link rel="stylesheet" href="{{ asset('assets/attendance-report.css') }}?v=1">
+<header class="page-header records-header">
+    <h1>Attendance Records</h1>
+    <a class="button button-outline" href="{{ route('attendance.review',request()->only('week','employee_id') + ['export'=>'csv']) }}">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+        Export CSV
+    </a>
+</header>
+<form id="records-filter" class="panel records-filter" action="{{ route('attendance.review') }}" method="get">
+    <div class="field"><label for="records-week">Week containing</label>
+        <input type="date" id="records-week" name="week" value="{{ request('week') }}">
+    </div>
+    <div class="field"><label for="records-person">Employee</label>
+        <select id="records-person" name="employee_id"><option value="">All employees</option>
+            @foreach($people as $person)<option value="{{ $person->id }}" @selected(request('employee_id') == $person->id)>{{ $person->full_name }}</option>@endforeach
+        </select>
+    </div>
+    <div class="records-actions">
+        <button class="button button-primary" type="submit">Filter</button>
+        <a class="button button-outline" href="{{ route('attendance.review') }}">Reset</a>
+    </div>
+    <div class="records-count">@if(isset($presentDays)){{ $presentDays }} days · @endif{{ $sessions->total() }} clock-ins</div>
 </form>
 @if($weekSummary)
 <div class="table-scroll panel">

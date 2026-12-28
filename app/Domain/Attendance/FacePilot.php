@@ -58,8 +58,14 @@ final class FacePilot
         $threshold = config('attendance.face_threshold');
         if ($threshold < 0.36 || $threshold > 1) $this->fail('Invalid face threshold. Contact HR.');
         $id = (string) Str::uuid();
-        $poses = 'C';
-        for ($i=0; $i<3; $i++) $poses .= random_int(0,1) ? 'LC' : 'RC';
+        if ($purpose === 'enroll') {
+            $poses = 'C';
+            for ($i = 0; $i < 3; $i++) $poses .= random_int(0, 1) ? 'LC' : 'RC';
+        } else {
+            // Seven identity samples, three guided positions. Randomize the blink as well as the tilt.
+            $side = random_int(0, 1) ? 'LL' : 'RR';
+            $poses = random_int(0, 1) ? 'CBC'.$side.'CC' : 'CC'.$side.'CBC';
+        }
         $agent = $request->userAgent() ?? '';
         DB::table(self::LOG)->insert([
             'id'=>$id, 'user_id'=>$person->user_id, 'employee_id'=>$person->id, 'profile_id'=>$profile->id,
@@ -68,7 +74,13 @@ final class FacePilot
             'model_version'=>self::MODEL, 'threshold'=>$threshold, 'created_at'=>now(), 'updated_at'=>now(),
             'device_info'=>str_contains($agent, 'Android') ? 'Android' : (preg_match('/iPhone|iPad/', $agent) ? 'iOS' : 'Other'),
         ]);
-        return compact('id','poses');
+        // Keep the original seven enrollment positions in the existing audit column.
+        return ['id'=>$id, 'poses'=>self::sequence($purpose, $poses)];
+    }
+
+    private static function sequence(string $purpose, string $poses): string
+    {
+        return $purpose === 'enroll' ? 'CB'.$poses : $poses;
     }
 
     private function checkWindow(Employee $person, ShiftAssignment $shift, string $purpose): void
@@ -86,7 +98,7 @@ final class FacePilot
     public function verify(Request $request, Employee $person, string $purpose, ?ShiftAssignment $shift): string
     {
         $data = $request->validate([
-            'challenge'=>['required','uuid'], 'frames'=>['required','array','list','size:7'],
+            'challenge'=>['required','uuid'], 'frames'=>['required','array','list','size:'.($purpose === 'enroll' ? 9 : 7)],
             'frames.*'=>['required','file','mimes:jpg,jpeg','max:290','dimensions:min_width=200,min_height=200,max_width=960,max_height=960'],
         ]);
         $profile = self::profile($person);
@@ -106,7 +118,7 @@ final class FacePilot
         $attempt = DB::table(self::LOG)->find($id);
         $log = DB::table(self::LOG)->where('id',$id);
         try {
-            $client = Http::connectTimeout(2)->timeout(12)->withoutRedirecting()->withHeaders(['X-Poses'=>$attempt->poses]);
+            $client = Http::connectTimeout(2)->timeout(12)->withoutRedirecting()->withHeaders(['X-Poses'=>self::sequence($purpose, $attempt->poses)]);
             foreach ($data['frames'] as $i=>$file) {
                 $client->attach('frame'.$i, file_get_contents($file->getRealPath()), 'frame.jpg');
             }
@@ -117,12 +129,12 @@ final class FacePilot
             }
             $vectors = $response->json('vectors');
             if (!$response->ok() || $response->json('model') !== self::MODEL || !is_array($vectors)
-                || !array_is_list($vectors) || count($vectors) !== 7) throw new \UnexpectedValueException();
+                || !array_is_list($vectors) || count($vectors) !== count($data['frames']) || $response->json('screened') !== true) throw new \UnexpectedValueException();
             $vectors = array_map($this->unit(...), $vectors);
             $cipher = $this->cipher();
             $enroll = $purpose === 'enroll';
             if ($enroll) {
-                $reference = $vectors[0];
+                $reference = $vectors[2];
             } else {
                 $stored = DB::table('employee_face_profiles')->where('id',$profile->id)
                     ->where('model_version', self::MODEL)->value('embedding_encrypted');
@@ -137,7 +149,7 @@ final class FacePilot
                 $this->fail('Face not matched. Try again or ask HR for assistance.');
             }
             if ($enroll) {
-                $mean = $this->unit(array_map(fn (...$parts) => array_sum($parts), ...$vectors));
+                $mean = $this->unit(array_map(fn (...$parts) => array_sum($parts), ...array_slice($vectors, 2)));
                 DB::transaction(function () use ($profile,$cipher,$mean,$log,$attempt,$person) {
                     $saved = DB::table('employee_face_profiles')->where('id',$profile->id)
                         ->where('user_id',$person->user_id)->whereNull('enrolled_at')->where('authorized_until','>',now())

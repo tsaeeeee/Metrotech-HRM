@@ -76,6 +76,14 @@ const path = require('node:path');
                     for (let i=1;i<labels.length;i++) {
                         if (labels[i].left < labels[i-1].right - 1) throw new Error('Chart dates overlap: '+JSON.stringify([labels[i-1],labels[i]]));
                     }
+                    const axesAligned = await plot.evaluate(el => {
+                        const bottom=el.querySelector('.trend-grid').getBoundingClientRect().bottom;
+                        const zero=el.querySelector('.trend-axis').getBoundingClientRect();
+                        const dates=[...el.querySelectorAll('.trend-date-axis:not([hidden])')];
+                        return zero.top <= bottom && zero.bottom >= bottom &&
+                            dates.every(label=>label.getBoundingClientRect().top > bottom);
+                    });
+                    if (!axesAligned) throw new Error('Date labels or zero axis overlap the plot');
                     const report = page.locator('.trend-report-details');
                     if (await report.count()) {
                         const panel = page.locator('.attendance-team-panel');

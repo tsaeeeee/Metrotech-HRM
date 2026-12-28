@@ -62,8 +62,28 @@ final class WorkflowAccess
             ->when(!self::active($user) || $user->role !== 'team_lead', fn ($q) => $q->whereRaw('1 = 0'));
     }
 
+    public static function soleLeadTeams(User $user)
+    {
+        $otherLeads = User::where('is_active', true)->where('role', 'team_lead')
+            ->where('id', '!=', $user->id)
+            ->whereDoesntHave('employee', fn ($q) => $q->where('is_active', false));
+
+        return self::originalLeadTeams($user)->whereNotIn('teams.id', fn ($q) => $q
+            ->from('team_lead_assignments')->select('team_id')->whereIn('user_id', $otherLeads->select('id')));
+    }
+
+    public static function ownCheckout(User $user, int $employeeId, int $teamId, int $requester): bool
+    {
+        return $user->hasRole('team_lead') && $user->id === $requester && self::own($user, $employeeId)
+            && self::soleLeadTeams($user)->whereKey($teamId)->exists();
+    }
+
     public static function decideAttendance(User $user, \App\Models\AttendanceCase $case): bool
     {
+        if ($case->kind === 'missing_out' && $case->requested_by && $case->team_id &&
+            self::ownCheckout($user, $case->employee_id, $case->team_id, $case->requested_by)) {
+            return true;
+        }
         return self::decide($user,$case->employee_id,$case->team_id,null,$case->requested_by)
             && (!in_array($case->kind, \App\Models\AttendanceCase::ORIGINAL_LEAD_ONLY, true) || self::originalLeadTeams($user)->whereKey($case->team_id)->exists());
     }

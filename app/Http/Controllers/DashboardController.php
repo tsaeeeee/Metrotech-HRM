@@ -52,6 +52,7 @@ class DashboardController extends Controller
         $chartRows = [];
         $chartTotals = [];
         $attendanceTrend = [];
+        $minuteSeries = [];
         $calendarDaily = [];
         $calendarNotes = [];
         $period = 'week';
@@ -61,6 +62,7 @@ class DashboardController extends Controller
         $todayDate = CarbonImmutable::today('Asia/Jakarta');
         $today = $todayDate->toDateString();
         $filters = $request?->validate([
+            'metric' => ['nullable','in:minutes,attendance'],
             'range' => ['nullable','in:today,week,month,custom'],
             'from' => ['required_if:range,custom','nullable','date_format:Y-m-d'],
             'to' => ['required_if:range,custom','nullable','date_format:Y-m-d','after_or_equal:from'],
@@ -88,6 +90,9 @@ class DashboardController extends Controller
             $chartRows = $numbers['chartRows'];
             $chartTotals = $numbers['chartTotals'];
             $attendanceTrend = $numbers['attendanceTrend'];
+            if (($filters['metric'] ?? '') === 'minutes') {
+                $minuteSeries = $stats->minutes($attendanceTrend, $request->user());
+            }
             $calendarDaily = $numbers['calendarDaily'];
             $calendarNotes = $numbers['calendarNotes'];
 
@@ -118,7 +123,7 @@ class DashboardController extends Controller
         return view('dashboard', compact(
             'todayDate', 'playBirthday',
             'role', 'title', 'overview', 'todayShiftCount', 'chartRows', 'chartTotals',
-            'calendarDaily', 'calendarNotes', 'period', 'month', 'selectedDate', 'attendanceTrend', 'chartFrom', 'chartTo'
+            'calendarDaily', 'calendarNotes', 'period', 'month', 'selectedDate', 'attendanceTrend', 'minuteSeries', 'chartFrom', 'chartTo'
         ) + $personalCalendar);
     }
 }

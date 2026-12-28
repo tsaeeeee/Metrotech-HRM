@@ -41,12 +41,16 @@
 @if($case->claimed_in)<p>Reported clock in: {{ $case->claimed_in->timezone($case->shift_assignment_id ? ($case->shift?->timezone ?? 'Asia/Jakarta') : 'Asia/Jakarta')->format('d M H:i T') }}</p>@endif
 @if($case->claimed_out)<p>Reported checkout: {{ $case->claimed_out->timezone($case->shift?->timezone ?? 'Asia/Jakarta')->format('d M H:i T') }} · {{ $case->unpaid_break_minutes }} unpaid break min</p>@endif
 @if($case->decision_note)<p>{{ $case->decision_note }}</p>@endif
+@if($case->kind==='missing_out' && $case->status==='approved' && $case->requested_by===$case->decided_by)
+<p><strong>Self-approved · Sole Team Lead</strong></p>
+@endif
 <details><summary>Request history</summary>@foreach($case->history as $event)<p>{{ ucfirst(str_replace('_',' ',$event->action)) }} · {{ $event->actor?->name ?? 'System' }} · {{ $event->created_at->timezone('Asia/Jakarta')->format('d M Y H:i') }} WIB</p>@endforeach</details>
 @php
 $first=false;
 $final=in_array($case->status,['pending','reviewed'],true) && \App\Domain\Workflows\WorkflowAccess::decideAttendance(auth()->user(),$case);
 @endphp
 @if($first || $final)
+@if($case->requested_by===auth()->id())<p>You are the only active Team Lead for this shift. Self-approval is visible to HR and Executive.</p>@endif
 <form method="POST" action="{{ route('attendance.cases.decide',$case) }}">@csrf
 <label class="field">Decision note<input name="note" maxlength="1000"></label>
 <button class="button button-primary" name="action" value="approve">Approve</button>

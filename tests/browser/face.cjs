@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
             const path = new URL(route.request().url()).pathname;
             if (path === '/') return route.fulfill({contentType:'text/html',body:
                 '<link rel="stylesheet" href="/face-guide.css"><canvas id="camera" width="480" height="640"></canvas>'});
-            if (path === '/challenge') return route.fulfill({json:{id:'test',poses:'CRCLCRC'}});
+            if (path === '/challenge') return route.fulfill({json:{id:'test',poses:route.request().postData().includes('enroll')?'CBCRCLCRC':'CBCRRCC'}});
             if (path === '/face-vendor/vision.js') return route.fulfill({contentType:'text/javascript',body:`
                 export const FilesetResolver = {forVisionTasks(){}};
                 export const FaceLandmarker = {createFromOptions:()=>({
@@ -21,7 +21,7 @@ const assert = require('node:assert/strict');
                     detectForVideo(canvas,now){
                         window.samples.push(now);
                         const offset = -Math.tan(window.roll*Math.PI/180)*.3*480/640;
-                        const eye = window.sample++===1 ? .001 : .025;
+                        const eye = window.sample++===2 ? .001 : .025;
                         const y = .4 + offset;
                         return {faceLandmarks:[{
                             33:{x:.35,y:.4},263:{x:.65,y},133:{x:.45,y:.4},362:{x:.55,y},
@@ -75,7 +75,7 @@ const assert = require('node:assert/strict');
         }
         await tilt(38);
         await waitFor('A little less');
-        assert.equal(await page.evaluate(()=>window.form.getAll('frames[]').length),1);
+        assert.equal(await page.evaluate(()=>window.form.getAll('frames[]').length),3);
         for (const [step,angle] of [[2,22],[3,0],[4,-23],[5,0],[6,21],[7,0]]) {
             await waitFor('Step '+step+' / 7');
             await waitFor(step%2 ? 'Face forward, head upright' : angle<0 ? 'Left ear toward' : 'Right ear toward');
@@ -83,9 +83,9 @@ const assert = require('node:assert/strict');
             await tilt(angle);
         }
         assert.equal(await page.evaluate(()=>window.done),'success');
-        assert.equal(await page.evaluate(()=>window.form.getAll('frames[]').length),7);
+        assert.equal(await page.evaluate(()=>window.form.getAll('frames[]').length),9);
         assert.ok(await page.evaluate(()=>window.samples.length>=16 &&
-            window.samples.every((t,i,a)=>!i || t-a[i-1]>=98)));
+            window.samples.every((t,i,a)=>!i || t-a[i-1]>=30)));
         assert.ok(await page.evaluate(async()=>{
             const jpeg=await createImageBitmap(window.form.get('frames[]'));
             const ctx=document.createElement('canvas').getContext('2d');
@@ -152,13 +152,13 @@ const assert = require('node:assert/strict');
             })}});
             window.fetch=async(url,{body})=>{
                 window.calls.push([url,body.get('purpose'),body.getAll('frames[]').length,body.has('shift_assignment_id')]);
-                return Response.json(url==='/challenge' ? {id:'test',poses:'CRCLCRC'} : {trial_passed:true});
+                return Response.json(url==='/challenge' ? {id:'test',poses:'CBCRRCC'} : {trial_passed:true});
             };
             await import('/face-pilot.js');
         });
         await page.locator('#face-trial').click();
-        for (const [step,angle] of [[2,22],[3,0],[4,-23],[5,0],[6,21],[7,0]]) {
-            await waitFor('Step '+step+' / 7');
+        for (const [step,angle] of [[2,22],[3,0]]) {
+            await waitFor('Step '+step+' / 3');
             await tilt(angle);
         }
         await page.getByText('No attendance recorded.').waitFor();

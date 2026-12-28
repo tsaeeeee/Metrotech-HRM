@@ -54,7 +54,7 @@
         <td><div class="wf-person"><strong>{{ $item->full_name }}</strong><span class="row-secondary">NIK {{ $item->employee_number }}@if($item->team_name) · {{ $item->team_name }}@endif</span></div></td>
         <td><div class="wf-person"><strong>{{ $item->kind === 'leave' ? \App\Models\LeaveRequest::TYPES[$item->detail] : ($item->kind === 'attendance' ? \App\Models\AttendanceCase::KINDS[$item->detail] : 'Payroll') }}</strong>
             @if(!$history && !$monitor)<span class="row-secondary">{{ $item->action_label }}</span>@endif
-            @if($item->changes)<span class="row-secondary">Includes attendance change history</span>@endif
+            @if($item->kind==='attendance' && $item->changes)<span class="row-secondary">Self-approved · Sole Team Lead</span>@endif
         </div></td>
         <td>{{ $item->kind === 'payroll' ? $start->format('F Y') : $start->format('d M').' – '.$end->format('d M Y') }}</td>
         <td><span class="status {{ in_array($item->status, ['approved','paid']) ? 'status-ok' : '' }}">{{ ucfirst($item->status) }}</span></td>

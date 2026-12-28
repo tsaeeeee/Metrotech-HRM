@@ -82,7 +82,7 @@ function openGuide(canvas) {
         get cancelled() { return cancelled; },
         render(index, total, seconds, pose, message, roll, ok=false) {
             const target=targets[pose] || targets.C;
-            write(step, pose ? 'Step '+(index+1)+' / '+total : 'Start');
+            write(step, 'Step '+(index+1)+' / '+total);
             write(timer, seconds+'s');
             write(title, pose ? target.title : 'Blink once slowly');
             write(hint, message);
@@ -108,10 +108,17 @@ export async function faceSequence(video, form, url, purpose, shift, token, say)
         body.set('purpose',purpose);
         if (shift) body.set('shift_assignment_id',shift);
         const {poses,id} = await post(url,body,token);
+        const valid = purpose==='enroll' ? /^CBC([LR]C){3}$/ : /^(CBC(LL|RR)CC|CC(LL|RR)CBC)$/;
+        if (!valid.test(poses)) throw new Error('Face check updated. Reload and try again.');
+        let step=0;
+        const steps = Array.from(poses,(p,i)=>{
+            if (i && p!==poses[i-1] && p!=='B' && poses[i-1]!=='B') step++;
+            return step;
+        });
         form.set('challenge',id);
         const ctx = canvas.getContext('2d',{willReadFrequently:true});
         const until = performance.now()+52000;
-        let index=0, stable=0, blink=false, eyesOpen=false, stalledAt=null, lastTime;
+        let index=0, stable=0, stalledAt=null, lastTime;
         guide = openGuide(canvas);
         const check = () => {
             if (guide.cancelled) throw new Error('Face check cancelled.');
@@ -119,16 +126,16 @@ export async function faceSequence(video, form, url, purpose, shift, token, say)
             if (!video.srcObject || video.srcObject.active === false)
                 throw new Error('Camera disconnected. Reopen the camera and retry.');
             if (performance.now() >= until) {
-                const action = blink ? targets[poses[index]].title : 'Blink once slowly';
+                const action = targets[poses[index]]?.title || 'Blink once slowly';
                 throw new Error('Time ran out. Retry and follow the new directions. Last step: '+action+'.');
             }
         };
         while (index < poses.length) {
-            await sleep(100);
+            await sleep(poses[index]==='B' ? 32 : 65);
             check();
             const now=performance.now();
-            const pose=blink ? poses[index] : null;
-            const render=(hint,roll,ok)=>guide.render(index,poses.length,Math.ceil((until-now)/1000),pose,hint,roll,ok);
+            const pose=poses[index]==='B' ? null : poses[index];
+            const render=(hint,roll,ok)=>guide.render(steps[index],step+1,Math.ceil((until-now)/1000),pose,hint,roll,ok);
             // A momentary camera stall on mobile must not count as a second stable frame.
             if (video.readyState<2 || !video.videoWidth || !video.videoHeight || video.currentTime===lastTime) {
                 stable=0;
@@ -157,17 +164,19 @@ export async function faceSequence(video, form, url, purpose, shift, token, say)
             const distance=(a,b)=>Math.hypot((p[a].x-p[b].x)*width,(p[a].y-p[b].y)*height);
             if (distance(33,263)<54) {stable=0; render('Move a little closer.'); continue;}
             const roll=faceRoll(p,width,height);
-            const eye=(distance(159,145)/distance(33,133)+distance(386,374)/distance(362,263))/2;
-            if (!blink) {
-                render('Look at the lens, then close and reopen your eyes.',roll);
-                if (eye>0.2) eyesOpen=true;
-                if (eyesOpen && eye<0.14) blink=true;
-                continue;
+            const left=distance(159,145)/distance(33,133), right=distance(386,374)/distance(362,263);
+            const nearBlink=poses[index-1]==='B' || poses[index+1]==='B';
+            let {ok,hint}=poseGuide(pose || 'C',roll,(left+right)/2);
+            if (!pose) {
+                ok=Math.abs(roll)<7 && left<.14 && right<.14;
+                hint='Stay upright. Close both eyes briefly, then reopen.';
+            } else if (nearBlink && ok && !(left>.20 && right>.20)) {
+                ok=false;
+                hint='Open both eyes and look at the lens.';
             }
-            const {ok,hint}=poseGuide(pose,roll,eye);
             render(hint,roll,ok);
             stable=ok ? stable+1 : 0;
-            if (stable<2) continue;
+            if (stable<(!pose || pose===poses[index-1] ? 1 : 2)) continue;
             const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.84));
             check();
             if (!blob || blob.size>290*1024) throw new Error('Camera frame too large. Retry.');

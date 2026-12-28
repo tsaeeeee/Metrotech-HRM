@@ -66,6 +66,73 @@ class CompanyPolicyTest extends TestCase
         $this->assertSame('cancelled',$leave->fresh()->status);
     }
 
+    public function test_only_the_sole_original_lead_can_review_own_missing_checkout_and_executive_can_trace_it(): void
+    {
+        $s = $this->person();
+        $lead = $s['user'];
+        $lead->update(['role'=>'team_lead']);
+        $lead->leadTeams()->attach($s['team']);
+        $s['lead']->leadTeams()->detach($s['team']);
+        $shift = $this->shift($s);
+        $session = AttendanceSession::create(['employee_id'=>$s['employee']->id,'team_id'=>$s['team']->id,
+            'shift_assignment_id'=>$shift->id,'policy_type'=>'mobile','work_date'=>'2026-11-02','timezone'=>'Asia/Jakarta',
+            'status'=>'open','clock_in_at_utc'=>$shift->starts_at_utc]);
+        $this->actingAs($lead)->post(route('attendance.cases.store'), [
+            'employee_id'=>$s['employee']->id,'kind'=>'missing_out','work_date'=>'2026-11-02',
+            'reason'=>'Phone discharged','claimed_out'=>'2026-11-02T17:00','unpaid_break_minutes'=>60,
+        ])->assertSessionHasNoErrors();
+        $case = AttendanceCase::sole();
+        $this->assertSame('pending', $case->status);
+        $this->assertSame('open', $session->fresh()->status);
+        $tasks = app(PendingTasks::class);
+        $this->assertSame(1, $tasks->summary($lead)['counts']['attendance']);
+        $this->assertFalse(\App\Domain\Workflows\WorkflowAccess::decideAttendance($lead,
+            (clone $case)->fill(['kind'=>'missing_in'])));
+        $decide = route('attendance.cases.decide', $case);
+        $s['lead']->leadTeams()->attach($s['team']);
+        $this->assertSame(0, $tasks->summary($lead)['counts']['attendance']);
+        $this->assertSame(1, $tasks->summary($s['lead'])['counts']['attendance']);
+        $this->post($decide, ['action'=>'approve'])->assertForbidden();
+        $s['lead']->leadTeams()->detach($s['team']);
+        $this->post($decide, ['action'=>'approve'])->assertSessionHasNoErrors();
+        $this->assertSame('corrected', $session->fresh()->status);
+        $this->assertSame($lead->id, $case->fresh()->decided_by);
+        $this->assertSame(2, $case->history()->count());
+        $this->post($decide, ['action'=>'approve'])->assertForbidden();
+        $this->actingAs($this->role('executive'))->get(route('approvals.index', ['tab'=>'history']))
+            ->assertOk()->assertSeeText('Self-approved · Sole Team Lead');
+    }
+
+    public function test_recorded_minutes_and_csv_observe_local_day_active_filters_and_team_scope(): void
+    {
+        $s = $this->person();
+        $other = $this->person(2);
+        $s['employee']->update(['full_name'=>'=SheetFormula']);
+        $this->attendance($this->shift($s,'2026-11-03','00:30','09:00'),560);
+        $this->attendance($this->shift($s,'2026-10-26'),515);
+        $this->attendance($this->shift($other,'2026-11-03'),660);
+        $admin = $this->role('hr_admin');
+        $this->actingAs($admin)->get(route('dashboard.hr',['metric'=>'minutes']))
+            ->assertOk()->assertSeeText('Recorded minutes')->assertSee('data-series-toggle')
+            ->assertViewHas('minuteSeries', fn ($series) => collect($series)->pluck('daily','number')->all() === [
+                'WF1'=>['2026-11-03'=>560], 'WF2'=>['2026-11-03'=>660],
+            ]);
+        $filters = ['week'=>'2026-11-05','employee_id'=>$s['employee']->id];
+        $this->get(route('attendance.review',$filters))->assertOk()->assertSeeText('Export CSV');
+        $csv = $this->get(route('attendance.review',$filters+['export'=>'csv']))->assertOk()->streamedContent();
+        $this->assertStringContainsString("'=SheetFormula",$csv);
+        $this->assertStringContainsString('2026-11-03 00:30',$csv);
+        $this->assertStringContainsString(',560,',$csv);
+        $this->assertStringNotContainsString('WF2',$csv);
+        $this->assertStringNotContainsString('2026-10-26',$csv);
+        $this->assertStringNotContainsString('private/test.jpg',$csv);
+        $url = route('attendance.review',['export'=>'csv']);
+        $this->actingAs($s['user'])->get($url)->assertForbidden();
+        $team = $this->actingAs($s['lead'])->get($url)->assertOk()->streamedContent();
+        $this->assertStringContainsString('WF1',$team);
+        $this->assertStringNotContainsString('WF2',$team);
+    }
+
     public function test_missing_checkout_preserves_punch_evidence_and_releases_open_session(): void
     {
         $s=$this->person(); $gl=$this->role('executive'); $s['team']->update(['group_leader_id'=>$gl->id]);

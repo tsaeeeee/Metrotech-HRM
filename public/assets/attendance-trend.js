@@ -4,23 +4,66 @@ document.querySelectorAll('[data-attendance-trend]').forEach(root => {
     const svg = root.querySelector('svg');
     const tooltip = root.querySelector('.trend-tooltip');
     const points = [...root.querySelectorAll('[data-trend-point]')];
-    // Fill the available plot, compensating for the SVG stretch on text only.
-    // Keep both end dates, reducing intermediate ticks on narrow screens.
-    if ('ResizeObserver' in window) {
-        const dates = [...svg.querySelectorAll('.trend-date-axis')];
-        const view = svg.viewBox.baseVal;
-        new ResizeObserver(([{contentRect: {width, height}}]) => {
-            if (!width || !height) return;
-            const scale = width / view.width;
-            svg.setAttribute('preserveAspectRatio', 'none');
-            svg.style.setProperty('--label-scale', scale * view.height / height);
-            svg.style.setProperty('--axis-size', Math.min(32, (width < 440 ? 10 : 12) / scale) + 'px');
-            const count = Math.min(dates.length, Math.max(2, Math.floor(width / 60)));
-            const visible = new Set(Array.from({length: count}, (_, i) =>
-                Math.round(i * (dates.length - 1) / Math.max(1, count - 1))));
-            dates.forEach((date, i) => date.toggleAttribute('hidden', !visible.has(i)));
-        }).observe(svg);
+    const toggles = [...root.querySelectorAll('[data-series-toggle]')];
+    function lines(point) {
+        return JSON.parse(point.dataset.minutes).flatMap((value,i) =>
+            value == null || toggles[i].getAttribute('aria-pressed') === 'false'
+                ? [] : [toggles[i].textContent.trim()+' · '+value+' min']);
     }
+    function describe() {
+        for (const point of points) if (point.hasAttribute('data-minutes')) {
+            point.setAttribute('aria-label',point.dataset.label+', '+(lines(point).join(', ') || 'No recorded minutes'));
+        }
+    }
+    describe();
+    toggles.forEach((button,i)=>button.addEventListener('click',()=>{
+        const hideSeries = button.getAttribute('aria-pressed')==='true';
+        if (hideSeries && toggles.filter(b=>b.getAttribute('aria-pressed')==='true').length===1) return;
+        button.setAttribute('aria-pressed',String(!hideSeries));
+        svg.querySelector('[data-series="'+i+'"]').style.display=hideSeries?'none':'';
+        hide();
+        describe();
+    }));
+
+    // Scale glyphs around the actual SVG baseline. CSS transform-box on text
+    // shifts the axes in iOS WebKit when the card aspect ratio changes.
+    const dates = [...svg.querySelectorAll('.trend-date-axis')];
+    const labels = [...svg.querySelectorAll('text')].map(text=>{
+        const group=document.createElementNS(svg.namespaceURI,'g');
+        text.before(group);
+        group.append(text);
+        const x=Number(text.getAttribute('x')), y=Number(text.getAttribute('y'));
+        text.setAttribute('x',0);
+        text.setAttribute('y',0);
+        return {text,group,x,y};
+    });
+    const view = svg.viewBox.baseVal;
+    svg.setAttribute('preserveAspectRatio','none');
+    function layout() {
+        const {width,height}=svg.getBoundingClientRect();
+        if (!width || !height) return;
+        const scale=width/view.width, ratio=scale*view.height/height;
+        const size=width<440 ? 10 : 12;
+        svg.style.setProperty('--axis-size',size/scale+'px');
+        const count=Math.min(dates.length,Math.max(2,Math.floor(width/62)));
+        const visible=new Set(Array.from({length:count},(_,i)=>
+            Math.round(i*(dates.length-1)/Math.max(1,count-1))));
+        for (const {text,group,x,y} of labels) {
+            const date=dates.indexOf(text);
+            const axis=text.getAttribute('text-anchor')==='end';
+            const px=date>=0 ? Math.max(24,Math.min(width-22,x*scale)) : axis ? Math.max(24,x*scale) : x*scale;
+            group.setAttribute('transform','translate('+(px/scale)+' '+y+') scale(1 '+ratio+')');
+            if (axis) text.style.fontSize=Math.min(size,(px-1)/(text.textContent.length*.64))/scale+'px';
+            if (date>=0) text.toggleAttribute('hidden',!visible.has(date));
+        }
+        svg.querySelectorAll('[data-series] circle').forEach(dot=>{
+            const x=dot.getAttribute('cx'), y=dot.getAttribute('cy');
+            dot.setAttribute('transform','translate('+x+' '+y+') scale('+(1/scale)+' '+view.height/height+') translate(-'+x+' -'+y+')');
+        });
+    }
+    layout();
+    if ('ResizeObserver' in window) new ResizeObserver(layout).observe(svg);
+    else window.addEventListener('resize',layout);
     let selected = null;
     let dismissed = null;
     function hide() {
@@ -33,8 +76,10 @@ document.querySelectorAll('[data-attendance-trend]').forEach(root => {
         selected?.classList.remove('active');
         selected = point;
         point.classList.add('active');
-        tooltip.querySelector('strong').textContent = point.dataset.value + ' clock-ins';
-        tooltip.querySelector('span').textContent = point.dataset.label + ' · ' + point.dataset.scheduled + ' scheduled';
+        const minutes = point.hasAttribute('data-minutes');
+        tooltip.querySelector('strong').textContent = minutes ? point.dataset.label : point.dataset.value + ' clock-ins';
+        tooltip.querySelector('span').textContent = minutes ? lines(point).join('\n') || 'No recorded minutes'
+            : point.dataset.label + ' · ' + point.dataset.scheduled + ' scheduled';
         tooltip.hidden = false;
         const position = svg.createSVGPoint();
         position.x = Number(point.dataset.x);
@@ -68,6 +113,7 @@ document.querySelectorAll('[data-attendance-trend]').forEach(root => {
             if (next !== null) { event.preventDefault(); points[Math.max(0, Math.min(points.length - 1, next))].focus(); }
         });
     });
+    document.addEventListener('pointerdown',event=>{ if (!plot.contains(event.target)) hide(); });
     plot.addEventListener('pointerleave', () => {
         const focused = points.find(point => point === document.activeElement);
         if (focused) show(focused); else hide();

@@ -44,7 +44,7 @@
                     data-challenge="{{ route('face.challenge') }}" data-trial="{{ route('face.trial') }}">Test Clock In</button>
                 <p id="face-help" role="status"></p>
                 <link rel="stylesheet" href="{{ asset('assets/face-guide.css') }}?v=2">
-                <script type="module" src="{{ asset('assets/face-pilot.js') }}?v=4"></script>
+                <script type="module" src="{{ asset('assets/face-pilot.js') }}?v=5"></script>
             </section>
         @endif
         <div class="attendance-workspace">

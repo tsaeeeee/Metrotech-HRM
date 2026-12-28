@@ -174,7 +174,7 @@ class AttendanceController extends Controller
         return redirect()->route('attendance.index')->with('success', $message);
     }
 
-    public function review(Request $request): View
+    public function review(Request $request): View|\Symfony\Component\HttpFoundation\StreamedResponse
     {
         $user = $request->user();
         $role = $user->role;
@@ -182,7 +182,7 @@ class AttendanceController extends Controller
 
         $query = AttendanceSession::query()
             ->with(['employee:id,employee_number,full_name', 'assignment.shiftTemplate', 'punches', 'requests'])
-            ->latest('clock_in_at_utc');
+            ->latest('clock_in_at_utc')->orderByDesc('id');
 
         if ($role === Roles::TEAM_LEAD) {
             $teamIds = $user->leadTeams()->where('is_active', true)->pluck('teams.id')->all();
@@ -190,14 +190,17 @@ class AttendanceController extends Controller
         }
 
         if (config('company_policy.enabled') && $role === Roles::EXECUTIVE) $query->whereIn('team_id',\App\Domain\Workflows\WorkflowAccess::groupTeams($user)->select('teams.id'));
-        $filter = $request->validate(['week' => ['nullable', 'date_format:Y-m-d'], 'employee_id' => ['nullable', 'integer']]);
+        $filter = $request->validate(['week' => ['nullable', 'date_format:Y-m-d'], 'employee_id' => ['nullable', 'integer','min:1'], 'export'=>['nullable','in:csv']]);
         if (!empty($filter['week'])) {
             $from = CarbonImmutable::parse($filter['week'], 'Asia/Jakarta')->startOfWeek(CarbonImmutable::MONDAY);
             $query->clockedBetween($from->toDateString(), $from->addDays(6)->toDateString());
         }
-        $people = \App\Models\Employee::whereIn('id', (clone $query)->reorder()->select('employee_id'))
-            ->orderBy('full_name')->get(['id', 'full_name']);
+        $peopleQuery = (clone $query)->reorder()->withoutEagerLoads()->select('employee_id');
         if (!empty($filter['employee_id'])) $query->where('employee_id', $filter['employee_id']);
+        if (($filter['export'] ?? null) === 'csv') {
+            return $this->exportRecords($query);
+        }
+        $people = \App\Models\Employee::whereIn('id', $peopleQuery)->orderBy('full_name')->get(['id','full_name']);
 
         $weekSummary = [];
         if (isset($from) && !empty($filter['employee_id']) && $people->contains('id', (int) $filter['employee_id'])) {
@@ -222,6 +225,38 @@ class AttendanceController extends Controller
             'title' => 'Attendance Records',
             'sessions' => $query->paginate(20)->withQueryString(),
         ]);
+    }
+
+    private function exportRecords(\Illuminate\Database\Eloquent\Builder $query): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $query->without('punches');
+        return response()->streamDownload(function () use ($query) {
+            $out = fopen('php://output', 'wb');
+            fwrite($out, "\xEF\xBB\xBF");
+            $write = static function (array $row) use ($out): void {
+                foreach ($row as $i => $value) {
+                    if (is_string($value) && preg_match('/^[\s\p{C}\p{Z}]*[=+@\-＝＋＠－]/u', $value)) {
+                        $row[$i] = "'".$value;
+                    }
+                }
+                fputcsv($out, $row, ',', '"', '', "\r\n");
+            };
+            $write(['Clock-in date','Employee ID','Employee','Roster date','Shift','Policy','Time zone',
+                'Clock In','Clock Out','Approved In','Approved Out','Status','Recorded minutes','Unpaid break minutes','Effective minutes','Manual entry']);
+            foreach ($query->lazy(250) as $session) {
+                $approved = $session->requests->where('status','approved')
+                    ->whereIn('kind',['missing_in','missing_out','correction'])->sortByDesc('id')->first();
+                $local = fn ($date) => $date?->timezone($session->timezone)->format('Y-m-d H:i');
+                $write([$session->attendanceDate()->toDateString(),$session->employee?->employee_number,
+                    $session->employee?->full_name,$session->work_date->toDateString(),$session->assignment?->shiftTemplate?->code,
+                    strtoupper($session->policy_type),$session->timezone,$local($session->clock_in_at_utc),
+                    $local($session->clock_out_at_utc),$local($approved?->claimed_in),$local($approved?->claimed_out),
+                    $session->status,$session->elapsed_minutes,$session->unpaid_break_minutes,
+                    $session->effective_minutes,$session->isManualEntry() ? 'Yes' : 'No']);
+            }
+            fclose($out);
+        }, 'attendance-'.now('Asia/Jakarta')->format('Ymd-His').'.csv',
+            ['Content-Type'=>'text/csv; charset=UTF-8','Cache-Control'=>'private, no-store','X-Content-Type-Options'=>'nosniff']);
     }
 
     public function evidence(Request $request, AttendancePunch $punch): BinaryFileResponse

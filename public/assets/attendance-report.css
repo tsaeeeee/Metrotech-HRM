@@ -1,0 +1,39 @@
+.hrm-app .records-header {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hrm-app .records-header .button {display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.hrm-app .panel.records-filter {
+    padding:16px;display:grid;align-items:end;gap:14px;
+    grid-template-columns:minmax(185px,220px) minmax(210px,360px) auto minmax(max-content,1fr);
+    overflow:visible;margin:0 0 12px;
+}
+.hrm-app .records-filter .field {display:grid;gap:6px;min-width:0;margin:0}
+.hrm-app .records-filter label {font-size:12px;font-weight:600;color:#516580}
+.hrm-app .records-filter .mt-date-control,.hrm-app .records-filter .mt-select-anchor {width:100%;min-width:0}
+.hrm-app .records-filter .mt-date-control {display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:6px}
+.hrm-app .records-filter :is(.mt-date-text,.mt-select-button) {
+    border:1px solid #ced6e0;border-radius:7px;color:#243950;background:#fff;
+    width:100%;height:40px;min-width:0;padding:0 11px;font:inherit;font-size:14px;box-sizing:border-box;
+}
+.hrm-app .records-filter .button {height:40px}
+.hrm-app .records-actions {display:flex;gap:8px}
+.hrm-app .records-count {justify-self:end;align-self:end;line-height:40px;color:#49617b;font-size:13px;font-weight:600}
+.hrm-app .attendance-trend-plot .attendance-trend-svg text {transform:none;transform-box:view-box}
+.hrm-app .attendance-trend-plot .trend-tooltip {max-width:calc(100vw - 16px);max-height:65dvh;overflow:auto;box-sizing:border-box}
+.hrm-app .attendance-trend-plot .trend-tooltip span {white-space:pre-line;text-align:left;font-size:12px;line-height:1.6}
+.hrm-app .minute-day:is(:hover,:focus,.active) rect {fill:#0e44720b;stroke:#12467655;vector-effect:non-scaling-stroke}
+.hrm-app .report-modes {display:flex;gap:4px;align-self:flex-start;background:#eff3f8;padding:3px;border-radius:8px;max-width:100%}
+.hrm-app .report-modes a {padding:6px 10px;border-radius:6px;font-size:12px;color:#4f6882;font-weight:600;text-decoration:none}
+.hrm-app .report-modes a[aria-current] {background:white;color:#0e3864;box-shadow:0 1px 4px #102f5220}
+.hrm-app .minutes-legend {display:flex;gap:6px 12px;flex-wrap:wrap;overflow:auto;max-height:62px;flex-shrink:0;padding:3px 0}
+.hrm-app .minutes-legend button {display:flex;align-items:center;gap:6px;background:none;color:#324761;border:none;padding:4px 2px;font:inherit;font-size:12px;font-weight:500;line-height:1.3;cursor:pointer;text-align:left}
+.hrm-app .minutes-legend button[aria-pressed=false] {color:#6a7585;text-decoration:line-through}
+.hrm-app .minutes-legend i {height:9px;width:9px;border-radius:50%;flex:none}
+@media(max-width:1060px) {
+  .hrm-app .panel.records-filter {grid-template-columns:minmax(185px,1fr) minmax(0,1.5fr)}
+}
+@media(max-width:570px) {
+  .hrm-app .panel.records-filter {grid-template-columns:minmax(0,1fr);gap:12px;padding:14px}
+  .hrm-app .records-actions > * {flex:1;justify-content:center}
+  .hrm-app .records-count {justify-self:start;line-height:1.4}
+  .hrm-app .records-header .button {padding:0 10px;font-size:12px}
+  .hrm-app .report-modes a {padding-inline:7px}
+}

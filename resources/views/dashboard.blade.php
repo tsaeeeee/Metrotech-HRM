@@ -81,12 +81,14 @@
         @endif
 
         @if($errors->any())<p class="message error" role="alert">{{ $errors->first() }}</p>@endif
-        <div class="dashboard-panels dashboard-insights attendance-reference">
+        <link rel="stylesheet" href="{{ asset('assets/attendance-report.css') }}?v=1">
+        <div class="dashboard-panels dashboard-insights attendance-reference" id="attendance-report">
             <section class="panel attendance-team-panel" aria-labelledby="attendance-chart-title">
                 <div class="panel-heading">
                     <h2 id="attendance-chart-title">@include('partials.icon',['name'=>'chart']) Attendance Report</h2>
                     <form class="attendance-period-filter" data-date-filter action="{{ route($isHr ? 'dashboard.hr' : 'dashboard.executive') }}" method="GET">
                         <input type="hidden" name="month" value="{{ $month->format('Y-m') }}">
+                        @if(request('metric') === 'minutes')<input type="hidden" name="metric" value="minutes">@endif
                         <div class="attendance-period-control">
                             <label for="attendance-range">Period</label>
                             <select id="attendance-range" name="range" data-range-select>
@@ -111,7 +113,7 @@
 
             @include('calendar.panel')
         </div>
-        <script defer src="{{ asset('assets/attendance-trend.js') }}?v=6"></script>
+        <script defer src="{{ asset('assets/attendance-trend.js') }}?v=7"></script>
 
     @elseif($role === \App\Support\Roles::TEAM_LEAD)
         <section class="panel role-panel">

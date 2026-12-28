@@ -2,7 +2,7 @@ name: Metrotech HRM v1 tests
 
 on:
   push:
-    branches: [main, feature/hrm-v1-foundation, feature/hrm-leader-approvals-activation]
+    branches: [main, feature/hrm-v1-foundation, feature/hrm-leader-approvals-activation, test/face-guidance-speed]
   pull_request:
     branches: [main]
   workflow_dispatch:

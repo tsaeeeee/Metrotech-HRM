@@ -799,18 +799,18 @@ class AttendanceFlowTest extends TestCase
 
         $vector = array_fill(0,128,0.0);
         $vector[0] = 1;
-        $result = ['model'=>'sface-2021dec-yunet-2023mar-v1','vectors'=>array_fill(0,7,$vector)];
+        $result = ['screened'=>true,'model'=>'sface-2021dec-yunet-2023mar-v1','vectors'=>array_fill(0,7,$vector)];
         $wrong = $result;
         $wrong['vectors'][4][0] = -1;
         \Illuminate\Support\Facades\Http::fake(['http://face:8090/*'=>\Illuminate\Support\Facades\Http::sequence()
-            ->push($result)->push($wrong)->push($result)->push($result)->push($result)]);
+            ->push(['vectors'=>array_fill(0,9,$vector)] + $result)->push($wrong)->push($result)->push($result)->push($result)]);
         $this->actingAs($s['user'])->get(route('my.profile'))->assertOk()->assertSeeText('Register face');
         // Laravel's JSON test client does not carry a session cookie by default.
         $this->withCredentials()->withCookie(config('session.cookie'), \Illuminate\Support\Str::random(40));
         $challenge = fn ($type) => $this->postJson(route('face.challenge'),['purpose'=>$type,
             'shift_assignment_id'=>$type === 'enroll' ? null : $s['shift']->id])->assertOk()->json('id');
-        $frames = fn () => array_map(fn () => UploadedFile::fake()->image('f.jpg',320,320),range(1,7));
-        $this->postJson(route('face.enroll'), ['challenge'=>$challenge('enroll'), 'acknowledge'=>1, 'frames'=>$frames()])->assertOk();
+        $frames = fn ($count = 7) => array_map(fn () => UploadedFile::fake()->image('f.jpg',320,320),range(1,$count));
+        $this->postJson(route('face.enroll'), ['challenge'=>$challenge('enroll'), 'acknowledge'=>1, 'frames'=>$frames(9)])->assertOk();
         $ciphertext = \Illuminate\Support\Facades\DB::table('employee_face_profiles')->value('embedding_encrypted');
         $this->assertNotEmpty($ciphertext);
         $this->assertNotSame(pack('g*', ...$vector),$ciphertext);
@@ -855,17 +855,17 @@ class AttendanceFlowTest extends TestCase
         $this->actingAs($s['user'])->withCredentials()->withCookie(config('session.cookie'), \Illuminate\Support\Str::random(40));
         $vector = array_fill(0, 128, 0.0);
         $vector[0] = 1.0;
-        $ok = ['model'=>'sface-2021dec-yunet-2023mar-v1', 'vectors'=>array_fill(0, 7, $vector)];
+        $ok = ['screened'=>true,'model'=>'sface-2021dec-yunet-2023mar-v1', 'vectors'=>array_fill(0, 7, $vector)];
         $wrong = $ok;
         // Six perfect frames must not compensate for one below the configured threshold.
         $wrong['vectors'][3][0] = 0.47;
         $wrong['vectors'][3][1] = sqrt(1 - 0.47 ** 2);
         \Illuminate\Support\Facades\Http::fake(['http://face:8090/*'=>\Illuminate\Support\Facades\Http::sequence()
-            ->push($ok)->push($wrong)->push($ok)]);
+            ->push(['vectors'=>array_fill(0,9,$vector)] + $ok)->push($wrong)->push($ok)->push(['screened'=>false] + $ok)]);
         $issue = fn ($purpose) => $this->postJson(route('face.challenge'), compact('purpose'));
-        $frames = fn () => array_map(fn () => UploadedFile::fake()->image('f.jpg',320,320), range(1,7));
+        $frames = fn ($count = 7) => array_map(fn () => UploadedFile::fake()->image('f.jpg',320,320), range(1,$count));
         $this->postJson(route('face.enroll'), ['challenge'=>$issue('enroll')->assertOk()->json('id'),
-            'acknowledge'=>1, 'frames'=>$frames()])->assertOk();
+            'acknowledge'=>1, 'frames'=>$frames(9)])->assertOk();
         $issue('trial')->assertForbidden();
         $this->get(route('attendance.index'))->assertDontSeeText('Test Clock In');
         config(['attendance.face_trial_account'=>$s['employee']->id.':'.$s['user']->id]);
@@ -881,6 +881,10 @@ class AttendanceFlowTest extends TestCase
         $this->postJson(route('attendance.punch'), $payload+['challenge'=>$id,'frames'=>$frames()])->assertUnprocessable();
         $this->postJson($trial, ['challenge'=>$id,'frames'=>$frames()])->assertExactJson(['trial_passed'=>true]);
         $this->postJson($trial, ['challenge'=>$id,'frames'=>$frames()])->assertUnprocessable();
+        $again = $issue('trial')->assertOk();
+        $this->assertMatchesRegularExpression('/^(CBC(LL|RR)CC|CC(LL|RR)CBC)$/', $again->json('poses'));
+        $this->postJson($trial, ['challenge'=>$again->json('id'),'frames'=>$frames(),'screened'=>true])
+            ->assertUnprocessable()->assertJsonValidationErrors('face');
         $this->assertDatabaseHas('attendance_face_verifications', ['id'=>$id,'purpose'=>'trial',
             'result'=>'trial_passed','shift_assignment_id'=>null,'attendance_punch_id'=>null]);
         $this->assertDatabaseCount('attendance_punches', 0);

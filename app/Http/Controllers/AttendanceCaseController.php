@@ -104,7 +104,8 @@ class AttendanceCaseController extends Controller
                 if ($kind==='hours' && (!$session || $session->status!=='insufficient_hours'))
                     WorkflowGuard::reject('Choose a completed attendance record marked insufficient hours. Explain the shortfall; recorded hours will stay unchanged.');
                 if (in_array($kind, AttendanceCase::ORIGINAL_LEAD_ONLY, true)
-                    && (!$team?->is_active || !WorkflowAccess::originalLeadApprovers($team->id,$e->id,$actor->id)->exists())) {
+                    && (!$team?->is_active || (!WorkflowAccess::originalLeadApprovers($team->id,$e->id,$actor->id)->exists()
+                        && !($kind === 'missing_out' && WorkflowAccess::ownCheckout($actor,$e->id,$team->id,$actor->id))))) {
                     WorkflowGuard::reject('No eligible Team Leader for the original shift. Contact HR to verify the original team and its Team Leader.');
                 }
                 if ($kind === 'missing_in') {

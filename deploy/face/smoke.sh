@@ -18,7 +18,7 @@ tmp=$(mktemp)
 python3 -c 'import sys; sys.stdout.buffer.write(b"P6\n240 240\n255\n"+bytes([128])*240*240*3)' >"$tmp"
 parts=()
 for i in {0..6}; do parts+=(-F "frame$i=@$tmp"); done
-code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'X-Poses: CRCLCRC' "${parts[@]}" "$url/verify")
+code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'X-Poses: CBCRRCC' "${parts[@]}" "$url/verify")
 rm -f "$tmp"
 [[ "$code" == 422 ]] || { echo "Unexpected HTTP $code"; exit 1; }
 echo "Invalid and faceless submissions rejected"

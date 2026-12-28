@@ -88,6 +88,25 @@ final class AttendanceDashboard
                 ->get()->mapWithKeys(fn ($note) => [$note->note_date->toDateString() => $note->content])->all(),
         ];
     }
+    /** Daily elapsed time uses the same local Clock In date as Attendance Records. */
+    public function minutes(array $trend, \App\Models\User $viewer): array
+    {
+        abort_unless($viewer->hasRole('hr_admin') || $viewer->hasRole('executive'), 403);
+        if (!$trend) return [];
+        $query = AttendanceSession::clockedBetween($trend[0]['date'], $trend[array_key_last($trend)]['date'])
+            ->whereNotNull('elapsed_minutes')->where('status', '!=', 'open');
+        if (config('company_policy.enabled') && $viewer->hasRole('executive')) {
+            $query->whereIn('team_id', \App\Domain\Workflows\WorkflowAccess::groupTeams($viewer)->select('teams.id'));
+        }
+        $rows = $query->selectRaw(AttendanceSession::LOCAL_DAY.' AS day, employee_id, SUM(elapsed_minutes) AS minutes')
+            ->groupBy('day','employee_id')->toBase()->get()->groupBy('employee_id');
+        return \App\Models\Employee::whereIn('id', $rows->keys())->orderBy('full_name')->orderBy('id')
+            ->get(['id','full_name','employee_number'])->map(fn ($employee) => [
+                'name'=>$employee->full_name, 'number'=>$employee->employee_number,
+                'daily'=>$rows[$employee->id]->pluck('minutes','day')->all(),
+            ])->all();
+    }
+
     private function presence(CarbonImmutable $from, CarbonImmutable $to)
     {
         return AttendanceSession::clockedBetween($from->toDateString(), $to->toDateString())
